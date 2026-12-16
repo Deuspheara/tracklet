@@ -21,14 +21,18 @@ export function TabBar({ tabs, tools }: { tabs?: Tab[]; tools?: ReactNode }) {
             key={tab.label}
             {...tab.link}
             aria-current={tab.selected ? "page" : undefined}
-            className="flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 font-medium text-fg-tertiary text-xs hover:bg-row-hover hover:text-fg aria-[current=page]:bg-control-active aria-[current=page]:text-fg"
+            className="flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-strong px-3 font-medium text-fg-tertiary text-xs hover:bg-row-hover hover:text-fg aria-[current=page]:border-transparent aria-[current=page]:bg-control-active aria-[current=page]:text-fg"
           >
             {tab.icon}
             {tab.label}
           </Link>
         ))}
       </div>
-      {tools && <div className="flex shrink-0 items-center gap-1">{tools}</div>}
+      {tools && (
+        <div className="flex shrink-0 items-center gap-1.5 [&_[data-icon-button]]:border [&_[data-icon-button]]:border-strong">
+          {tools}
+        </div>
+      )}
     </div>
   );
 }

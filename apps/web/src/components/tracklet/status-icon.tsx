@@ -7,7 +7,12 @@ import todo from "../../../../../assets/icons/tracklet/status-todo.svg?raw";
 import { Glyph } from "./glyph";
 
 const SHAPES = [backlog, todo, progress, done, canceled];
-const COLORS = ["backlog", "todo", "progress", "done", "canceled"];
+const COLORS = ["backlog", "todo", "progress", "done", "canceled"] as const;
+
+/** The colour token of a status kind; a kind this build does not know reads as "todo". */
+export function statusColor(kind: number): `var(--t-status-${(typeof COLORS)[number]})` {
+  return `var(--t-status-${COLORS[kind] ?? "todo"})`;
+}
 
 export function StatusIcon({
   kind,
@@ -18,12 +23,5 @@ export function StatusIcon({
   label?: string;
   size?: number;
 }) {
-  return (
-    <Glyph
-      svg={SHAPES[kind] ?? todo}
-      size={size}
-      color={`var(--t-status-${COLORS[kind] ?? "todo"})`}
-      label={label}
-    />
-  );
+  return <Glyph svg={SHAPES[kind] ?? todo} size={size} color={statusColor(kind)} label={label} />;
 }

@@ -207,7 +207,7 @@ export function InboxPage({
               type="button"
               aria-pressed={tab === id}
               onClick={() => setTab(id)}
-              className="rounded-md px-2.5 py-1 text-xs font-medium text-fg-tertiary hover:text-fg aria-pressed:bg-control-active aria-pressed:text-fg"
+              className="h-7 rounded-full border border-strong px-3 text-xs font-medium text-fg-tertiary hover:text-fg aria-pressed:border-transparent aria-pressed:bg-control-active aria-pressed:text-fg"
             >
               {label}
             </button>
@@ -220,7 +220,7 @@ export function InboxPage({
           ) : !inbox.query.isPending && items.length === 0 ? (
             <EmptyState
               title={all.length === 0 ? t("inbox.empty") : t("inbox.nothingHere")}
-              icon={<InboxIcon size={32} strokeWidth={1.25} />}
+              icon={<InboxIcon size={72} strokeWidth={0.75} />}
             />
           ) : (
             <ul>
@@ -297,10 +297,10 @@ function Row({
         type="button"
         aria-current={selected || undefined}
         onClick={onOpen}
-        className="flex h-[62px] w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-row-hover aria-[current]:bg-control-active"
+        className="flex h-[62px] w-full items-center gap-3 rounded-[10px] px-3 text-left hover:bg-row-hover aria-[current]:bg-control-active"
       >
         <span className="relative flex shrink-0">
-          <Avatar name={who} size={32} />
+          <Avatar name={who} size={38} />
           <KindBadge kind={item.kind} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
