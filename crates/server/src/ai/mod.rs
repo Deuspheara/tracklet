@@ -4,7 +4,7 @@
 //!
 //! Owns: `registry`, `routes`, `public_routes`, `prune`. Tables: `ai_settings`, `ai_runs`,
 //! `ai_messages`, `ai_tool_calls`, `ai_approvals`, `ai_grants`, `ai_writes`, `ai_gate_locks`.
-//! Parts: `calls` (the pipeline), `link`, `read` and `workspace` (tools), `access` (who reaches pull
+//! Parts: `calls` (the pipeline), `link`, `read`, `recap` and `workspace` (tools), `access` (who reaches pull
 //! requests), `settings` (a workspace's rules), `limits` (what can be limited), `budget` (what
 //! a run used), `spend` (prices), `model` and `stream` (the Claude API), `runs`, `chats` (a conversation as the app shows it), `api`, `privacy` (what of
 //! others' actions a person is shown).
@@ -22,6 +22,7 @@ mod link_versions;
 pub mod model;
 mod privacy;
 mod read;
+mod recap;
 mod record;
 mod room;
 pub mod runs;
@@ -44,7 +45,8 @@ pub fn registry(st: &AppState) -> Registry {
     let own = Registry::default()
         .with(Arc::new(read::GetIssue::new(st)))
         .with(Arc::new(read::GetPullRequest::new(st)))
-        .with(Arc::new(link::LinkPullRequest::new(st)));
+        .with(Arc::new(link::LinkPullRequest::new(st)))
+        .with(Arc::new(recap::Report::new(st)));
     workspace::all(st).fold(own, Registry::with)
 }
 

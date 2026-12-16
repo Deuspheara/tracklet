@@ -50,6 +50,7 @@ mod presence;
 mod previews;
 mod project_changes;
 mod push;
+mod recap;
 mod registry;
 mod reindex;
 mod review;
