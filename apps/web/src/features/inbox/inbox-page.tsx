@@ -159,7 +159,7 @@ export function InboxPage({
             <DropdownMenu>
               <DropdownMenuTrigger
                 aria-label={t("inbox.actions")}
-                className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-popover-hover hover:text-fg"
+                className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover hover:text-fg"
               >
                 <MoreHorizontal size={16} />
               </DropdownMenuTrigger>
@@ -334,7 +334,7 @@ function Row({
         <DropdownMenu open={snoozing} onOpenChange={onSnoozing}>
           <DropdownMenuTrigger
             aria-label={t("inbox.snooze")}
-            className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-popover-hover hover:text-fg"
+            className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover hover:text-fg"
           >
             <Clock size={13} />
           </DropdownMenuTrigger>

@@ -18,7 +18,7 @@ import { t } from "@/i18n";
 import { matches } from "./matches";
 import { recentSearches, rememberSearch } from "./recent";
 
-const ROW = "flex h-11 items-center gap-3 border-b border-subtle px-6 hover:bg-row-hover";
+const ROW = "flex h-11 items-center gap-3 border-b border-subtle px-6 row-band";
 /** Fewer letters match too much to be worth asking. */
 const LEAST = 2;
 

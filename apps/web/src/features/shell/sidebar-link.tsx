@@ -18,7 +18,7 @@ export function SidebarLink({
     <Link
       {...link}
       activeOptions={{ includeSearch: false, ...link.activeOptions }}
-      className={`group mx-3.5 mb-px flex h-(--size-sidebar-item-h) shrink-0 items-center gap-2 rounded-(--radius-item) pr-1.5 text-fg-secondary hover:bg-row-hover data-[status=active]:bg-sidebar-active data-[status=active]:text-fg ${indent ? "pl-5" : "pl-1.5"}`}
+      className={`group transition-none mx-3.5 mb-px flex h-(--size-sidebar-item-h) shrink-0 items-center gap-2 rounded-(--radius-item) pr-1.5 text-fg-secondary hover:bg-row-hover data-[status=active]:bg-sidebar-active data-[status=active]:text-fg ${indent ? "pl-5" : "pl-1.5"}`}
     >
       <span className="flex size-4 items-center justify-center text-fg-meta group-data-[status=active]:text-fg">
         {icon}

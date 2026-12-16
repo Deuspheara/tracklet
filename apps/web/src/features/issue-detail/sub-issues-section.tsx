@@ -44,7 +44,7 @@ export function SubIssuesSection({
         <button
           type="button"
           onClick={add}
-          className="ui-button flex h-7 items-center gap-2 rounded-full px-2.5 text-fg-secondary hover:bg-popover-hover"
+          className="ui-button flex h-7 items-center gap-2 rounded-full px-2.5 text-fg-secondary hover:bg-row-hover"
         >
           <Plus size={14} aria-hidden />
           {t("new.addSubs")}

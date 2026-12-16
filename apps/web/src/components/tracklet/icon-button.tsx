@@ -19,7 +19,7 @@ export function IconButton({
       // Tablets give it a 44px touch (styles/index.css).
       data-icon-button=""
       className={cn(
-        "ui-button inline-flex size-7 shrink-0 items-center justify-center rounded-full text-fg-tertiary transition-colors hover:bg-popover-hover hover:text-fg disabled:pointer-events-none disabled:opacity-40",
+        "ui-button inline-flex size-7 shrink-0 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover hover:text-fg active:bg-row-pressed disabled:pointer-events-none disabled:opacity-40",
         className,
       )}
       {...props}

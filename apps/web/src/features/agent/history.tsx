@@ -31,7 +31,7 @@ function grouped(chats: ChatSummary[], now: number) {
 }
 
 const ROW =
-  "flex h-8 items-center gap-2 rounded-lg px-2.5 text-fg-secondary hover:bg-row-hover aria-[current=page]:bg-sidebar-active aria-[current=page]:text-fg";
+  "flex h-8 items-center gap-2 rounded-(--radius-item) px-2.5 text-fg-secondary hover:bg-row-hover aria-[current=page]:bg-sidebar-active aria-[current=page]:text-fg";
 
 export function History({ chats, open }: { chats: ChatSummary[]; open?: string }) {
   const { slug } = useWorkspace();

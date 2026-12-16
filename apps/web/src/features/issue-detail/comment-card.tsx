@@ -117,7 +117,7 @@ function Comment({
             <DropdownMenu>
               <DropdownMenuTrigger
                 aria-label={t("comment.actions")}
-                className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-popover-hover"
+                className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover"
               >
                 <MoreHorizontal size={14} />
               </DropdownMenuTrigger>

@@ -66,7 +66,7 @@ function Cycles({ team, teams }: { team?: DirectoryTeam; teams: DirectoryTeam[] 
                 to="/$slug/settings/automations"
                 params={{ slug }}
                 search={{ team: team.key }}
-                className="flex h-7 items-center gap-1.5 rounded-md px-2.5 font-medium text-fg-tertiary hover:bg-popover-hover hover:text-fg"
+                className="flex h-7 items-center gap-1.5 rounded-full px-2.5 font-medium text-fg-tertiary hover:bg-popover-hover hover:text-fg"
               >
                 <Settings2 size={14} />{" "}
                 <span className="max-sm:sr-only">{t("cycles.automation")}</span>

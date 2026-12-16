@@ -82,7 +82,7 @@ export function SettingsNav() {
       <Link
         to="/$slug/my-issues"
         params={{ slug }}
-        className="mx-3.5 mb-3 flex h-(--size-sidebar-item-h) shrink-0 items-center gap-2 rounded-md px-1.5 text-fg-secondary hover:bg-row-hover"
+        className="mx-3.5 mb-3 flex h-(--size-sidebar-item-h) shrink-0 items-center gap-2 rounded-(--radius-item) px-1.5 text-fg-secondary hover:bg-row-hover"
       >
         <ChevronLeft size={16} className="text-fg-meta" />
         {t("settings.backToApp")}

@@ -27,7 +27,7 @@ export function IssueReference({
   const { slug, lookups } = useWorkspace();
   const state = lookups.states.get(issue.state_id);
   return (
-    <div className="group flex items-center rounded-md hover:bg-row-hover">
+    <div className="group flex items-center rounded-(--radius-item) hover:bg-row-hover">
       <Link
         to="/$slug/issue/$identifier"
         params={{ slug, identifier: issue.identifier }}

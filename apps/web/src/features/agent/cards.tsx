@@ -32,7 +32,7 @@ function IssueRow({ issue }: { issue: Issue }) {
       <Link
         to="/$slug/issue/$identifier"
         params={{ slug, identifier: issue.identifier }}
-        className="flex min-h-10 items-center gap-2.5 px-3.5 hover:bg-row-hover"
+        className="flex min-h-10 items-center gap-2.5 px-3.5 row-band"
       >
         {issue.priority != null && <PriorityIcon priority={issue.priority} />}
         <span className="w-18 shrink-0 text-xs text-fg-tertiary tabular-nums">

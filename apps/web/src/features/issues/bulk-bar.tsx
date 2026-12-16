@@ -16,7 +16,7 @@ import {
 import { useIssueChanges } from "./use-bulk";
 
 const ACTION =
-  "flex h-7 items-center gap-1.5 rounded-md px-2.5 font-medium text-fg-secondary hover:bg-popover-hover";
+  "flex h-7 items-center gap-1.5 rounded-full px-2.5 font-medium text-fg-secondary hover:bg-popover-hover";
 
 export function BulkBar({ issues, onClear }: { issues: IssueSummary[]; onClear: () => void }) {
   const { directory } = useWorkspace();

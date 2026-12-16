@@ -104,7 +104,7 @@ function Row({ initiative: i, depth }: { initiative: Initiative; depth: number }
       <Link
         to="/$slug/initiative/$id"
         params={{ slug, id: i.id }}
-        className="flex h-11 items-center gap-3 border-b border-subtle px-6 hover:bg-row-hover max-sm:pr-3"
+        className="flex h-11 items-center gap-3 border-b border-subtle px-6 row-band max-sm:pr-3"
         style={{ paddingLeft: 24 + depth * 24 }}
       >
         <Target size={15} className="shrink-0" style={{ color: i.color }} aria-hidden />

@@ -82,7 +82,7 @@ export function InboxFilterMenu({
         <button
           type="button"
           aria-label={t("inbox.filter.button")}
-          className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-popover-hover hover:text-fg"
+          className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover hover:text-fg"
         >
           <ListFilter size={15} />
         </button>

@@ -38,7 +38,7 @@ export function DraftsPage() {
             return (
               <li
                 key={row.id}
-                className="flex h-12 items-center gap-3 border-b border-subtle pr-4 hover:bg-row-hover"
+                className="flex h-12 items-center gap-3 border-b border-subtle pr-4 row-band"
               >
                 <button
                   type="button"
