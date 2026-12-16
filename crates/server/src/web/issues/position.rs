@@ -52,7 +52,7 @@ pub async fn place_sub_issue(
     let ops = placed(&ws, id, &others, at);
     ws.write(ops).await?;
     let row = present::find(&ws, &parent.to_string())?;
-    Ok(Json(detail(&ws, row)))
+    Ok(Json(detail(&ws, row).await))
 }
 
 /// Where among the issues of a column, in the order they are shown, one is dropped.

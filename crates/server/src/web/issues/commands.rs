@@ -221,7 +221,7 @@ pub async fn trash_issue(
         });
         ws.write(ops).await?;
     }
-    Ok(Json(detail(&ws, present::find(&ws, &p.issue)?)))
+    Ok(Json(detail(&ws, present::find(&ws, &p.issue)?).await))
 }
 
 /// Bring a deleted issue back.
@@ -247,7 +247,7 @@ pub async fn restore_issue(
         });
     }
     ws.write(ops).await?;
-    Ok(Json(detail(&ws, present::find(&ws, &p.issue)?)))
+    Ok(Json(detail(&ws, present::find(&ws, &p.issue)?).await))
 }
 
 pub(super) fn clean_title(title: &str) -> ApiResult<String> {
