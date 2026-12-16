@@ -302,6 +302,85 @@
         }
       }
     },
+    "/api/web/auth/passkey/options": {
+      "post": {
+        "operationId": "signInOptions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyQuestion"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/auth/passkey/verify": {
+      "post": {
+        "summary": "Redeem a passkey's answer and start a session.",
+        "operationId": "signInWithPasskey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/web/auth/peek": {
       "post": {
         "summary": "Whose sign-in link this is, without using it up: the page asks before it signs in.",
@@ -1189,6 +1268,226 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ConsentDone"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/passkeys": {
+      "get": {
+        "operationId": "listPasskeys",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Passkeys"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "addPasskey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPasskey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Passkey"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/passkeys/options": {
+      "post": {
+        "summary": "Ask for a new passkey. Only shortly after signing in.",
+        "operationId": "passkeyOptions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyQuestion"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/passkeys/{passkey}": {
+      "delete": {
+        "summary": "Remove a passkey; the sessions it opened end. Only shortly after signing in.",
+        "operationId": "removePasskey",
+        "parameters": [
+          {
+            "name": "passkey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Rename a passkey. Only shortly after signing in.",
+        "operationId": "renamePasskey",
+        "parameters": [
+          {
+            "name": "passkey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyName"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
                 }
               }
             }
@@ -5431,7 +5730,8 @@
         "type": "object",
         "required": [
           "dev_sign_in",
-          "digit_codes"
+          "digit_codes",
+          "passkeys"
         ],
         "properties": {
           "dev_sign_in": {
@@ -5441,6 +5741,10 @@
           "digit_codes": {
             "type": "boolean",
             "description": "Codes mailed to browsers and phones are six digits. Absent from older servers, which\nmail letters too."
+          },
+          "passkeys": {
+            "type": "boolean",
+            "description": "People can sign in with a passkey. Absent from older servers."
           }
         }
       },
@@ -8298,6 +8602,26 @@
           }
         }
       },
+      "NewPasskey": {
+        "type": "object",
+        "required": [
+          "question",
+          "credential"
+        ],
+        "properties": {
+          "credential": {
+            "type": "object",
+            "description": "The device's answer, as WebAuthn's JSON."
+          },
+          "name": {
+            "type": "string"
+          },
+          "question": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "NewRelation": {
         "type": "object",
         "required": [
@@ -8432,6 +8756,106 @@
           "value": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "Passkey": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "created_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "integer",
+            "format": "int64",
+            "description": "In milliseconds."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "used_at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "PasskeyAnswer": {
+        "type": "object",
+        "required": [
+          "question",
+          "credential"
+        ],
+        "properties": {
+          "credential": {
+            "type": "object",
+            "description": "The device's answer, as WebAuthn's JSON."
+          },
+          "device": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name of an installed app's device, which is then answered with a token."
+          },
+          "question": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "PasskeyName": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "PasskeyQuestion": {
+        "type": "object",
+        "description": "What to hand to the device: `options` is the WebAuthn JSON (`{\"publicKey\": …}`).",
+        "required": [
+          "question",
+          "options"
+        ],
+        "properties": {
+          "options": {
+            "type": "object"
+          },
+          "question": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "Passkeys": {
+        "type": "object",
+        "required": [
+          "passkeys",
+          "can_add"
+        ],
+        "properties": {
+          "can_add": {
+            "type": "boolean",
+            "description": "Whether this session may add one now. When not, sign in again first."
+          },
+          "passkeys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Passkey"
+            }
           }
         }
       },

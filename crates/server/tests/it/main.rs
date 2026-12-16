@@ -44,6 +44,7 @@ mod oauth;
 mod oauth_revoke;
 mod operator;
 mod outside_eu;
+mod passkeys;
 mod permissions;
 mod plan_for_apps;
 mod planning_api;

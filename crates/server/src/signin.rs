@@ -260,6 +260,17 @@ pub(crate) async fn redeem(st: &AppState, ip: &str, b: VerifyBody) -> ApiResult<
     Ok(email)
 }
 
+/// What a way in that is not a sign-in mail owes the account once the person is proven: the
+/// review account is held to its workspace, and the mails waiting for the address are used up.
+pub(crate) async fn proven(st: &AppState, account: Uuid) -> ApiResult<()> {
+    let email = store::email(&st.pg, account).await?;
+    if review::is_address(st, &email) {
+        review::admit(st, &email).await?;
+    }
+    store::retire_sign_ins(&st.pg, &email).await?;
+    Ok(())
+}
+
 /// The address a typed code proves, within the limits on guessing it.
 async fn by_code(st: &AppState, email: &str, code: &str) -> ApiResult<String> {
     let limits = st.cfg.auth_limits;

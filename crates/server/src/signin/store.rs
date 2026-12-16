@@ -50,6 +50,13 @@ pub(super) async fn open_sign_in(pg: &PgPool, mail: Mail<'_>, keep: i64) -> sqlx
     tx.commit().await
 }
 
+/// The address of an account.
+pub(super) async fn email(pg: &PgPool, account: Uuid) -> sqlx::Result<String> {
+    sqlx::query_scalar!("SELECT email FROM accounts WHERE id = $1", account)
+        .fetch_one(pg)
+        .await
+}
+
 /// Use up every sign-in mail of the address.
 pub(super) async fn retire_sign_ins(pg: &PgPool, email: &str) -> sqlx::Result<()> {
     sqlx::query!(

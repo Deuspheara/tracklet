@@ -84,6 +84,10 @@ export type AuthOptions = {
      * mail letters too.
      */
     digit_codes: boolean;
+    /**
+     * People can sign in with a passkey. Absent from older servers.
+     */
+    passkeys: boolean;
 };
 
 /**
@@ -1304,6 +1308,17 @@ export type NewIssue = {
     title: string;
 };
 
+export type NewPasskey = {
+    /**
+     * The device's answer, as WebAuthn's JSON.
+     */
+    credential: {
+        [key: string]: unknown;
+    };
+    name?: string;
+    question: string;
+};
+
 export type NewRelation = {
     /**
      * What the issue of the path is to the other one.
@@ -1368,6 +1383,52 @@ export type Part = {
      */
     key: string;
     value: number;
+};
+
+export type Passkey = {
+    /**
+     * In milliseconds.
+     */
+    created_at: number;
+    id: string;
+    name: string;
+    used_at?: number | null;
+};
+
+export type PasskeyAnswer = {
+    /**
+     * The device's answer, as WebAuthn's JSON.
+     */
+    credential: {
+        [key: string]: unknown;
+    };
+    /**
+     * The name of an installed app's device, which is then answered with a token.
+     */
+    device?: string | null;
+    question: string;
+};
+
+export type PasskeyName = {
+    name: string;
+};
+
+/**
+ * What to hand to the device: `options` is the WebAuthn JSON (`{"publicKey": …}`).
+ */
+export type PasskeyQuestion = {
+    options: {
+        [key: string]: unknown;
+    };
+    question: string;
+};
+
+export type Passkeys = {
+    /**
+     * Whether this session may add one now. When not, sign in again first.
+     */
+    can_add: boolean;
+    passkeys: Array<Passkey>;
 };
 
 export type PaymentPage = {
@@ -2187,6 +2248,46 @@ export type AuthOptionsResponses = {
 
 export type AuthOptionsResponse = AuthOptionsResponses[keyof AuthOptionsResponses];
 
+export type SignInOptionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/web/auth/passkey/options';
+};
+
+export type SignInOptionsErrors = {
+    400: ErrorBody;
+    429: ErrorBody;
+};
+
+export type SignInOptionsError = SignInOptionsErrors[keyof SignInOptionsErrors];
+
+export type SignInOptionsResponses = {
+    200: PasskeyQuestion;
+};
+
+export type SignInOptionsResponse = SignInOptionsResponses[keyof SignInOptionsResponses];
+
+export type SignInWithPasskeyData = {
+    body: PasskeyAnswer;
+    path?: never;
+    query?: never;
+    url: '/api/web/auth/passkey/verify';
+};
+
+export type SignInWithPasskeyErrors = {
+    400: ErrorBody;
+    429: ErrorBody;
+};
+
+export type SignInWithPasskeyError = SignInWithPasskeyErrors[keyof SignInWithPasskeyErrors];
+
+export type SignInWithPasskeyResponses = {
+    200: SessionInfo;
+};
+
+export type SignInWithPasskeyResponse = SignInWithPasskeyResponses[keyof SignInWithPasskeyResponses];
+
 export type PeekLinkData = {
     body: LinkRequest;
     path?: never;
@@ -2629,6 +2730,111 @@ export type DenyConsentRequestResponses = {
 };
 
 export type DenyConsentRequestResponse = DenyConsentRequestResponses[keyof DenyConsentRequestResponses];
+
+export type ListPasskeysData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/web/passkeys';
+};
+
+export type ListPasskeysErrors = {
+    401: ErrorBody;
+    403: ErrorBody;
+};
+
+export type ListPasskeysError = ListPasskeysErrors[keyof ListPasskeysErrors];
+
+export type ListPasskeysResponses = {
+    200: Passkeys;
+};
+
+export type ListPasskeysResponse = ListPasskeysResponses[keyof ListPasskeysResponses];
+
+export type AddPasskeyData = {
+    body: NewPasskey;
+    path?: never;
+    query?: never;
+    url: '/api/web/passkeys';
+};
+
+export type AddPasskeyErrors = {
+    400: ErrorBody;
+    403: ErrorBody;
+};
+
+export type AddPasskeyError = AddPasskeyErrors[keyof AddPasskeyErrors];
+
+export type AddPasskeyResponses = {
+    200: Passkey;
+};
+
+export type AddPasskeyResponse = AddPasskeyResponses[keyof AddPasskeyResponses];
+
+export type PasskeyOptionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/web/passkeys/options';
+};
+
+export type PasskeyOptionsErrors = {
+    400: ErrorBody;
+    403: ErrorBody;
+};
+
+export type PasskeyOptionsError = PasskeyOptionsErrors[keyof PasskeyOptionsErrors];
+
+export type PasskeyOptionsResponses = {
+    200: PasskeyQuestion;
+};
+
+export type PasskeyOptionsResponse = PasskeyOptionsResponses[keyof PasskeyOptionsResponses];
+
+export type RemovePasskeyData = {
+    body?: never;
+    path: {
+        passkey: string;
+    };
+    query?: never;
+    url: '/api/web/passkeys/{passkey}';
+};
+
+export type RemovePasskeyErrors = {
+    403: ErrorBody;
+    404: ErrorBody;
+};
+
+export type RemovePasskeyError = RemovePasskeyErrors[keyof RemovePasskeyErrors];
+
+export type RemovePasskeyResponses = {
+    200: Done;
+};
+
+export type RemovePasskeyResponse = RemovePasskeyResponses[keyof RemovePasskeyResponses];
+
+export type RenamePasskeyData = {
+    body: PasskeyName;
+    path: {
+        passkey: string;
+    };
+    query?: never;
+    url: '/api/web/passkeys/{passkey}';
+};
+
+export type RenamePasskeyErrors = {
+    400: ErrorBody;
+    403: ErrorBody;
+    404: ErrorBody;
+};
+
+export type RenamePasskeyError = RenamePasskeyErrors[keyof RenamePasskeyErrors];
+
+export type RenamePasskeyResponses = {
+    200: Done;
+};
+
+export type RenamePasskeyResponse = RenamePasskeyResponses[keyof RenamePasskeyResponses];
 
 export type ForgetPushData = {
     body?: never;

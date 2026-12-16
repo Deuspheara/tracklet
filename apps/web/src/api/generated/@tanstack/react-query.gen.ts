@@ -3,8 +3,8 @@
 import { type DefaultError, type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { addComment, addRelation, announcePresence, approveConsentRequest, archiveNotification, authOptions, billingCheckout, billingPortal, billingStatus, billingTeam, billingTeamCheckout, billingTeamGiveSeat, billingTeamPortal, billingTeamSeats, billingTeamTakeSeat, blockUser, createIssue, createTeam, deleteAccount, deleteComment, denyConsentRequest, devSignIn, downloadAttachment, duplicateIssue, editComment, errorReporting, exportIssues, followLink, forgetPush, getAccountDeletion, getActivity, getArchive, getConsentRequest, getDescriptionVersion, getDirectory, getInbox, getInsights, getIssue, getJournal, getProgress, getPush, getPushPreferences, getReview, getSession, getShell, getUsage, importIssues, layoutDiagram, linesToMarkdown, linkPreview, linkPreviewThumbnail, listBlocks, listChanges, listConnectedAppChanges, listConnectedApps, listCycles, listDevices, listIssues, listManyRecords, listProjects, listRecords, listTriage, markdownToLines, markInboxRead, markNotification, moveIssue, type Options, peekLink, placeSubIssue, rankIssue, registerPush, removeChatLink, removeRelation, repeatIssue, reportContent, requestAccountDeletionCode, requestCode, restoreIssue, revokeConnectedApp, revokeDevice, rollOverCycle, saveDescription, setPushPreferences, signOut, snoozeNotification, startChatLink, startCycle, toggleReaction, trashIssue, triageIssue, unblockUser, undoJournal, updateIssue, verifyCode, writeRecords } from '../sdk.gen';
-import type { AddCommentData, AddCommentError, AddCommentResponse, AddRelationData, AddRelationError, AddRelationResponse, AnnouncePresenceData, AnnouncePresenceError, AnnouncePresenceResponse, ApproveConsentRequestData, ApproveConsentRequestError, ApproveConsentRequestResponse, ArchiveNotificationData, ArchiveNotificationError, ArchiveNotificationResponse, AuthOptionsData, AuthOptionsResponse, BillingCheckoutData, BillingCheckoutError, BillingCheckoutResponse, BillingPortalData, BillingPortalError, BillingPortalResponse, BillingStatusData, BillingStatusError, BillingStatusResponse, BillingTeamCheckoutData, BillingTeamCheckoutError, BillingTeamCheckoutResponse, BillingTeamData, BillingTeamError, BillingTeamGiveSeatData, BillingTeamGiveSeatError, BillingTeamPortalData, BillingTeamPortalError, BillingTeamPortalResponse, BillingTeamResponse, BillingTeamSeatsData, BillingTeamSeatsError, BillingTeamSeatsResponse, BillingTeamTakeSeatData, BillingTeamTakeSeatError, BlockUserData, BlockUserError, BlockUserResponse, CreateIssueData, CreateIssueError, CreateIssueResponse, CreateTeamData, CreateTeamError, CreateTeamResponse, DeleteAccountData, DeleteAccountError, DeleteAccountResponse, DeleteCommentData, DeleteCommentError, DeleteCommentResponse, DenyConsentRequestData, DenyConsentRequestError, DenyConsentRequestResponse, DevSignInData, DevSignInError, DevSignInResponse, DownloadAttachmentData, DownloadAttachmentError, DuplicateIssueData, DuplicateIssueError, DuplicateIssueResponse, EditCommentData, EditCommentError, EditCommentResponse, ErrorReportingData, ErrorReportingResponse, ExportIssuesData, ExportIssuesError, ExportIssuesResponse, FollowLinkData, FollowLinkError, FollowLinkResponse, ForgetPushData, ForgetPushError, ForgetPushResponse, GetAccountDeletionData, GetAccountDeletionError, GetAccountDeletionResponse, GetActivityData, GetActivityError, GetActivityResponse, GetArchiveData, GetArchiveError, GetArchiveResponse, GetConsentRequestData, GetConsentRequestError, GetConsentRequestResponse, GetDescriptionVersionData, GetDescriptionVersionError, GetDescriptionVersionResponse, GetDirectoryData, GetDirectoryError, GetDirectoryResponse, GetInboxData, GetInboxError, GetInboxResponse, GetInsightsData, GetInsightsError, GetInsightsResponse, GetIssueData, GetIssueError, GetIssueResponse, GetJournalData, GetJournalError, GetJournalResponse, GetProgressData, GetProgressError, GetProgressResponse, GetPushData, GetPushError, GetPushPreferencesData, GetPushPreferencesError, GetPushPreferencesResponse, GetPushResponse, GetReviewData, GetReviewError, GetReviewResponse, GetSessionData, GetSessionError, GetSessionResponse, GetShellData, GetShellError, GetShellResponse, GetUsageData, GetUsageError, GetUsageResponse, ImportIssuesData, ImportIssuesError, ImportIssuesResponse, LayoutDiagramData, LayoutDiagramError, LayoutDiagramResponse, LinesToMarkdownData, LinesToMarkdownError, LinesToMarkdownResponse, LinkPreviewData, LinkPreviewError, LinkPreviewResponse, LinkPreviewThumbnailData, LinkPreviewThumbnailError, ListBlocksData, ListBlocksError, ListBlocksResponse, ListChangesData, ListChangesError, ListChangesResponse, ListConnectedAppChangesData, ListConnectedAppChangesError, ListConnectedAppChangesResponse, ListConnectedAppsData, ListConnectedAppsError, ListConnectedAppsResponse, ListCyclesData, ListCyclesError, ListCyclesResponse, ListDevicesData, ListDevicesError, ListDevicesResponse, ListIssuesData, ListIssuesError, ListIssuesResponse, ListManyRecordsData, ListManyRecordsError, ListManyRecordsResponse, ListProjectsData, ListProjectsError, ListProjectsResponse, ListRecordsData, ListRecordsError, ListRecordsResponse, ListTriageData, ListTriageError, ListTriageResponse, MarkdownToLinesData, MarkdownToLinesError, MarkdownToLinesResponse, MarkInboxReadData, MarkInboxReadError, MarkInboxReadResponse, MarkNotificationData, MarkNotificationError, MarkNotificationResponse, MoveIssueData, MoveIssueError, MoveIssueResponse, PeekLinkData, PeekLinkError, PeekLinkResponse, PlaceSubIssueData, PlaceSubIssueError, PlaceSubIssueResponse, RankIssueData, RankIssueError, RankIssueResponse, RegisterPushData, RegisterPushError, RegisterPushResponse, RemoveChatLinkData, RemoveChatLinkError, RemoveChatLinkResponse, RemoveRelationData, RemoveRelationError, RemoveRelationResponse, RepeatIssueData, RepeatIssueError, RepeatIssueResponse, ReportContentData, ReportContentError, ReportContentResponse, RequestAccountDeletionCodeData, RequestAccountDeletionCodeError, RequestAccountDeletionCodeResponse, RequestCodeData, RequestCodeError, RequestCodeResponse, RestoreIssueData, RestoreIssueError, RestoreIssueResponse, RevokeConnectedAppData, RevokeConnectedAppError, RevokeConnectedAppResponse, RevokeDeviceData, RevokeDeviceError, RevokeDeviceResponse, RollOverCycleData, RollOverCycleError, RollOverCycleResponse, SaveDescriptionData, SaveDescriptionError, SaveDescriptionResponse, SetPushPreferencesData, SetPushPreferencesError, SetPushPreferencesResponse, SignOutData, SignOutError, SignOutResponse, SnoozeNotificationData, SnoozeNotificationError, SnoozeNotificationResponse, StartChatLinkData, StartChatLinkError, StartChatLinkResponse, StartCycleData, StartCycleError, StartCycleResponse, ToggleReactionData, ToggleReactionError, ToggleReactionResponse, TrashIssueData, TrashIssueError, TrashIssueResponse, TriageIssueData, TriageIssueError, TriageIssueResponse, UnblockUserData, UnblockUserResponse, UndoJournalData, UndoJournalError, UndoJournalResponse, UpdateIssueData, UpdateIssueError, UpdateIssueResponse, VerifyCodeData, VerifyCodeError, VerifyCodeResponse, WriteRecordsData, WriteRecordsError, WriteRecordsResponse } from '../types.gen';
+import { addComment, addPasskey, addRelation, announcePresence, approveConsentRequest, archiveNotification, authOptions, billingCheckout, billingPortal, billingStatus, billingTeam, billingTeamCheckout, billingTeamGiveSeat, billingTeamPortal, billingTeamSeats, billingTeamTakeSeat, blockUser, createIssue, createTeam, deleteAccount, deleteComment, denyConsentRequest, devSignIn, downloadAttachment, duplicateIssue, editComment, errorReporting, exportIssues, followLink, forgetPush, getAccountDeletion, getActivity, getArchive, getConsentRequest, getDescriptionVersion, getDirectory, getInbox, getInsights, getIssue, getJournal, getProgress, getPush, getPushPreferences, getReview, getSession, getShell, getUsage, importIssues, layoutDiagram, linesToMarkdown, linkPreview, linkPreviewThumbnail, listBlocks, listChanges, listConnectedAppChanges, listConnectedApps, listCycles, listDevices, listIssues, listManyRecords, listPasskeys, listProjects, listRecords, listTriage, markdownToLines, markInboxRead, markNotification, moveIssue, type Options, passkeyOptions, peekLink, placeSubIssue, rankIssue, registerPush, removeChatLink, removePasskey, removeRelation, renamePasskey, repeatIssue, reportContent, requestAccountDeletionCode, requestCode, restoreIssue, revokeConnectedApp, revokeDevice, rollOverCycle, saveDescription, setPushPreferences, signInOptions, signInWithPasskey, signOut, snoozeNotification, startChatLink, startCycle, toggleReaction, trashIssue, triageIssue, unblockUser, undoJournal, updateIssue, verifyCode, writeRecords } from '../sdk.gen';
+import type { AddCommentData, AddCommentError, AddCommentResponse, AddPasskeyData, AddPasskeyError, AddPasskeyResponse, AddRelationData, AddRelationError, AddRelationResponse, AnnouncePresenceData, AnnouncePresenceError, AnnouncePresenceResponse, ApproveConsentRequestData, ApproveConsentRequestError, ApproveConsentRequestResponse, ArchiveNotificationData, ArchiveNotificationError, ArchiveNotificationResponse, AuthOptionsData, AuthOptionsResponse, BillingCheckoutData, BillingCheckoutError, BillingCheckoutResponse, BillingPortalData, BillingPortalError, BillingPortalResponse, BillingStatusData, BillingStatusError, BillingStatusResponse, BillingTeamCheckoutData, BillingTeamCheckoutError, BillingTeamCheckoutResponse, BillingTeamData, BillingTeamError, BillingTeamGiveSeatData, BillingTeamGiveSeatError, BillingTeamPortalData, BillingTeamPortalError, BillingTeamPortalResponse, BillingTeamResponse, BillingTeamSeatsData, BillingTeamSeatsError, BillingTeamSeatsResponse, BillingTeamTakeSeatData, BillingTeamTakeSeatError, BlockUserData, BlockUserError, BlockUserResponse, CreateIssueData, CreateIssueError, CreateIssueResponse, CreateTeamData, CreateTeamError, CreateTeamResponse, DeleteAccountData, DeleteAccountError, DeleteAccountResponse, DeleteCommentData, DeleteCommentError, DeleteCommentResponse, DenyConsentRequestData, DenyConsentRequestError, DenyConsentRequestResponse, DevSignInData, DevSignInError, DevSignInResponse, DownloadAttachmentData, DownloadAttachmentError, DuplicateIssueData, DuplicateIssueError, DuplicateIssueResponse, EditCommentData, EditCommentError, EditCommentResponse, ErrorReportingData, ErrorReportingResponse, ExportIssuesData, ExportIssuesError, ExportIssuesResponse, FollowLinkData, FollowLinkError, FollowLinkResponse, ForgetPushData, ForgetPushError, ForgetPushResponse, GetAccountDeletionData, GetAccountDeletionError, GetAccountDeletionResponse, GetActivityData, GetActivityError, GetActivityResponse, GetArchiveData, GetArchiveError, GetArchiveResponse, GetConsentRequestData, GetConsentRequestError, GetConsentRequestResponse, GetDescriptionVersionData, GetDescriptionVersionError, GetDescriptionVersionResponse, GetDirectoryData, GetDirectoryError, GetDirectoryResponse, GetInboxData, GetInboxError, GetInboxResponse, GetInsightsData, GetInsightsError, GetInsightsResponse, GetIssueData, GetIssueError, GetIssueResponse, GetJournalData, GetJournalError, GetJournalResponse, GetProgressData, GetProgressError, GetProgressResponse, GetPushData, GetPushError, GetPushPreferencesData, GetPushPreferencesError, GetPushPreferencesResponse, GetPushResponse, GetReviewData, GetReviewError, GetReviewResponse, GetSessionData, GetSessionError, GetSessionResponse, GetShellData, GetShellError, GetShellResponse, GetUsageData, GetUsageError, GetUsageResponse, ImportIssuesData, ImportIssuesError, ImportIssuesResponse, LayoutDiagramData, LayoutDiagramError, LayoutDiagramResponse, LinesToMarkdownData, LinesToMarkdownError, LinesToMarkdownResponse, LinkPreviewData, LinkPreviewError, LinkPreviewResponse, LinkPreviewThumbnailData, LinkPreviewThumbnailError, ListBlocksData, ListBlocksError, ListBlocksResponse, ListChangesData, ListChangesError, ListChangesResponse, ListConnectedAppChangesData, ListConnectedAppChangesError, ListConnectedAppChangesResponse, ListConnectedAppsData, ListConnectedAppsError, ListConnectedAppsResponse, ListCyclesData, ListCyclesError, ListCyclesResponse, ListDevicesData, ListDevicesError, ListDevicesResponse, ListIssuesData, ListIssuesError, ListIssuesResponse, ListManyRecordsData, ListManyRecordsError, ListManyRecordsResponse, ListPasskeysData, ListPasskeysError, ListPasskeysResponse, ListProjectsData, ListProjectsError, ListProjectsResponse, ListRecordsData, ListRecordsError, ListRecordsResponse, ListTriageData, ListTriageError, ListTriageResponse, MarkdownToLinesData, MarkdownToLinesError, MarkdownToLinesResponse, MarkInboxReadData, MarkInboxReadError, MarkInboxReadResponse, MarkNotificationData, MarkNotificationError, MarkNotificationResponse, MoveIssueData, MoveIssueError, MoveIssueResponse, PasskeyOptionsData, PasskeyOptionsError, PasskeyOptionsResponse, PeekLinkData, PeekLinkError, PeekLinkResponse, PlaceSubIssueData, PlaceSubIssueError, PlaceSubIssueResponse, RankIssueData, RankIssueError, RankIssueResponse, RegisterPushData, RegisterPushError, RegisterPushResponse, RemoveChatLinkData, RemoveChatLinkError, RemoveChatLinkResponse, RemovePasskeyData, RemovePasskeyError, RemovePasskeyResponse, RemoveRelationData, RemoveRelationError, RemoveRelationResponse, RenamePasskeyData, RenamePasskeyError, RenamePasskeyResponse, RepeatIssueData, RepeatIssueError, RepeatIssueResponse, ReportContentData, ReportContentError, ReportContentResponse, RequestAccountDeletionCodeData, RequestAccountDeletionCodeError, RequestAccountDeletionCodeResponse, RequestCodeData, RequestCodeError, RequestCodeResponse, RestoreIssueData, RestoreIssueError, RestoreIssueResponse, RevokeConnectedAppData, RevokeConnectedAppError, RevokeConnectedAppResponse, RevokeDeviceData, RevokeDeviceError, RevokeDeviceResponse, RollOverCycleData, RollOverCycleError, RollOverCycleResponse, SaveDescriptionData, SaveDescriptionError, SaveDescriptionResponse, SetPushPreferencesData, SetPushPreferencesError, SetPushPreferencesResponse, SignInOptionsData, SignInOptionsError, SignInOptionsResponse, SignInWithPasskeyData, SignInWithPasskeyError, SignInWithPasskeyResponse, SignOutData, SignOutError, SignOutResponse, SnoozeNotificationData, SnoozeNotificationError, SnoozeNotificationResponse, StartChatLinkData, StartChatLinkError, StartChatLinkResponse, StartCycleData, StartCycleError, StartCycleResponse, ToggleReactionData, ToggleReactionError, ToggleReactionResponse, TrashIssueData, TrashIssueError, TrashIssueResponse, TriageIssueData, TriageIssueError, TriageIssueResponse, UnblockUserData, UnblockUserResponse, UndoJournalData, UndoJournalError, UndoJournalResponse, UpdateIssueData, UpdateIssueError, UpdateIssueResponse, VerifyCodeData, VerifyCodeError, VerifyCodeResponse, WriteRecordsData, WriteRecordsError, WriteRecordsResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -160,6 +160,37 @@ export const authOptionsOptions = (options?: Options<AuthOptionsData>) => queryO
     },
     queryKey: authOptionsQueryKey(options)
 });
+
+export const signInOptionsMutation = (options?: Partial<Options<SignInOptionsData>>): UseMutationOptions<SignInOptionsResponse, SignInOptionsError, Options<SignInOptionsData>> => {
+    const mutationOptions: UseMutationOptions<SignInOptionsResponse, SignInOptionsError, Options<SignInOptionsData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await signInOptions({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Redeem a passkey's answer and start a session.
+ */
+export const signInWithPasskeyMutation = (options?: Partial<Options<SignInWithPasskeyData>>): UseMutationOptions<SignInWithPasskeyResponse, SignInWithPasskeyError, Options<SignInWithPasskeyData>> => {
+    const mutationOptions: UseMutationOptions<SignInWithPasskeyResponse, SignInWithPasskeyError, Options<SignInWithPasskeyData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await signInWithPasskey({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 /**
  * Whose sign-in link this is, without using it up: the page asks before it signs in.
@@ -515,6 +546,86 @@ export const denyConsentRequestMutation = (options?: Partial<Options<DenyConsent
     const mutationOptions: UseMutationOptions<DenyConsentRequestResponse, DenyConsentRequestError, Options<DenyConsentRequestData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await denyConsentRequest({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listPasskeysQueryKey = (options?: Options<ListPasskeysData>) => createQueryKey('listPasskeys', options);
+
+export const listPasskeysOptions = (options?: Options<ListPasskeysData>) => queryOptions<ListPasskeysResponse, ListPasskeysError, ListPasskeysResponse, ReturnType<typeof listPasskeysQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listPasskeys({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listPasskeysQueryKey(options)
+});
+
+export const addPasskeyMutation = (options?: Partial<Options<AddPasskeyData>>): UseMutationOptions<AddPasskeyResponse, AddPasskeyError, Options<AddPasskeyData>> => {
+    const mutationOptions: UseMutationOptions<AddPasskeyResponse, AddPasskeyError, Options<AddPasskeyData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await addPasskey({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Ask for a new passkey. Only shortly after signing in.
+ */
+export const passkeyOptionsMutation = (options?: Partial<Options<PasskeyOptionsData>>): UseMutationOptions<PasskeyOptionsResponse, PasskeyOptionsError, Options<PasskeyOptionsData>> => {
+    const mutationOptions: UseMutationOptions<PasskeyOptionsResponse, PasskeyOptionsError, Options<PasskeyOptionsData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await passkeyOptions({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Remove a passkey; the sessions it opened end. Only shortly after signing in.
+ */
+export const removePasskeyMutation = (options?: Partial<Options<RemovePasskeyData>>): UseMutationOptions<RemovePasskeyResponse, RemovePasskeyError, Options<RemovePasskeyData>> => {
+    const mutationOptions: UseMutationOptions<RemovePasskeyResponse, RemovePasskeyError, Options<RemovePasskeyData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await removePasskey({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Rename a passkey. Only shortly after signing in.
+ */
+export const renamePasskeyMutation = (options?: Partial<Options<RenamePasskeyData>>): UseMutationOptions<RenamePasskeyResponse, RenamePasskeyError, Options<RenamePasskeyData>> => {
+    const mutationOptions: UseMutationOptions<RenamePasskeyResponse, RenamePasskeyError, Options<RenamePasskeyData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await renamePasskey({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

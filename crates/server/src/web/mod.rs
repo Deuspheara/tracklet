@@ -7,7 +7,7 @@
 //! Layout: `workspace` is the request context every feature builds on (who, what they may read,
 //! how they write), on top of `cache` (the read model); `etag` answers "not modified" for what a
 //! client already holds. Each feature is a module with its types,
-//! handlers and `routes`: `session`, `devices`, `changes` (what changed after a point, which
+//! handlers and `routes`: `session`, `passkeys`, `devices`, `changes` (what changed after a point, which
 //! `events` also says as it happens), `push`, `directory`, `shell` (what the app's frame counts),
 //! `issues`, `inbox`, `projects`, `cycles`, `archive`, `activity`, `text`, `events`,
 //! `files`, `teams`, `previews` (link previews), `errors` (where the page reports its errors). Screens without rules of their own use `records` (rows of any kind), and
@@ -40,6 +40,7 @@ mod inbox;
 pub mod issues;
 pub(crate) mod journal;
 mod moderation;
+mod passkeys;
 mod previews;
 mod projects;
 mod push;
@@ -126,6 +127,7 @@ struct Doc;
 fn api() -> OpenApiRouter<AppState> {
     let features = OpenApiRouter::new()
         .merge(session::routes())
+        .merge(passkeys::routes())
         .merge(account::routes())
         .merge(billing::routes())
         .merge(billing_team::routes())
