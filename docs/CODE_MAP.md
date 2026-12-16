@@ -828,7 +828,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · Loading.kt` (117) - Something is on its way: Material's expressive indicator, whose shape turns into others. A
 - `core:designsystem · androidMain · Look.kt` (55) - Whose look the controls round the pages take.
 - `core:designsystem · androidMain · MarkupEditing.kt` (22) - What the editor does to the words being typed, in a Compose field.
-- `core:designsystem · androidMain · MarkupEditor.kt` (120) - How many people are formatKinds for a name being typed.
+- `core:designsystem · androidMain · MarkupEditor.kt` (123) - How many people are formatKinds for a name being typed.
 - `core:designsystem · androidMain · OnBack.kt` (55) - The system's way back (the gesture, or Android's button), and what moves with it.
 - `core:designsystem · androidMain · PageHeader.kt` (73) - The head of a page of a team, a project or a view: the way back, if there is one, and the
 - `core:designsystem · androidMain · Picker.kt` (280) - A choice floating over the screen: a card of options, drawn solid.
@@ -991,7 +991,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · MyIssuesScreen.kt` (88) - Where a laptop's bell leads; null where there is none.
 - `feature:issues · androidMain · Peek.kt` (61) - The quick look at an issue that Space gives on a wide window: the facts, and Enter to open it.
 - `feature:issues · androidMain · Activity.kt` (279) - A recorded change, on the line that joins the changes.
-- `feature:issues · androidMain · CommentBar.kt` (149) - The comment bar: a floating field, with the send button once there is something to send.
+- `feature:issues · androidMain · CommentBar.kt` (150) - The comment bar: a floating field, with the send button once there is something to send.
 - `feature:issues · androidMain · Head.kt` (278) - The identifier, the title, which is changed by touching it, and the issue this one is part of.
 - `feature:issues · androidMain · IssuePageScreen.kt` (425) - What the page can lead to.
 - `feature:issues · androidMain · Moderation.kt` (151) - What can be done with a comment someone else wrote.
