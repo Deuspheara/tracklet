@@ -152,6 +152,8 @@
 "phone.settings.back" = "Back";
 "phone.settings.workspace" = "Workspace";
 "phone.settings.display" = "Display";
+"phone.settings.preferences" = "Preferences";
+"phone.settings.about" = "Help and about";
 "phone.settings.notifications" = "Notifications";
 "phone.settings.devices" = "Signed-in devices";
 "phone.settings.subscription" = "Subscription";

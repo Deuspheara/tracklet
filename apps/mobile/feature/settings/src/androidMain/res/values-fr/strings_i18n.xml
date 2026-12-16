@@ -8,6 +8,8 @@
     <string name="phone_settings_back">Retour</string>
     <string name="phone_settings_workspace">Espace de travail</string>
     <string name="phone_settings_display">Affichage</string>
+    <string name="phone_settings_preferences">Préférences</string>
+    <string name="phone_settings_about">Aide et à propos</string>
     <string name="phone_settings_notifications">Notifications</string>
     <string name="phone_settings_devices">Appareils connectés</string>
     <string name="phone_settings_subscription">Abonnement</string>
