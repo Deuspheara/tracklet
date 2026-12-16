@@ -204,12 +204,7 @@ impl Tracklet {
             .flex()
             .flex_col()
             .child(top)
-            .child(ui::motion::swap(
-                "cycle-team",
-                sel,
-                ui::motion::Enter::soft(),
-                div().flex_1().min_h_0().flex().flex_col().child(body),
-            ))
+            .child(div().flex_1().min_h_0().flex().flex_col().child(body))
             .children(self.render_cycle_menu(cx))
             .into_any_element()
     }

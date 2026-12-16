@@ -13,7 +13,8 @@ pub fn enter(
     dur: std::time::Duration,
     f: impl Fn(Div, f32) -> Div + 'static,
 ) -> AnyElement {
-    if reduce_motion() {
+    // The fade out adds an element id above, so an animation here would start over at zero.
+    if reduce_motion() || crate::components::overlay_exiting() {
         return f(el, 1.).into_any_element();
     }
     el.with_animation(id, Animation::new(dur).with_easing(ease_out_quint()), f)
@@ -23,7 +24,7 @@ pub fn enter(
 /// Scrim whose alpha follows the enter animation.
 pub fn scrim(color: Hsla, id: &'static str) -> AnyElement {
     let el = div().absolute().top_0().left_0().size_full().bg(color);
-    if reduce_motion() {
+    if reduce_motion() || crate::components::overlay_exiting() {
         return el.into_any_element();
     }
     el.with_animation(

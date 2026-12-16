@@ -1,5 +1,6 @@
-//! Content change transitions: `swap` (a pane fades and settles when what it shows changes) and
-//! `Enter` (how it arrives: rise, from the side, cross-fade, count bump).
+//! Small change transitions: `swap` (a count or a toast settles when what it shows changes) and
+//! `Enter` (how it arrives). Not for pages or panes: content that replaces other content shows at
+//! once, because fading it in from nearly nothing reads as a flash.
 //!
 //! Owns: `Enter`, `Swap`, `swap`. The element passes its child's layout through, so it never
 //! changes layout: opacity goes on the child, travel is an element offset applied at prepaint.
@@ -7,11 +8,10 @@
 //! motion shows the final state at once.
 //!
 //! ```ignore
-//! motion::swap("tab-body", tab as u8, Enter::rise(), div().flex_1().flex().child(body))
 //! motion::swap(("count", id), n, Enter::count(), div().child(n.to_string()))
 //! ```
 use super::slots::{Slots, frame, key_of};
-use super::{BASE, FAST, SLIDE_PX, ease_enter, norm, reduce_motion};
+use super::{BASE, SLIDE_PX, ease_enter, norm, reduce_motion};
 use gpui::{
     AnyElement, App, Bounds, Element, ElementId, GlobalElementId, InspectorElementId, IntoElement,
     LayoutId, Pixels, Styled, Window, point, px,
@@ -21,10 +21,10 @@ use std::hash::Hash;
 use std::time::Duration;
 use web_time::Instant;
 
-/// Travel of a page that arrives (route and tab changes).
-pub const PAGE_SLIDE_PX: f32 = 8.;
-/// Opacity a page starts from: high enough that a change never reads as a blank flash.
-pub const PAGE_FROM: f32 = 0.35;
+/// Travel of a toast that arrives.
+pub const SIDE_PX: f32 = 8.;
+/// Opacity it starts from.
+pub const SIDE_FROM: f32 = 0.35;
 
 /// How changed content arrives: offset it starts at, opacity it starts from, and for how long.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -40,29 +40,9 @@ impl Enter {
         Enter { dx, dy, from, dur }
     }
 
-    /// Fade and rise into place (switching destinations).
-    pub const fn rise() -> Self {
-        Self::new(0., PAGE_SLIDE_PX, PAGE_FROM, BASE)
-    }
-
-    /// Arrive from the right (going forward, drilling in).
+    /// Something new slides in from the right over what is already there (a toast).
     pub const fn from_right() -> Self {
-        Self::new(PAGE_SLIDE_PX, 0., PAGE_FROM, BASE)
-    }
-
-    /// Arrive from the left (going back, closing).
-    pub const fn from_left() -> Self {
-        Self::new(-PAGE_SLIDE_PX, 0., PAGE_FROM, BASE)
-    }
-
-    /// Quick cross-fade without travel (neighbouring item in the same frame).
-    pub const fn fade() -> Self {
-        Self::new(0., 0., PAGE_FROM, FAST)
-    }
-
-    /// A softer, short fade for content under a header that stays put.
-    pub const fn soft() -> Self {
-        Self::new(0., SLIDE_PX / 2., 0.6, FAST)
+        Self::new(SIDE_PX, 0., SIDE_FROM, BASE)
     }
 
     /// A count or short label that just changed.
@@ -203,22 +183,15 @@ mod tests {
     #[test]
     fn enter_starts_offset_and_dim_and_ends_at_rest() {
         let e = Enter::from_right();
-        assert_eq!(e.at(Duration::ZERO), (PAGE_FROM, PAGE_SLIDE_PX, 0.));
+        assert_eq!(e.at(Duration::ZERO), (SIDE_FROM, SIDE_PX, 0.));
         assert_eq!(e.at(e.dur), (1., 0., 0.));
         let (a, dx, _) = e.at(e.dur / 4);
-        assert!(a > PAGE_FROM && a < 1. && dx > 0. && dx < PAGE_SLIDE_PX);
+        assert!(a > SIDE_FROM && a < 1. && dx > 0. && dx < SIDE_PX);
     }
 
     #[test]
     fn nothing_is_longer_than_the_slow_token() {
-        for e in [
-            Enter::rise(),
-            Enter::from_left(),
-            Enter::from_right(),
-            Enter::fade(),
-            Enter::soft(),
-            Enter::count(),
-        ] {
+        for e in [Enter::from_right(), Enter::count()] {
             assert!(e.dur <= crate::motion::SLOW);
         }
     }

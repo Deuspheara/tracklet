@@ -63,12 +63,7 @@ impl Tracklet {
             .flex()
             .flex_col()
             .child(top)
-            .child(ui::motion::swap(
-                "initiative-tab",
-                tab as u8,
-                ui::motion::Enter::rise(),
-                div().flex_1().min_h_0().flex().flex_col().child(body),
-            ))
+            .child(div().flex_1().min_h_0().flex().flex_col().child(body))
             .children(self.render_initiative_menu(cx))
             .into_any_element()
     }

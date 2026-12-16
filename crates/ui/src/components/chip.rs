@@ -71,7 +71,7 @@ pub fn label_pill(label: impl Into<SharedString>, color: Hsla, cx: &gpui::App) -
                 .into_any_element(),
         ),
         label,
-        64.,
+        110.,
         cx,
     )
 }
