@@ -32,7 +32,7 @@ export const isRowMenu = (name: string): name is RowMenu =>
 
 /** Labels a row spells out before it only counts them. */
 const NAMED_LABELS = 2;
-const GLYPH = "flex size-5 shrink-0 items-center justify-center rounded-sm hover:bg-popover-hover";
+const GLYPH = "flex size-5 shrink-0 items-center justify-center rounded-full hover:bg-row-hover";
 
 export function IssueRow({
   issue,
@@ -100,6 +100,7 @@ export function IssueRow({
     <div
       data-issue-row=""
       data-active={active || undefined}
+      data-checked={checked || undefined}
       data-issue-open={open || undefined}
       aria-current={open || undefined}
       onMouseMove={onHover}
@@ -110,7 +111,7 @@ export function IssueRow({
         if (e.shiftKey || e.metaKey || e.ctrlKey) onCheck(e.shiftKey);
         else go();
       }}
-      className={`group relative flex h-full cursor-pointer items-center pr-(--size-row-pad-r) pl-(--size-row-pad-l) data-active:bg-row-hover max-sm:pl-3 ${checked ? "bg-row-selected" : ""}`}
+      className={`group relative flex h-full cursor-pointer items-center pr-(--size-row-pad-r) pl-(--size-row-pad-l) row-band max-sm:pl-3`}
     >
       <label
         className={`absolute top-0 left-0.5 flex h-full w-6 cursor-pointer items-center justify-center group-hover:opacity-100 max-sm:hidden ${checked || selecting ? "" : "opacity-0 focus-within:opacity-100"}`}
@@ -246,7 +247,7 @@ export function IssueRow({
                 identifier: issue.identifier,
                 name: assignee?.name ?? t("common.none"),
               })}
-              className="ml-2.5 flex shrink-0 rounded-full"
+              className="ui-button ml-2.5 flex shrink-0 items-center justify-center rounded-full"
             >
               {assignee ? <Avatar name={assignee.name} agent={assignee.is_agent} /> : <NoAvatar />}
             </button>

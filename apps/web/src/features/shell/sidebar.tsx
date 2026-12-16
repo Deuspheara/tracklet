@@ -4,9 +4,11 @@ import { Link } from "@tanstack/react-router";
 import {
   Bot,
   Box,
+  CheckCheck,
   FileEdit,
   FileText,
   Focus,
+  History,
   Inbox,
   Layers,
   Plus,
@@ -17,6 +19,8 @@ import {
 import type { ReactNode } from "react";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { FavoriteLinks } from "@/features/favorites/favorite-links";
+import { useJournalShown } from "@/features/journal/flag";
+import { useReviewShown } from "@/features/review/flag";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { MoreMenu } from "./more-menu";
@@ -36,12 +40,14 @@ export function Sidebar({ online, foot }: { online: boolean; foot?: ReactNode })
   const mine = directory.teams.filter((t) => t.member_ids.includes(me));
   const teams = mine.length > 0 ? mine : directory.teams;
   const params = { slug };
+  const journal = useJournalShown();
+  const review = useReviewShown();
   const counts = useShellData().data;
   const everywhere = { includeSearch: true };
 
   return (
     <div className="flex h-full w-(--size-sidebar-w) shrink-0 flex-col bg-window pb-2">
-      <div className="flex h-[54px] shrink-0 items-center justify-between gap-1 pr-3 pl-3">
+      <div className="mb-[7px] flex h-11 shrink-0 items-center justify-between gap-1 pr-3.5 pl-3.5">
         <WorkspaceMenu />
         <div className="flex shrink-0 items-center gap-0.5">
           <Link
@@ -49,7 +55,7 @@ export function Sidebar({ online, foot }: { online: boolean; foot?: ReactNode })
             params={params}
             aria-label={t("nav.search")}
             title={t("nav.searchShortcut")}
-            className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
+            className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover hover:text-fg"
           >
             <Search size={16} />
           </Link>
@@ -76,6 +82,22 @@ export function Sidebar({ online, foot }: { online: boolean; foot?: ReactNode })
           icon={<Focus size={16} />}
           label={t("nav.myIssues")}
         />
+        {review && (
+          <SidebarLink
+            to="/$slug/review"
+            params={params}
+            icon={<CheckCheck size={16} />}
+            label={t("review.title")}
+          />
+        )}
+        {journal && (
+          <SidebarLink
+            to="/$slug/journal"
+            params={params}
+            icon={<History size={16} />}
+            label={t("journal.title")}
+          />
+        )}
         <SidebarLink
           to="/$slug/agent"
           params={params}

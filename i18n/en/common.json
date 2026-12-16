@@ -53,6 +53,8 @@
   "refused.ownParent": "An issue cannot be its own parent.",
   "refused.selfRelated": "An issue cannot be related to itself.",
   "refused.alreadyRelated": "Those issues are already related.",
+  "refused.editElsewhere": "This edit would change something other than what was shown. The request is still waiting.",
+  "refused.alreadyDecided": "Already handled. The list has been refreshed.",
   "refused.adminsOnly": "Only admins can do this.",
   "refused.noModelKey": "this server has no model API key.",
   "refused.noBackground": "this server runs no background tasks."

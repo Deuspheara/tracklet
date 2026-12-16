@@ -21,7 +21,7 @@ import type { useIssueActions } from "./use-issue-actions";
 
 type Actions = ReturnType<typeof useIssueActions>;
 
-/** A comment and its replies in one card. */
+/** A comment in its card, its replies each in one of their own, indented. */
 export function CommentThread({
   comment,
   replies,
@@ -35,34 +35,36 @@ export function CommentThread({
   // Folded for this look at the page, as on the desktop.
   const [folded, setFolded] = useState(false);
   return (
-    <article className="rounded-lg border border-subtle bg-raised">
-      <Comment
-        comment={comment}
-        actions={actions}
-        onReply={() => {
-          setFolded(false);
-          setReplying(true);
-        }}
-      />
-      {replies.length > 0 && (
-        <button
-          type="button"
-          aria-expanded={!folded}
-          className="flex w-full items-center gap-1 border-t border-subtle px-4 py-1.5 text-xs text-fg-tertiary hover:text-fg"
-          onClick={() => setFolded(!folded)}
-        >
-          {folded ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
-          {t(folded ? "comment.showReplies" : "comment.hideReplies", { count: replies.length })}
-        </button>
-      )}
+    <article className="flex flex-col gap-2">
+      <div className={CARD}>
+        <Comment
+          comment={comment}
+          actions={actions}
+          onReply={() => {
+            setFolded(false);
+            setReplying(true);
+          }}
+        />
+        {replies.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={!folded}
+            className="flex w-full items-center gap-1.5 px-4 pb-3 text-xs text-fg-tertiary hover:text-fg"
+            onClick={() => setFolded(!folded)}
+          >
+            {folded ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+            {t(folded ? "comment.showReplies" : "comment.hideReplies", { count: replies.length })}
+          </button>
+        )}
+      </div>
       {!folded &&
         replies.map((reply) => (
-          <div key={reply.id} className="border-t border-subtle">
+          <div key={reply.id} className={`ml-6 border-l-2 ${CARD}`}>
             <Comment comment={reply} actions={actions} />
           </div>
         ))}
       {replying && (
-        <div className="border-t border-subtle p-2">
+        <div className="ml-6">
           <CommentComposer
             autoFocus
             placeholder={t("comment.leaveReply")}
@@ -75,6 +77,8 @@ export function CommentThread({
     </article>
   );
 }
+
+const CARD = "rounded-(--radius-card) border border-subtle bg-raised";
 
 function Comment({
   comment,
@@ -103,6 +107,7 @@ function Comment({
           {ago(comment.created_at)}
         </time>
         <div className="ml-auto flex items-center opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+          <Reactions reactions={[]} onToggle={(emoji) => actions.react(emoji, comment.id)} />
           {onReply && (
             <IconButton label={t("comment.reply")} onClick={onReply}>
               <Reply size={14} />
@@ -112,7 +117,7 @@ function Comment({
             <DropdownMenu>
               <DropdownMenuTrigger
                 aria-label={t("comment.actions")}
-                className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover"
+                className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover"
               >
                 <MoreHorizontal size={14} />
               </DropdownMenuTrigger>
@@ -153,12 +158,14 @@ function Comment({
           </>
         )}
       </div>
-      <div className="mt-1.5">
-        <Reactions
-          reactions={comment.reactions}
-          onToggle={(emoji) => actions.react(emoji, comment.id)}
-        />
-      </div>
+      {comment.reactions.length > 0 && (
+        <div className="mt-2">
+          <Reactions
+            reactions={comment.reactions}
+            onToggle={(emoji) => actions.react(emoji, comment.id)}
+          />
+        </div>
+      )}
     </div>
   );
 }

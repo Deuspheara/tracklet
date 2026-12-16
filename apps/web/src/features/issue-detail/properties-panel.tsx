@@ -40,6 +40,7 @@ export function PropertiesPanel({
   const { directory, lookups } = useWorkspace();
   const copy = useCopyIssue();
   const state = lookups.states.get(issue.state_id);
+  const team = lookups.teams.get(issue.team_id);
   const assignee = issue.assignee_id ? lookups.users.get(issue.assignee_id) : undefined;
   const delegate = issue.delegate_agent_id ? lookups.users.get(issue.delegate_agent_id) : undefined;
   const hasAgents = directory.users.some((u) => u.is_agent);
@@ -47,10 +48,9 @@ export function PropertiesPanel({
   const cycle = issue.cycle_id ? lookups.cycles.get(issue.cycle_id) : undefined;
   const labels = issue.label_ids.flatMap((id) => lookups.labels.get(id) ?? []);
   return (
-    <div className="flex flex-col px-5 pt-2 pb-8">
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-xs font-medium text-fg-tertiary">{t("projects.properties")}</h2>
-        <span className="flex">
+    <div className="flex flex-col px-4 pb-8">
+      <div className="mb-[26px] flex h-11 items-center justify-end">
+        <span className="flex gap-1.5 [&_button]:size-8 [&_button]:border [&_button]:border-subtle">
           <IconButton label={t("issue.copyLink")} onClick={() => copy(issue, "link")}>
             <Link2 size={15} />
           </IconButton>
@@ -62,7 +62,8 @@ export function PropertiesPanel({
           </IconButton>
         </span>
       </div>
-      <div className="flex flex-col gap-1">
+      <h2 className="flex h-8 items-center text-fg-tertiary">{t("projects.properties")}</h2>
+      <div className="flex flex-col">
         <StatusPicker
           teamId={issue.team_id}
           value={issue.state_id}
@@ -76,6 +77,12 @@ export function PropertiesPanel({
             </Value>
           }
         />
+        <Value
+          icon={<TeamMark name={team?.name ?? ""} />}
+          onClick={() => openPick("team", [issue])}
+        >
+          {team?.name}
+        </Value>
         <PriorityPicker
           value={issue.priority}
           onChange={(priority) => onChange({ priority })}
@@ -131,6 +138,30 @@ export function PropertiesPanel({
           onChange={(estimate) => onChange({ estimate })}
         />
         <DueDateProperty value={issue.due_on ?? null} onChange={(due_on) => onChange({ due_on })} />
+        <CyclePicker
+          teamId={issue.team_id}
+          value={issue.cycle_id ?? null}
+          onChange={(cycle_id) => onChange({ cycle_id })}
+          trigger={
+            <Value
+              aria-label={t("issue.cycleValue", { name: cycle ? cycle.name : t("common.none") })}
+              empty={!cycle}
+              icon={<RefreshCw size={15} />}
+            >
+              {cycle
+                ? cycle.name || t("issue.cycleNumber", { number: cycle.number })
+                : t("issue.setCycle")}
+            </Value>
+          }
+        />
+        <Value
+          aria-label={t("issue.parentValue", { name: parent?.identifier ?? t("common.none") })}
+          empty={!parent}
+          icon={<CornerLeftUp size={15} />}
+          onClick={() => openPick("parent", [issue])}
+        >
+          {parent ? `${parent.identifier} ${parent.title}` : t("issue.setParent")}
+        </Value>
       </div>
       <Group title={t("issue.labels")}>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -151,8 +182,8 @@ export function PropertiesPanel({
           />
         </div>
       </Group>
-      <Group title={t("issue.planning")}>
-        <div className="flex flex-col gap-1">
+      <Group title={t("projects.project")}>
+        <div className="flex flex-col">
           <ProjectPicker
             value={issue.project_id ?? null}
             onChange={(project_id) => onChange({ project_id })}
@@ -169,32 +200,17 @@ export function PropertiesPanel({
           {project && (
             <MilestoneProperty issueId={issue.id} projectId={project.id} value={milestoneId} />
           )}
-          <CyclePicker
-            teamId={issue.team_id}
-            value={issue.cycle_id ?? null}
-            onChange={(cycle_id) => onChange({ cycle_id })}
-            trigger={
-              <Value
-                aria-label={t("issue.cycleValue", { name: cycle ? cycle.name : t("common.none") })}
-                empty={!cycle}
-                icon={<RefreshCw size={15} />}
-              >
-                {cycle
-                  ? cycle.name || t("issue.cycleNumber", { number: cycle.number })
-                  : t("issue.setCycle")}
-              </Value>
-            }
-          />
-          <Value
-            aria-label={t("issue.parentValue", { name: parent?.identifier ?? t("common.none") })}
-            empty={!parent}
-            icon={<CornerLeftUp size={15} />}
-            onClick={() => openPick("parent", [issue])}
-          >
-            {parent ? `${parent.identifier} ${parent.title}` : t("issue.setParent")}
-          </Value>
         </div>
       </Group>
     </div>
+  );
+}
+
+/** A team's letter, as the Mac app marks it. */
+function TeamMark({ name }: { name: string }) {
+  return (
+    <span aria-hidden className="flex size-4 items-center justify-center text-xs text-brand">
+      {name.slice(0, 1)}
+    </span>
   );
 }

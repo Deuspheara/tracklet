@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Activity, DescriptionVersion, IssueComment, IssueDetail } from "@/api/generated";
-import { buildFeed, describeChange, describeEdit } from "./feed";
+import { buildFeed, describeChange, describeEdit, mergeEvents } from "./feed";
 
 const comment = (id: string, at: number, parent?: string): IssueComment => ({
   id,
@@ -41,7 +41,7 @@ describe("changes read as sentences", () => {
     [change("due_date", null, "20000"), "set due date to 2024-10-04"],
     [change("priority", "Low", "Urgent"), "changed priority from Low to Urgent"],
     [change("priority", "No priority", "High"), "changed priority from No priority to High"],
-    [change("project_id", "Atlas", null), "removed the project"],
+    [change("project_id", "Atlas", null), "removed from project"],
     [
       change("github", "linked", "pull request acme/app#1 (through an agent)"),
       "linked pull request acme/app#1 (through an agent)",
@@ -89,4 +89,25 @@ test("each version of the description is an entry at its last edit (TRK-209)", (
   expect(feed[1]).toMatchObject({ version: { number: 1 } });
   expect(describeEdit(version(1, 20, 0))).toBe("wrote the description");
   expect(describeEdit(version(2, 40))).toBe("edited the description");
+});
+
+test("changes made together read as one line", () => {
+  const event = (id: string, at: number, actor = "u") => ({
+    kind: "event" as const,
+    at,
+    event: { ...change("title", "a", "b"), id, actor_id: actor, created_at: at },
+  });
+  const lines = mergeEvents([
+    event("1", 0),
+    event("2", 4000),
+    event("3", 4100, "v"),
+    event("4", 10_000, "v"),
+  ]);
+  expect(lines.map((l) => (l.kind === "events" ? l.events.length : 0))).toEqual([2, 1, 1]);
+});
+
+test("a label change says which label came and went", () => {
+  expect(describeChange(change("label_ids", "Bug, Old", "Bug, New"))).toBe(
+    "added label New and removed label Old",
+  );
 });

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, FilePlus, Maximize2, Paperclip } from "lucide-react";
+import { ChevronLeft, FilePlus, Link2, Maximize2, Paperclip } from "lucide-react";
 import type { ReactNode } from "react";
 import { errorStatus } from "@/api/errors";
 import type { IssueDetail } from "@/api/generated";
@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useDocumentCreation } from "@/features/documents/queries";
 import { FavoriteButton } from "@/features/favorites/favorite-button";
 import { pickFiles } from "@/features/files/types";
+import { openPick } from "@/features/issue-commands/pick-store";
 import { useIssueSubject } from "@/features/issue-commands/subject";
 import type { Subject } from "@/features/issue-commands/types";
 import { useUpdateIssue } from "@/features/issues/mutations";
@@ -22,6 +23,7 @@ import { useForm } from "@/features/shell/use-form";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { ActivitySection } from "./activity-section";
+import { AttachmentsSection } from "./attachments-section";
 import { DescriptionSection } from "./description-section";
 import { IssueActionsMenu } from "./issue-actions-menu";
 import { IssueReference } from "./issue-reference";
@@ -30,7 +32,6 @@ import { PropertiesPanel } from "./properties-panel";
 import { PropertyChips } from "./property-chips";
 import { Reactions } from "./reactions";
 import { RelatedSections } from "./related-sections";
-import { SubscribeButton } from "./subscribe-button";
 import { TitleField } from "./title-field";
 import { useIssueActions } from "./use-issue-actions";
 
@@ -115,6 +116,7 @@ function Issue({
   };
   useIssueSubject(subject);
   const team = lookups.teams.get(issue.team_id);
+  const project = issue.project_id ? lookups.projects.get(issue.project_id) : undefined;
 
   return (
     <>
@@ -125,35 +127,47 @@ function Issue({
           <Link key="list" to="/$slug/team/$key" params={{ slug, key: team?.key ?? "" }}>
             {t("projects.issues")}
           </Link>,
-          issue.identifier,
+          ...(project
+            ? [
+                <Link key="project" to="/$slug/project/$id" params={{ slug, id: project.id }}>
+                  {project.name}
+                </Link>,
+              ]
+            : []),
+          <span key="issue">
+            {issue.identifier} <span className="max-md:hidden">{issue.title}</span>
+          </span>,
         ]}
         lead={paneLead(pane)}
+        after={
+          <>
+            <FavoriteButton
+              kind="issue"
+              id={issue.id}
+              label={`${issue.identifier} ${issue.title}`}
+            />
+            <IssueActionsMenu
+              subject={subject}
+              deleted={detail.deleted}
+              onRestore={actions.restore}
+            />
+            <Viewers issueId={issue.id} />
+          </>
+        }
         actions={
           <>
-            <Viewers issueId={issue.id} />
             {pane && (
               <Link
                 to="/$slug/issue/$identifier"
                 params={{ slug, identifier: issue.identifier }}
                 aria-label={t("issue.openPage")}
                 title={t("issue.openPage")}
-                className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
+                className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover hover:text-fg"
               >
                 <Maximize2 size={14} />
               </Link>
             )}
             <IssueStepper identifier={issue.identifier} />
-            <FavoriteButton
-              kind="issue"
-              id={issue.id}
-              label={`${issue.identifier} ${issue.title}`}
-            />
-            <SubscribeButton detail={detail} />
-            <IssueActionsMenu
-              subject={subject}
-              deleted={detail.deleted}
-              onRestore={actions.restore}
-            />
           </>
         }
       />
@@ -162,7 +176,10 @@ function Issue({
         <div className={fluid ? FLUID.body : PAGE.body}>
           <div className={fluid ? FLUID.text : PAGE.text}>
             {/* Whatever is typed in the issue's texts is told to whoever else has it open. */}
-            <article className="mx-auto w-full max-w-[808px] px-6 pt-10 pb-16" onInput={typed}>
+            <article
+              className="mx-auto w-full max-w-[856px] px-6 pt-16 pb-11 min-[1100px]:px-12"
+              onInput={typed}
+            >
               {detail.deleted && (
                 <div
                   role="status"
@@ -192,24 +209,31 @@ function Issue({
                   />
                 </div>
               )}
-              <div className="mt-4">
+              <div className="mt-[27px]">
                 <DescriptionSection
                   issue={identifier}
                   description={detail.description}
                   onFiles={actions.attach}
                 />
               </div>
-              <div className="flex items-center justify-between gap-2">
+              <AttachmentsSection issueId={issue.id} files={detail.attachments} />
+              <div className="mt-[26px] flex items-center gap-1 px-1.5">
                 <Reactions
                   reactions={detail.reactions}
                   onToggle={(emoji) => actions.react(emoji)}
                 />
-                <span className="flex">
+                <span className="flex gap-1">
                   <IconButton
                     label={t("issue.attach")}
                     onClick={() => void pickFiles().then(actions.attach)}
                   >
                     <Paperclip size={15} />
+                  </IconButton>
+                  <IconButton
+                    label={t("relation.addRelated")}
+                    onClick={() => openPick("related", [issue])}
+                  >
+                    <Link2 size={15} />
                   </IconButton>
                   <IconButton
                     label={t("issue.addDocument")}
@@ -244,7 +268,7 @@ const PAGE = {
   frame: "contents",
   body: "flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden",
   text: "min-w-0 flex-1 lg:overflow-y-auto",
-  rail: "shrink-0 border-t border-subtle lg:w-[260px] lg:overflow-y-auto lg:border-t-0 lg:border-l lg:bg-raised",
+  rail: "shrink-0 border-t border-subtle lg:w-[clamp(var(--size-props-w),34%,440px)] lg:overflow-y-auto lg:border-t-0",
 };
 
 /**
@@ -255,5 +279,5 @@ const FLUID = {
   frame: "@container flex min-h-0 flex-1 flex-col",
   body: "flex min-h-0 flex-1 flex-col overflow-y-auto @min-[760px]:flex-row @min-[760px]:overflow-hidden",
   text: "min-w-0 flex-1 @min-[760px]:overflow-y-auto",
-  rail: "shrink-0 border-t border-subtle @min-[760px]:w-[260px] @min-[760px]:overflow-y-auto @min-[760px]:border-t-0 @min-[760px]:border-l @min-[760px]:bg-raised",
+  rail: "shrink-0 border-t border-subtle @min-[760px]:w-(--size-props-w) @min-[760px]:overflow-y-auto @min-[760px]:border-t-0 @min-[760px]:border-l",
 };

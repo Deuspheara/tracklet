@@ -63,9 +63,10 @@ function Cycles({ team, teams }: { team?: DirectoryTeam; teams: DirectoryTeam[] 
           <>
             {team && directory.me.role >= 2 && (
               <Link
-                to="/$slug/settings/teams/$key"
-                params={{ slug, key: team.key }}
-                className="flex h-7 items-center gap-1.5 rounded-md px-2.5 font-medium text-fg-tertiary hover:bg-popover-hover hover:text-fg"
+                to="/$slug/settings/automations"
+                params={{ slug }}
+                search={{ team: team.key }}
+                className="flex h-7 items-center gap-1.5 rounded-full px-2.5 font-medium text-fg-tertiary hover:bg-popover-hover hover:text-fg"
               >
                 <Settings2 size={14} />{" "}
                 <span className="max-sm:sr-only">{t("cycles.automation")}</span>
@@ -145,11 +146,11 @@ function CycleRow({
   const { done, total } = cycle.progress;
   const key = lookups.teams.get(cycle.team_id)?.key;
   return (
-    <li className="border-b border-subtle">
+    <li className="px-2 py-px">
       <Link
         to="/$slug/cycle/$id"
         params={{ slug, id: cycle.id }}
-        className="flex h-[54px] items-center gap-3 px-6 hover:bg-row-hover max-sm:px-3"
+        className="flex h-[54px] items-center gap-3 rounded-(--radius-item) px-4 hover:bg-row-hover max-sm:px-2"
       >
         <RefreshCw
           size={15}

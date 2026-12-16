@@ -33,7 +33,7 @@ export function WorkspaceMenu() {
   const billing = useBillingStatus().data;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex min-w-0 items-center gap-1.5 rounded-md p-1 hover:bg-row-hover">
+      <DropdownMenuTrigger className="flex min-w-0 items-center gap-1.5 rounded-(--radius-item) p-1 hover:bg-row-hover">
         <WorkspaceMark />
         <span className="truncate font-medium text-fg">{directory.name || "Tracklet"}</span>
         <ChevronDown size={12} className="shrink-0 text-fg-meta" aria-hidden />

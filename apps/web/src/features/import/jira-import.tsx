@@ -6,7 +6,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { core } from "@/api/core";
 import { errorMessage } from "@/api/errors";
-import { Field, TextInput } from "@/components/tracklet/form";
+import { Field, FileInput, TextInput } from "@/components/tracklet/form";
 import { List, Row, Section } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/features/workspace/context";
@@ -64,7 +64,7 @@ export function JiraImport() {
 
   return (
     <Section title={t("import.jira.title")} description={t("import.jira.description")}>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 rounded-(--radius-card) border border-subtle bg-raised p-4">
         <Field label={t("import.jira.key")} hint={t("import.jira.keyHint")}>
           {(id) => (
             <TextInput
@@ -119,12 +119,10 @@ export function JiraImport() {
           <span className="text-fg-tertiary">{t("import.jira.or")}</span>
           <Field label={t("import.jira.csv")}>
             {(id) => (
-              <input
+              <FileInput
                 id={id}
-                type="file"
                 accept=".csv,text/csv"
                 disabled={!project || running || start.isPending}
-                className="text-fg-secondary"
                 onChange={(e) => void fromFile(e.target.files?.[0])}
               />
             )}

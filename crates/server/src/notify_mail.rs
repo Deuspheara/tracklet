@@ -284,6 +284,8 @@ pub async fn run(st: &AppState, ws: Uuid, now: i64) -> anyhow::Result<usize> {
             Ok(()) => {
                 let upto = waiting.last().map_or(since, |p| p.created_at);
                 set_cursor(st, ws, user, upto).await?;
+                crate::mail_count::record(&st.pg, Some(ws), crate::mail_count::Kind::Notification)
+                    .await;
                 sent += 1;
             }
             // Kept for the next run.

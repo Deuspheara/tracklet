@@ -60,7 +60,7 @@ test("a new issue starts from a template, is kept as a draft, then filed to repe
   await page.goto("/demo/drafts");
   await expect(page.getByRole("button", { name: new RegExp(`${tag} review`) })).toHaveCount(0);
 
-  await page.goto("/demo/settings/teams/ENG");
+  await page.goto("/demo/settings/automations?team=ENG");
   const series = page.getByRole("region", { name: "Recurring issues" });
   await expect(series).toContainText(`${tag} review`);
   await expect(series).toContainText("Every week");

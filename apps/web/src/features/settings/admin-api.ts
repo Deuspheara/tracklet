@@ -202,6 +202,12 @@ export const approval = z.object({
   created_at: z.number(),
   expires_at: z.number(),
   hidden: z.boolean(),
+  // The tool's arguments, from the review queue only.
+  input: z.record(z.string(), z.unknown()).nullish(),
+  // What it would change, in words; absent where the server has none to show.
+  diff: z
+    .array(z.object({ field: z.string(), from: z.string().nullish(), to: z.string().nullish() }))
+    .nullish(),
 });
 
 /** What agents asked and did, as the person may see it. */

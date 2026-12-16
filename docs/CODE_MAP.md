@@ -118,7 +118,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `cli.rs` (231) - Command line of the `tracklet` binary: what a list of arguments asks for, decided before
 - `keymap.rs` (192) - Key bindings live in a JSON file the user can override:
 - `main.rs` (130) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
-- `tests.rs` (411) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
+- `tests.rs` (412) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
 - `app/actions_defs.rs` (67) - Keyboard/menu action structs registered with gpui (`actions!` list).
 - `app/mod.rs` (227) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
 - `app/actions/agent.rs` (294) - "Start an agent on this issue": which tool, in which folder, with what it is told.
@@ -269,7 +269,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2795) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (2811) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (16) - The app's words in the user's language, or else English. `messages_gen` is written from `i18n/`
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (117) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -485,7 +485,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/projects/timeline_drag.rs` (166) - Timeline bar dragging: move a project's dates or resize either end, snapped to days or weeks.
 - `screens/root_view/action_wiring.rs` (331) - Keyboard action wiring of the root view: every `.on_action` listener, grouped by area.
 - `screens/root_view/invite_prompt.rs` (143) - Confirmation shown for an invitation link before anything is accepted (links are untrusted).
-- `screens/root_view/mod.rs` (207) - Root view of the app window: layout (sidebar + main pane), action wiring and overlay layers.
+- `screens/root_view/mod.rs` (210) - Root view of the app window: layout (sidebar + main pane), action wiring and overlay layers.
 - `screens/root_view/overlays_layer.rs` (92) - Overlay layers of the root view: settings/project dialogs, palette/create/picker, debug panel, toasts, menus.
 - `screens/root_view/page_motion.rs` (244) - Page transitions: how the main pane arrives when what it shows changes (destination, back /
 - `screens/search/filter_menu.rs` (133) - The "Filter" button of the search page: a menu that adds a query operator (`assignee:me`,
@@ -500,23 +500,23 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/agent_rename.rs` (128) - Renaming an agent from the API tokens page (TRK-201): its comments, history, the member list
 - `screens/settings/agents.rs` (96) - The "Coding agents" part of Preferences: which tools, their standing instructions and each
 - `screens/settings/avatar.rs` (148) - The avatar picker of the profile page: character, face and colour (TRK-270).
-- `screens/settings/capture.rs` (305) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
-- `screens/settings/connected_apps.rs` (287) - Settings, Connected apps: the apps the person allowed to use this workspace as them (by
+- `screens/settings/capture.rs` (309) - Capture-only state seeding for `--route settings-<page>` (server lists are seeded, never fetched).
+- `screens/settings/connected_apps.rs` (311) - Settings, Connected apps: the apps the person allowed to use this workspace as them (by
 - `screens/settings/dialogs.rs` (331) - Settings overlay: modal frame, dialog dispatch, shared footer/close button and the confirm dialog.
 - `screens/settings/email.rs` (134) - The email part of the Notifications page: on or off, as they come or gathered, and which
-- `screens/settings/mod.rs` (129) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks, Jira import) and the dialogs they share.
-- `screens/settings/nav.rs` (148) - Settings left navigation (the workspace menu moved to `shell/switcher.rs`).
+- `screens/settings/mod.rs` (148) - Settings area: its own left nav, pages (preferences, profile, notifications, labels, workspace, teams, members, API tokens, connecting agents, agent actions, connections, GitHub, webhooks, Jira import) and the dialogs they share.
+- `screens/settings/nav.rs` (156) - Settings left navigation (the workspace menu moved to `shell/switcher.rs`).
 - `screens/settings/notifications.rs` (185) - Notifications settings page: the desktop channel, email, and which kinds raise an alert.
 - `screens/settings/preferences.rs` (224) - Preferences settings page (appearance, behaviour toggles).
 - `screens/settings/prefs.rs` (187) - Local per-user preferences persisted to a JSON file (theme, notification toggles, sidebar).
 - `screens/settings/profile.rs` (160) - Profile settings page (name, avatar, account deletion).
-- `screens/settings/remote.rs` (215) - Server-held settings lists (pending invitations, API tokens, connected apps): loading state and the actions on
+- `screens/settings/remote.rs` (222) - Server-held settings lists (pending invitations, API tokens, connected apps): loading state and the actions on
 - `screens/settings/slack.rs` (154) - The Slack part of the Notifications page (ADR 0032): link your own Slack account in the
 - `screens/settings/state.rs` (383) - Settings screen state: dialogs, menus, text fields and the pages enum helpers.
-- `screens/settings/subscription.rs` (211) - Settings, Subscription: the plan, the AI credits and the storage of the person's account, as
+- `screens/settings/subscription.rs` (230) - Settings, Subscription: the plan, the AI credits and the storage of the person's account, as
 - `screens/settings/templates.rs` (237) - Issue templates page: the workspace's templates and each team's, to write, use, duplicate
 - `screens/settings/tokens.rs` (519) - API tokens settings page with the create-token and secret dialogs. An agent token's row names
-- `screens/settings/widgets.rs` (155) - Shared form helpers for settings pages.
+- `screens/settings/widgets.rs` (195) - Shared form helpers for settings pages.
 - `screens/settings/workspace.rs` (189) - Workspace settings page (name, URL, import and export).
 - `screens/settings/agent_actions/actions.rs` (315) - What the agent actions page does: load and look again while open, decide, undo, start and
 - `screens/settings/agent_actions/approvals.rs` (130) - What waits for a person's decision, and what agents changed, with its undo.
@@ -531,11 +531,11 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/connections/account.rs` (249) - The accounts of the open connector: connect another, and one row per connection with its
 - `screens/settings/connections/actions.rs` (228) - What the connections pages do: load the list, open a connector, connect it in the browser,
 - `screens/settings/connections/capture.rs` (199) - Capture-only seeding of the connections pages: the list, and the stand-in's, GitLab's and
-- `screens/settings/connections/mod.rs` (316) - The connections pages (ADR 0030): every connector the server knows, and one connector's
+- `screens/settings/connections/mod.rs` (513) - The connections pages (ADR 0030): every connector the server knows, and one connector's
 - `screens/settings/connections/state.rs` (42) - State of the connections pages: the list of connectors, which one is open, and what the
 - `screens/settings/connections/teams.rs` (185) - Which of the open connector's resources each team takes: all of them (the default), or the
 - `screens/settings/github/actions.rs` (271) - What the GitHub page does: load, connect, a new secret, disconnect and the team rules, and
-- `screens/settings/github/app.rs` (332) - The GitHub App on the GitHub page: connect an account, how each connection is doing, the
+- `screens/settings/github/app.rs` (329) - The GitHub App on the GitHub page: connect an account, how each connection is doing, the
 - `screens/settings/github/capture.rs` (138) - Capture-only server answers and open states of the GitHub page
 - `screens/settings/github/dialog.rs` (119) - The dialog that shows a new webhook's address and secret, once.
 - `screens/settings/github/mod.rs` (120) - The GitHub settings page: the GitHub App's connections, which teams may be linked and moved,
@@ -568,7 +568,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/webhooks/actions.rs` (198) - What the webhooks page does: load, add and edit through the dialog, turn off and on, test, a
 - `screens/settings/webhooks/capture.rs` (69) - Capture-only server answers and open states of the webhooks page
 - `screens/settings/webhooks/dialog.rs` (174) - The webhook dialogs: the address and events of one, and the signing secret, shown once.
-- `screens/settings/webhooks/mod.rs` (337) - The webhooks settings page: the registered addresses with their switch, what they hear and
+- `screens/settings/webhooks/mod.rs` (388) - The webhooks settings page: the registered addresses with their switch, what they hear and
 - `screens/settings/webhooks/state.rs` (28) - State of the webhooks settings page: what the server last answered.
 - `screens/shared/agent_words.rs` (442) - How what agents ask, do and may use is said and typed: the same words as the web app
 - `screens/shared/approval.rs` (107) - One thing an agent waits to do: what exactly, why a person is asked, yes or no. The agent
@@ -665,7 +665,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/notify/deliver.rs` (172) - Notification delivery: native banners (`Sink`, `Osascript`) and the `Tracklet` glue that feeds
 - `services/notify/mod.rs` (21) - Native + in-app notifications for new unread Notification rows arriving via sync.
 - `services/notify/target.rs` (133) - What a clicked system notification opens, carried inside the notification's tag so that it
-- `tests/a11y_tests.rs` (207) - Controls built on the foundation, on real screens: each one that shows has a name for
+- `tests/a11y_tests.rs` (211) - Controls built on the foundation, on real screens: each one that shows has a name for
 - `tests/activity_tests.rs` (122) - "Last updated" and "time in status" on a real list: ordering and filtering follow the server's
 - `tests/agent_actions_tests.rs` (277) - The agent actions page with real clicks and keys against a stand-in server: deciding with
 - `tests/agent_chat_tests.rs` (426) - The agent screen with real clicks and keys against a stand-in server: asking from the sidebar,
@@ -677,6 +677,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `tests/board_tests.rs` (154) - Board flows on `TestAppContext`: arrow / J K cursor movement that scrolls the card into view,
 - `tests/column_add_tests.rs` (24) - The `+` button of a board column opens the create modal with that column's status.
 - `tests/connect_tests.rs` (281) - The "Connect agents" page with real clicks, against a stand-in server: make a key for an agent
+- `tests/connections_hub_tests.rs` (162) - The Connections page with the keyboard and assistive technology: each button says which
 - `tests/controls_a11y_tests.rs` (130) - The remaining controls on real screens: the date picker's grid and days, progress, and toasts,
 - `tests/csv_tests.rs` (350) - CSV export and import with real clicks and keys: the command menu and context menu write a
 - `tests/cull_tests.rs` (135) - Long lists build only the rows in view: what scrolls into view is there, at the place it would
@@ -827,7 +828,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:designsystem · androidMain · Loading.kt` (117) - Something is on its way: Material's expressive indicator, whose shape turns into others. A
 - `core:designsystem · androidMain · Look.kt` (55) - Whose look the controls round the pages take.
 - `core:designsystem · androidMain · MarkupEditing.kt` (22) - What the editor does to the words being typed, in a Compose field.
-- `core:designsystem · androidMain · MarkupEditor.kt` (120) - How many people are formatKinds for a name being typed.
+- `core:designsystem · androidMain · MarkupEditor.kt` (123) - How many people are formatKinds for a name being typed.
 - `core:designsystem · androidMain · OnBack.kt` (55) - The system's way back (the gesture, or Android's button), and what moves with it.
 - `core:designsystem · androidMain · PageHeader.kt` (73) - The head of a page of a team, a project or a view: the way back, if there is one, and the
 - `core:designsystem · androidMain · Picker.kt` (280) - A choice floating over the screen: a card of options, drawn solid.
@@ -990,7 +991,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · MyIssuesScreen.kt` (88) - Where a laptop's bell leads; null where there is none.
 - `feature:issues · androidMain · Peek.kt` (61) - The quick look at an issue that Space gives on a wide window: the facts, and Enter to open it.
 - `feature:issues · androidMain · Activity.kt` (279) - A recorded change, on the line that joins the changes.
-- `feature:issues · androidMain · CommentBar.kt` (149) - The comment bar: a floating field, with the send button once there is something to send.
+- `feature:issues · androidMain · CommentBar.kt` (150) - The comment bar: a floating field, with the send button once there is something to send.
 - `feature:issues · androidMain · Head.kt` (278) - The identifier, the title, which is changed by touching it, and the issue this one is part of.
 - `feature:issues · androidMain · IssuePageScreen.kt` (425) - What the page can lead to.
 - `feature:issues · androidMain · Moderation.kt` (151) - What can be done with a comment someone else wrote.
@@ -1030,10 +1031,10 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:search · commonMain · SearchViewModel.kt` (199) - How long typing must pause before the server is asked.
 - `feature:settings · androidMain · AvatarPage.kt` (136) - The page where a person chooses the character, the face and the colour they are drawn with.
 - `feature:settings · androidMain · DeletePage.kt` (202) - Deleting the account: what goes and what stays, what must be done first, then a mailed code.
-- `feature:settings · androidMain · Pages.kt` (355) - What each page of the settings lists.
-- `feature:settings · androidMain · Rows.kt` (204) - The kinds of line the settings are made of.
+- `feature:settings · androidMain · Pages.kt` (407) - What each page of the settings lists.
+- `feature:settings · androidMain · Rows.kt` (249) - The kinds of line the settings are made of.
 - `feature:settings · androidMain · SettingsScreen.kt` (211) - Everything the settings can ask for.
-- `feature:settings · androidMain · SubscriptionPage.kt` (43) - The account's plan and what is left of it, to read only.
+- `feature:settings · androidMain · SubscriptionPage.kt` (48) - The account's plan and what is left of it, to read only.
 - `feature:settings · commonMain · CrashWords.kt` (9) - What the settings say about crash reports, the same on both phones (docs/sentry.md).
 - `feature:settings · commonMain · DeletionWords.kt` (42) - What the page that deletes the account says, the same on both phones.
 - `feature:settings · commonMain · SettingsModule.kt` (8)
@@ -1080,7 +1081,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/ProjectEdits.swift` (148) - Which of a project's two days is being picked on the calendar.
 - `iosApp/Tracklet/Screens/ProjectMark.swift` (64) - The choice of a project's icon and colour.
 - `iosApp/Tracklet/Screens/Search.swift` (108) - Issues by their identifier or their words; projects, views and teams by their names.
-- `iosApp/Tracklet/Screens/Settings.swift` (603) - The settings, in the system's sheet.
+- `iosApp/Tracklet/Screens/Settings.swift` (622) - The settings, in the system's sheet.
 - `iosApp/Tracklet/Screens/ShortcutHelp.swift` (89) - The keyboard shortcuts (`?` or ⌘/), read from the shared registry so that they cannot drift
 - `iosApp/Tracklet/Screens/SignIn.swift` (294) - Signing in: a welcome, the address, the code from the mail, and the question about a link
 - `iosApp/Tracklet/Screens/Triage.swift` (200) - The issues waiting in a team's triage queue: accept, decline or put off each.

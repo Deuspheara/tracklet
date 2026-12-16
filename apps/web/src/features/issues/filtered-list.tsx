@@ -162,6 +162,7 @@ export function FilteredIssueList({
               download
               aria-label={t("cmd.export")}
               title={t("cmd.export")}
+              data-icon-button=""
               className={`${TOOL} max-sm:hidden`}
             >
               <Download size={15} />

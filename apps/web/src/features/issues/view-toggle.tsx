@@ -20,7 +20,7 @@ export function ViewToggle({ teamId }: { teamId?: string }) {
           type="button"
           aria-pressed={display.board === choice.board}
           onClick={() => change({ board: choice.board })}
-          className="flex h-8 items-center justify-center gap-1.5 rounded-full font-medium text-fg-tertiary hover:bg-row-hover aria-pressed:bg-control-active aria-pressed:text-fg"
+          className="ui-button flex h-8 items-center justify-center gap-1.5 rounded-full font-medium text-fg-tertiary hover:bg-row-hover aria-pressed:bg-control-active aria-pressed:text-fg"
         >
           {choice.icon}
           {choice.label}

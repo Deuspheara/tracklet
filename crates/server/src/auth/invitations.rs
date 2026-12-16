@@ -57,7 +57,11 @@ async fn mail_code(
     let (inviter, workspace) = store::invitation_names(&st.pg, inviter, ws).await?;
     let message =
         mail::invitation_message(&st.cfg.public_url, email, token, &inviter, &workspace, lang);
-    if let Err(e) = st.mailer.send(email, message).await {
+    let sent = st.mailer.send(email, message).await;
+    if sent.is_ok() {
+        crate::mail_count::record(&st.pg, Some(ws), crate::mail_count::Kind::Invitation).await;
+    }
+    if let Err(e) = sent {
         tracing::error!(error = %e, "invitation mail could not be sent");
         // A development server hands the code back instead.
         if !st.cfg.dev_auth {

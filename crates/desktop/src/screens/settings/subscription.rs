@@ -179,7 +179,26 @@ impl Tracklet {
                         .into_any_element()
                 })
                 .collect();
-                Some(div().child(card(rows, cx)))
+                let full = b
+                    .storage_limit_bytes
+                    .filter(|limit| *limit > 0)
+                    .map(|limit| (b.storage_used_bytes as f32 / limit as f32).clamp(0., 1.));
+                let bar = full.map(|full| {
+                    div()
+                        .mt(px(12.))
+                        .h(px(6.))
+                        .w_full()
+                        .rounded_full()
+                        .bg(t.colors.accent_soft)
+                        .child(
+                            div()
+                                .h_full()
+                                .w(gpui::relative(full))
+                                .rounded_full()
+                                .bg(t.colors.accent),
+                        )
+                });
+                Some(div().child(card(rows, cx)).children(bar))
             }
         };
         let billed = self.billing_shown().is_some();

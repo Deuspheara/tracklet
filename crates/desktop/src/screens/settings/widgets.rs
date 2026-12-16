@@ -49,6 +49,46 @@ pub(crate) fn card(rows: Vec<AnyElement>, cx: &App) -> Div {
         }))
 }
 
+/// The square that stands for a service or an app in a list: a neutral icon, or a brand's own
+/// mark where its rules allow it (`assets/icons/brands`), in black or white.
+pub(crate) fn tile(mark: &str, cx: &App) -> Div {
+    let t = theme(cx);
+    div()
+        .size(px(32.))
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(t.radii.md)
+        .border_1()
+        .border_color(t.colors.border_subtle)
+        .child(icon(mark, 16., t.colors.text))
+}
+
+/// A state in a few words: tinted with a dot when `tone` is given, quiet text otherwise.
+pub(crate) fn state_pill(
+    label: impl Into<SharedString>,
+    tone: Option<gpui::Hsla>,
+    cx: &App,
+) -> Div {
+    let t = theme(cx);
+    div()
+        .flex_none()
+        .h(px(22.))
+        .px(px(8.))
+        .flex()
+        .items_center()
+        .gap(px(6.))
+        .rounded(t.radii.md)
+        .text_size(t.text.small)
+        .text_color(tone.unwrap_or(t.colors.text_meta))
+        .when_some(tone, |d, tone| {
+            d.bg(tone.opacity(0.14))
+                .child(div().size(px(6.)).rounded_full().bg(tone))
+        })
+        .child(label.into())
+}
+
 /// Card row: title + description on the left, control on the right.
 pub(crate) fn setting_row(title: &str, desc: Option<&str>, control: AnyElement, cx: &App) -> Div {
     let t = theme(cx);

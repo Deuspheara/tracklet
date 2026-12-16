@@ -45,7 +45,7 @@ export function ViewsPage({ teamKey }: { teamKey?: string }) {
                 {found.map((view) => (
                   <li
                     key={view.id}
-                    className="flex h-11 items-center border-b border-subtle pr-4 hover:bg-row-hover"
+                    className="flex h-11 items-center border-b border-subtle pr-4 row-band"
                   >
                     <Link
                       to="/$slug/view/$id"
