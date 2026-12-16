@@ -99,6 +99,8 @@ pub(crate) enum Proof {
     Mail,
     /// This passkey.
     Passkey(Uuid),
+    /// This restore key, which descends from `passkey` when it has one.
+    Restore { key: Uuid, passkey: Option<Uuid> },
 }
 
 /// A new session of `account`, for the installed app on `device` or else a browser.

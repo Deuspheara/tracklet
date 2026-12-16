@@ -143,15 +143,21 @@ pub(super) async fn delete_session(
     session: Uuid,
     account: Uuid,
 ) -> sqlx::Result<bool> {
-    let removed = sqlx::query!(
-        "DELETE FROM api_tokens WHERE id = $1 AND account_id = $2 AND kind = 'session'",
-        session,
-        account
+    // A device that is signed out on purpose must not sign itself back in: its restore key goes
+    // with it. A session that merely expires keeps it.
+    sqlx::query_scalar(
+        "WITH gone AS (
+             DELETE FROM api_tokens WHERE id = $1 AND account_id = $2 AND kind = 'session'
+             RETURNING restore_key_id),
+         key AS (
+             DELETE FROM credentials
+             WHERE kind = 'restore' AND id IN (SELECT restore_key_id FROM gone))
+         SELECT EXISTS(SELECT 1 FROM gone)",
     )
-    .execute(pg)
-    .await?
-    .rows_affected();
-    Ok(removed > 0)
+    .bind(session)
+    .bind(account)
+    .fetch_one(pg)
+    .await
 }
 
 pub(super) async fn workspaces_of(pg: &PgPool, account: Uuid) -> sqlx::Result<Vec<Uuid>> {

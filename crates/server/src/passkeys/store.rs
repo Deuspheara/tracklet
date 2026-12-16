@@ -2,6 +2,7 @@
 //!
 //! Owns: the SQL of `credentials` and `auth_challenges`, and what `api_tokens` says about them.
 //! Not allowed: routes, rules.
+use crate::auth::BROWSER_SESSION;
 use serde_json::Value as J;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -181,7 +182,99 @@ pub(super) async fn email(pg: &PgPool, account: Uuid) -> sqlx::Result<String> {
         .await
 }
 
-pub(super) async fn delete_expired(pg: &PgPool) -> sqlx::Result<()> {
+/// Whether an installed app signed in to this session within `seconds`.
+pub(super) async fn app_signed_in_within(
+    pg: &PgPool,
+    session: Uuid,
+    seconds: f64,
+) -> sqlx::Result<bool> {
+    sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM api_tokens WHERE id = $1 AND kind = 'session'
+             AND name <> $3 AND authed_at > now() - make_interval(secs => $2))",
+    )
+    .bind(session)
+    .bind(seconds)
+    .bind(BROWSER_SESSION)
+    .fetch_one(pg)
+    .await
+}
+
+/// Make `key` the restore key of `session`, descended from whatever passkey the session is. The
+/// one it replaces goes, unless another session still has it.
+pub(super) async fn take_over(
+    pg: &PgPool,
+    account: Uuid,
+    session: Uuid,
+    key: Uuid,
+) -> sqlx::Result<()> {
+    let mut tx = pg.begin().await?;
+    let before: Option<Uuid> = sqlx::query_scalar(
+        "SELECT restore_key_id FROM api_tokens WHERE id = $1 AND account_id = $2 FOR UPDATE",
+    )
+    .bind(session)
+    .bind(account)
+    .fetch_one(&mut *tx)
+    .await?;
+    sqlx::query(
+        "UPDATE credentials SET origin_id = (SELECT credential_id FROM api_tokens WHERE id = $2)
+         WHERE id = $1",
+    )
+    .bind(key)
+    .bind(session)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query("UPDATE api_tokens SET restore_key_id = $2 WHERE id = $1")
+        .bind(session)
+        .bind(key)
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query(
+        "DELETE FROM credentials WHERE id = $1 AND kind = 'restore'
+             AND NOT EXISTS(SELECT 1 FROM api_tokens WHERE restore_key_id = $1)",
+    )
+    .bind(before)
+    .execute(&mut *tx)
+    .await?;
+    tx.commit().await
+}
+
+/// Keep only the `most` most recently made or used keys of this kind.
+pub(super) async fn keep_latest(
+    pg: &PgPool,
+    account: Uuid,
+    kind: &str,
+    most: i64,
+) -> sqlx::Result<()> {
+    sqlx::query(
+        "DELETE FROM credentials WHERE id IN (
+             SELECT id FROM credentials WHERE account_id = $1 AND kind = $2
+             ORDER BY coalesce(last_used_at, created_at) DESC, id DESC OFFSET $3)",
+    )
+    .bind(account)
+    .bind(kind)
+    .bind(most)
+    .execute(pg)
+    .await?;
+    Ok(())
+}
+
+/// The passkey a restore key descends from.
+pub(super) async fn origin(pg: &PgPool, key: Uuid) -> sqlx::Result<Option<Uuid>> {
+    sqlx::query_scalar("SELECT origin_id FROM credentials WHERE id = $1")
+        .bind(key)
+        .fetch_one(pg)
+        .await
+}
+
+/// Delete the questions past their time and the restore keys unused for `seconds`.
+pub(super) async fn delete_expired(pg: &PgPool, seconds: f64) -> sqlx::Result<()> {
+    sqlx::query(
+        "DELETE FROM credentials WHERE kind = 'restore'
+             AND coalesce(last_used_at, created_at) < now() - make_interval(secs => $1)",
+    )
+    .bind(seconds)
+    .execute(pg)
+    .await?;
     sqlx::query("DELETE FROM auth_challenges WHERE expires_at <= now()")
         .execute(pg)
         .await?;
