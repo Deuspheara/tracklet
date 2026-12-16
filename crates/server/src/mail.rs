@@ -28,6 +28,7 @@ pub struct Mailer {
 }
 
 /// A subject, the plain text body and the same message as HTML.
+#[derive(Clone)]
 pub struct Mail {
     pub subject: String,
     pub body: String,
