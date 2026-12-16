@@ -29,7 +29,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `components/diamond.rs` (42) - Canvas-drawn diamond marker (milestone, start / target dates).
 - `components/disclosure.rs` (37) - Disclosure caret of a section or folder: a chevron that turns when it opens.
 - `components/empty_state.rs` (40) - Line-drawn globe for empty states.
-- `components/focus.rs` (405) - Keyboard focus: focus-visible ring, tab stops, arrow-key roving, focus trap with restore.
+- `components/focus.rs` (410) - Keyboard focus: focus-visible ring, tab stops, arrow-key roving, focus trap with restore.
 - `components/health.rs` (79) - Project health enum with glyph and pill.
 - `components/hollow_switch.rs` (36) - 24x14 switch whose off knob is a hollow ring (the display popover).
 - `components/hover_fade.rs` (205) - Hover / pressed fill that fades in at the `fast` token (gpui's `.hover` is instant).
@@ -42,7 +42,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `components/markdown.rs` (555) - Markdown as a reading column: what a chat answer looks like. Blocks stand apart, code sits in
 - `components/menu.rs` (63) - 32 px menu entry for popover menus.
 - `components/mod.rs` (164) - Presentational components (props in, elements out; no Tracklet entities). One file per
-- `components/overlay_motion.rs` (40) - Overlay enter animation and scrim (honours reduced motion).
+- `components/overlay_motion.rs` (41) - Overlay enter animation and scrim (honours reduced motion).
 - `components/pointer_aim.rs` (57) - Pointer safety for a submenu: a pointer crossing sibling rows on its way into the submenu must
 - `components/popover.rs` (30) - Popover panel shell and anchor-below helper. Floating, entering and leaving are
 - `components/priority_icon.rs` (38) - Priority glyph (none, urgent, high, medium, low).
@@ -101,7 +101,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `input/text_input/mod.rs` (224) - The `TextInput` entity: struct, constructors and public API (text, focus, change events).
 - `input/text_input/selecting.rs` (108) - Selecting with the mouse by more than a character: a double click takes the word, a triple
 - `input/text_input/words.rs` (186) - Keys that move, select and delete by more than a character: words, to the edge of a line and
-- `motion/anim.rs` (139) - Element helpers on top of gpui animations: enters (`fade_in`, `slide_fade_in`),
+- `motion/anim.rs` (147) - Element helpers on top of gpui animations: enters (`fade_in`, `slide_fade_in`),
 - `motion/collapse.rs` (204) - Open / close a block by animating one of its dimensions: `collapse` (height, for sections and
 - `motion/ease.rs` (164) - Pure motion math: easing curves, normalised progress, reduced-motion plans, slide offsets.
 - `motion/glide.rs` (163) - Reflow glide: an element that layout moved slides from its old place to the new one (toast
