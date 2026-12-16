@@ -74,7 +74,6 @@ pub(crate) use menus::CtxAct;
 use model::*;
 pub use my_issues::{MyIssuesUi, MyTab};
 pub use projects::ProjUi;
-pub use root_view::PageMotion;
 #[cfg(test)]
 pub(crate) use search::Hit;
 pub use search::SearchUi;

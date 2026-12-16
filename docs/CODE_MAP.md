@@ -29,7 +29,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `components/diamond.rs` (42) - Canvas-drawn diamond marker (milestone, start / target dates).
 - `components/disclosure.rs` (37) - Disclosure caret of a section or folder: a chevron that turns when it opens.
 - `components/empty_state.rs` (40) - Line-drawn globe for empty states.
-- `components/focus.rs` (405) - Keyboard focus: focus-visible ring, tab stops, arrow-key roving, focus trap with restore.
+- `components/focus.rs` (410) - Keyboard focus: focus-visible ring, tab stops, arrow-key roving, focus trap with restore.
 - `components/health.rs` (79) - Project health enum with glyph and pill.
 - `components/hollow_switch.rs` (36) - 24x14 switch whose off knob is a hollow ring (the display popover).
 - `components/hover_fade.rs` (205) - Hover / pressed fill that fades in at the `fast` token (gpui's `.hover` is instant).
@@ -42,7 +42,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `components/markdown.rs` (555) - Markdown as a reading column: what a chat answer looks like. Blocks stand apart, code sits in
 - `components/menu.rs` (63) - 32 px menu entry for popover menus.
 - `components/mod.rs` (164) - Presentational components (props in, elements out; no Tracklet entities). One file per
-- `components/overlay_motion.rs` (40) - Overlay enter animation and scrim (honours reduced motion).
+- `components/overlay_motion.rs` (41) - Overlay enter animation and scrim (honours reduced motion).
 - `components/pointer_aim.rs` (57) - Pointer safety for a submenu: a pointer crossing sibling rows on its way into the submenu must
 - `components/popover.rs` (30) - Popover panel shell and anchor-below helper. Floating, entering and leaving are
 - `components/priority_icon.rs` (38) - Priority glyph (none, urgent, high, medium, low).
@@ -101,7 +101,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `input/text_input/mod.rs` (224) - The `TextInput` entity: struct, constructors and public API (text, focus, change events).
 - `input/text_input/selecting.rs` (108) - Selecting with the mouse by more than a character: a double click takes the word, a triple
 - `input/text_input/words.rs` (186) - Keys that move, select and delete by more than a character: words, to the edge of a line and
-- `motion/anim.rs` (139) - Element helpers on top of gpui animations: enters (`fade_in`, `slide_fade_in`),
+- `motion/anim.rs` (147) - Element helpers on top of gpui animations: enters (`fade_in`, `slide_fade_in`),
 - `motion/collapse.rs` (204) - Open / close a block by animating one of its dimensions: `collapse` (height, for sections and
 - `motion/ease.rs` (164) - Pure motion math: easing curves, normalised progress, reduced-motion plans, slide offsets.
 - `motion/glide.rs` (163) - Reflow glide: an element that layout moved slides from its old place to the new one (toast
@@ -109,7 +109,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `motion/pop.rs` (134) - Icon pop: a glyph that just changed (status, priority) shrinks, overshoots and settles.
 - `motion/slide_thumb.rs` (90) - Sliding active indicator of tabs and segmented controls: one fill that travels to the selected
 - `motion/slots.rs` (117) - Change memory: which value each named slot showed last frame, and when it last changed.
-- `motion/swap.rs` (225) - Content change transitions: `swap` (a pane fades and settles when what it shows changes) and
+- `motion/swap.rs` (198) - Small change transitions: `swap` (a count or a toast settles when what it shows changes) and
 - `motion/tooltip_clock.rs` (109) - Tooltip timing: first tooltip waits `TOOLTIP_DELAY`; while one is visible, or within
 - `motion/tween.rs` (282) - Value tween element: eases a number toward a changing target and hands it to a builder.
 
@@ -120,7 +120,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `main.rs` (130) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
 - `tests.rs` (412) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
 - `app/actions_defs.rs` (67) - Keyboard/menu action structs registered with gpui (`actions!` list).
-- `app/mod.rs` (227) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
+- `app/mod.rs` (224) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
 - `app/actions/agent.rs` (294) - "Start an agent on this issue": which tool, in which folder, with what it is told.
 - `app/actions/comments.rs` (232) - Comments: submit the composer, reply threads, edit and delete own comments, fold threads.
 - `app/actions/copy.rs` (124) - Copy helpers for issues: identifier, URL, git branch name (configurable pattern), title.
@@ -284,7 +284,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `root/tests.rs` (363) - The window root against a stand-in HTTP server: request and verify a code, an emailed link
 - `screens/debug_panel.rs` (77) - Debug overlay: frame time, pool counts and sync state (toggled with the debug action).
 - `screens/drafts.rs` (94) - The Drafts page: saved drafts of new issues, to take up or throw away.
-- `screens/mod.rs` (94) - Rendering, one folder per screen (shell, team_list, board, inbox, issue_detail, settings, ...), plus
+- `screens/mod.rs` (93) - Rendering, one folder per screen (shell, team_list, board, inbox, issue_detail, settings, ...), plus
 - `screens/pulse.rs` (194) - Pulse: every project and initiative update in one feed, newest first, under its day.
 - `screens/toasts.rs` (77) - Toast stack shown bottom-right.
 - `screens/agent/actions.rs` (475) - What the agent screen does: load the chats and keep the shown one current while the reply is
@@ -317,7 +317,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/auth/sign_in.rs` (211) - Email sign-in behaviour: the code screen (submit, resend countdown), emailed links (offer,
 - `screens/auth/state.rs` (342) - Auth/onboarding step machine, events and form state.
 - `screens/auth/tutorial.rs` (226) - Auth/onboarding screen bodies: tutorial.
-- `screens/auth/widgets.rs` (425) - Shared building blocks of the auth screens: buttons, links, fields, headings, corners.
+- `screens/auth/widgets.rs` (431) - Shared building blocks of the auth screens: buttons, links, fields, headings, corners.
 - `screens/board/actions.rs` (192) - Board keyboard: moving the cursor between cards and columns (keeping it on screen) and moving
 - `screens/board/card.rs` (418) - One board card: pool lookup (`board_card_data`), its look (`card_body`, shared with the drag
 - `screens/board/column.rs` (343) - One board column: header (glyph, title, live count, `...` menu, add button), drop zone with the
@@ -343,7 +343,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/cycles/cycle_detail.rs` (334) - Cycle detail page: issue list plus the stats side panel.
 - `screens/cycles/cycle_dialog.rs` (176) - Cycle dialogs: create / edit form and the rollover confirmation.
 - `screens/cycles/job.rs` (388) - Cycle automation job: snapshot -> `automation::plan` -> writes, plus the per-team rule dialog.
-- `screens/cycles/mod.rs` (361) - Cycles screen (every team or one): current / upcoming / past sections and the row context menu (`ui::nav_menu`).
+- `screens/cycles/mod.rs` (356) - Cycles screen (every team or one): current / upcoming / past sections and the row context menu (`ui::nav_menu`).
 - `screens/cycles/rows.rs` (88) - Derived cycle rows and rollover candidates.
 - `screens/cycles/scope_chart.rs` (212) - Cycle scope chart: series computation and the chart card.
 - `screens/cycles/sections.rs` (157) - Cycle list rows: status pill and the per-cycle row with progress.
@@ -392,7 +392,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/inbox/filter.rs` (294) - Inbox filters as data: which notifications pass the type / project / priority / status type
 - `screens/inbox/list.rs` (518) - Inbox list pane: visible-notification query and the scrolling list.
 - `screens/inbox/menus.rs` (407) - Inbox menus: ellipsis, display options, type filter and snooze presets, all `ui::nav_menu`s.
-- `screens/inbox/mod.rs` (204) - Inbox: two panes (notification list + embedded issue preview).
+- `screens/inbox/mod.rs` (198) - Inbox: two panes (notification list + embedded issue preview).
 - `screens/inbox/persist.rs` (89) - Persisted triage state of notifications (snooze / archive) as `NotificationState` rows.
 - `screens/inbox/preview_actions.rs` (144) - Buttons of the inbox preview header and chip row: issue menu, favourite, subscribe, copy, and
 - `screens/inbox/preview_comment.rs` (109) - One comment of the inbox preview: author, time, text and its reaction chips.
@@ -404,7 +404,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/initiatives/arrange.rs` (103) - Which initiatives the list shows and how: the tab and the filter choose them, the grouping
 - `screens/initiatives/capture.rs` (113) - Capture-only states of the initiative screens (`--route initiatives|initiative --state ...`).
 - `screens/initiatives/detail.rs` (526) - The page of one initiative: header actions, title, summary, property chips, description,
-- `screens/initiatives/list.rs` (262) - The initiatives list: status tabs, the initiatives grouped by status with their owner,
+- `screens/initiatives/list.rs` (257) - The initiatives list: status tabs, the initiatives grouped by status with their owner,
 - `screens/initiatives/mod.rs` (19) - Initiatives screens: the list of initiatives and the page of one (its projects, rolled-up
 - `screens/initiatives/state.rs` (219) - Initiative screens state: the list tab, the keyboard cursor, the open menu and the fields of
 - `screens/initiatives/parts/dialogs.rs` (289) - The initiative dialogs, in the shared dialog frame of the planning screens: create / edit,
@@ -424,7 +424,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/insights/parts/controls.rs` (217) - The tabs (Breakdown / Over time) and the three selectors with their menus.
 - `screens/insights/parts/look.rs` (116) - How a value looks: its glyph and the colour of its segment.
 - `screens/insights/parts/mod.rs` (18) - Drawing of the insights panel: frame and header (`panel`), the selectors (`controls`), the
-- `screens/insights/parts/panel.rs` (189) - The panel's frame: header with the issue count and close button, tabs, selectors, and the
+- `screens/insights/parts/panel.rs` (180) - The panel's frame: header with the issue count and close button, tabs, selectors, and the
 - `screens/insights/parts/table.rs` (291) - The values of the breakdown as a table: one row per value, its segments when expanded.
 - `screens/insights/parts/trend.rs` (158) - The time series: created vs completed per day, week or month, as grouped columns and a
 - `screens/issue_detail/activity.rs` (543) - Activity feed: collects comments, history events, sub-issues and attachments, merges consecutive events and renders the feed.
@@ -453,7 +453,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/palette/mod.rs` (189) - Command palette overlay (Cmd+K): input, grouped rows, footer.
 - `screens/palette/pages.rs` (91) - Onboarding page wrapping the real palette panel ("Meet the command menu").
 - `screens/palette/rows.rs` (155) - Palette rows: command group/icon metadata, keycap hints and the right-aligned row hint.
-- `screens/peek/mod.rs` (316) - Space peek: a quick-look card of the issue under the cursor. Space or Esc closes, Enter opens
+- `screens/peek/mod.rs` (311) - Space peek: a quick-look card of the issue under the cursor. Space or Esc closes, Enter opens
 - `screens/pickers/date.rs` (249) - Date picker body: type-to-parse input, parsed preview, month grid with keyboard cursor, presets.
 - `screens/pickers/mod.rs` (21) - Property picker overlay (assignee, status, priority, label, project, ...).
 - `screens/pickers/popover.rs` (212) - Anchored popover variant of the picker (opened from a chip or the properties rail).
@@ -462,7 +462,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/project_detail/dialogs.rs` (201) - Milestone and project-update dialogs: open helpers and the two dialog cards.
 - `screens/project_detail/issues_tab.rs` (20) - Project issues tab: filter bar, while filtering, over the shared issue list or board.
 - `screens/project_detail/milestones_tab.rs` (372) - Project milestones tab: create / edit / reorder / complete, progress per milestone and the
-- `screens/project_detail/mod.rs` (188) - Project detail page: the view bar with Overview / Issues / Milestones tabs, and what the
+- `screens/project_detail/mod.rs` (183) - Project detail page: the view bar with Overview / Issues / Milestones tabs, and what the
 - `screens/project_detail/overview.rs` (419) - Project overview tab: properties, progress chart and activity document.
 - `screens/project_detail/overview_chips.rs` (195) - Project overview property chips (status, lead, members, teams, dates, health).
 - `screens/project_detail/people_menu.rs` (353) - Inline status / lead / members / teams / initiative menus of the project overview and their
@@ -485,12 +485,11 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/projects/timeline_drag.rs` (166) - Timeline bar dragging: move a project's dates or resize either end, snapped to days or weeks.
 - `screens/root_view/action_wiring.rs` (331) - Keyboard action wiring of the root view: every `.on_action` listener, grouped by area.
 - `screens/root_view/invite_prompt.rs` (143) - Confirmation shown for an invitation link before anything is accepted (links are untrusted).
-- `screens/root_view/mod.rs` (210) - Root view of the app window: layout (sidebar + main pane), action wiring and overlay layers.
+- `screens/root_view/mod.rs` (226) - Root view of the app window: layout (sidebar + main pane), action wiring and overlay layers.
 - `screens/root_view/overlays_layer.rs` (92) - Overlay layers of the root view: settings/project dialogs, palette/create/picker, debug panel, toasts, menus.
-- `screens/root_view/page_motion.rs` (244) - Page transitions: how the main pane arrives when what it shows changes (destination, back /
 - `screens/search/filter_menu.rs` (133) - The "Filter" button of the search page: a menu that adds a query operator (`assignee:me`,
 - `screens/search/input.rs` (131) - Search header: input box, tabs, filter bar and keyboard handling (open, submit, escape).
-- `screens/search/mod.rs` (89) - Global search page: instant local full-text search over issues, projects and documents.
+- `screens/search/mod.rs` (84) - Global search page: instant local full-text search over issues, projects and documents.
 - `screens/search/query_parser.rs` (114) - Search query parsing: `assignee:` / `status:` / `label:` / `priority:` operators and ID jumps.
 - `screens/search/recent.rs` (133) - Recent searches: in-memory list, on-disk persistence and the recent block.
 - `screens/search/results.rs` (419) - Search results: hit lookup, result rows, highlighting and selection.

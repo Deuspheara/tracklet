@@ -297,12 +297,7 @@ impl Tracklet {
                     .pt(px(110.))
                     .child(scrim(t.colors.overlay, "fx-peek-scrim"))
                     .child(ui::enter(
-                        div().child(ui::motion::swap(
-                            "peek-issue",
-                            id,
-                            ui::motion::Enter::fade(),
-                            div().child(panel),
-                        )),
+                        div().child(div().child(panel)),
                         "fx-peek-panel",
                         ui::motion::BASE,
                         |el, d| el.opacity(d).mt(px(PEEK_SLIDE * (1. - d))),

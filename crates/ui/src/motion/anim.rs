@@ -22,7 +22,11 @@ pub fn fade_in<E>(el: E, id: impl Into<ElementId>, dur: Duration) -> AnyElement
 where
     E: Styled + IntoElement + 'static,
 {
-    let p = plan(dur, 0., reduce_motion());
+    let p = plan(
+        dur,
+        0.,
+        reduce_motion() || crate::components::overlay_exiting(),
+    );
     if p.dur.is_zero() {
         return el.into_any_element();
     }
@@ -45,7 +49,11 @@ pub fn slide_fade_in<E>(
 where
     E: Styled + IntoElement + 'static,
 {
-    let p = plan(dur, travel, reduce_motion());
+    let p = plan(
+        dur,
+        travel,
+        reduce_motion() || crate::components::overlay_exiting(),
+    );
     if p.dur.is_zero() {
         return el.into_any_element();
     }
