@@ -512,5 +512,13 @@
   "journal.why.touched": "Someone else worked on it since",
   "journal.why.notReversible": "Cannot be undone",
   "journal.why.noRight": "Only that person or an admin",
-  "journal.fromAgents": "See agent changes in the log"
+  "journal.fromAgents": "See agent changes in the log",
+  "review.title": "To review",
+  "review.team": "Team",
+  "review.allTeams": "All teams",
+  "review.agents": "Agent requests",
+  "review.empty": "Nothing to review",
+  "review.emptyHint": "Agent requests and triage show up here.",
+  "review.loadFailed": "The queue did not load",
+  "review.preference": "Agent requests and triage in one queue"
 }

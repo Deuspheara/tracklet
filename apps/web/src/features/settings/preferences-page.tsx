@@ -2,6 +2,7 @@ import { List, Section, Setting } from "@/components/tracklet/page";
 import { Segmented } from "@/components/tracklet/segmented";
 import { Switch } from "@/components/ui/switch";
 import { setJournalShown, useJournalShown } from "@/features/journal/flag";
+import { setReviewShown, useReviewShown } from "@/features/review/flag";
 import { setTheme, type ThemeChoice, useTheme } from "@/features/theme/theme";
 import { t } from "@/i18n";
 import { SettingsPage } from "./settings-page";
@@ -9,6 +10,7 @@ import { SettingsPage } from "./settings-page";
 export function PreferencesPage() {
   const theme = useTheme();
   const journal = useJournalShown();
+  const review = useReviewShown();
   return (
     <SettingsPage title={t("settings.preferences")} description={t("preferences.description")}>
       <Section title={t("preferences.interface")}>
@@ -35,6 +37,13 @@ export function PreferencesPage() {
                 aria-label={t("journal.title")}
                 checked={journal}
                 onCheckedChange={setJournalShown}
+              />
+            </Setting>,
+            <Setting key="review" title={t("review.title")} description={t("review.preference")}>
+              <Switch
+                aria-label={t("review.title")}
+                checked={review}
+                onCheckedChange={setReviewShown}
               />
             </Setting>,
           ]}

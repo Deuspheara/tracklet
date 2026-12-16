@@ -27,6 +27,7 @@ import { Route as SlugMembersRouteImport } from './routes/$slug/members'
 import { Route as SlugMyIssuesRouteImport } from './routes/$slug/my-issues'
 import { Route as SlugProjectsRouteImport } from './routes/$slug/projects'
 import { Route as SlugPulseRouteImport } from './routes/$slug/pulse'
+import { Route as SlugReviewRouteImport } from './routes/$slug/review'
 import { Route as SlugSearchRouteImport } from './routes/$slug/search'
 import { Route as SlugViewsRouteImport } from './routes/$slug/views'
 import { Route as OauthConsentRouteImport } from './routes/oauth.consent'
@@ -154,6 +155,11 @@ const SlugProjectsRoute = SlugProjectsRouteImport.update({
 const SlugPulseRoute = SlugPulseRouteImport.update({
   id: '/pulse',
   path: '/pulse',
+  getParentRoute: () => SlugRouteRoute,
+} as any)
+const SlugReviewRoute = SlugReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
   getParentRoute: () => SlugRouteRoute,
 } as any)
 const SlugSearchRoute = SlugSearchRouteImport.update({
@@ -370,6 +376,7 @@ export interface FileRoutesByFullPath {
   '/$slug/my-issues': typeof SlugMyIssuesRoute
   '/$slug/projects': typeof SlugProjectsRoute
   '/$slug/pulse': typeof SlugPulseRoute
+  '/$slug/review': typeof SlugReviewRoute
   '/$slug/search': typeof SlugSearchRoute
   '/$slug/views': typeof SlugViewsRoute
   '/oauth/consent': typeof OauthConsentRoute
@@ -428,6 +435,7 @@ export interface FileRoutesByTo {
   '/$slug/my-issues': typeof SlugMyIssuesRoute
   '/$slug/projects': typeof SlugProjectsRoute
   '/$slug/pulse': typeof SlugPulseRoute
+  '/$slug/review': typeof SlugReviewRoute
   '/$slug/search': typeof SlugSearchRoute
   '/$slug/views': typeof SlugViewsRoute
   '/oauth/consent': typeof OauthConsentRoute
@@ -487,6 +495,7 @@ export interface FileRoutesById {
   '/$slug/my-issues': typeof SlugMyIssuesRoute
   '/$slug/projects': typeof SlugProjectsRoute
   '/$slug/pulse': typeof SlugPulseRoute
+  '/$slug/review': typeof SlugReviewRoute
   '/$slug/search': typeof SlugSearchRoute
   '/$slug/views': typeof SlugViewsRoute
   '/oauth/consent': typeof OauthConsentRoute
@@ -547,6 +556,7 @@ export interface FileRouteTypes {
     | '/$slug/my-issues'
     | '/$slug/projects'
     | '/$slug/pulse'
+    | '/$slug/review'
     | '/$slug/search'
     | '/$slug/views'
     | '/oauth/consent'
@@ -605,6 +615,7 @@ export interface FileRouteTypes {
     | '/$slug/my-issues'
     | '/$slug/projects'
     | '/$slug/pulse'
+    | '/$slug/review'
     | '/$slug/search'
     | '/$slug/views'
     | '/oauth/consent'
@@ -663,6 +674,7 @@ export interface FileRouteTypes {
     | '/$slug/my-issues'
     | '/$slug/projects'
     | '/$slug/pulse'
+    | '/$slug/review'
     | '/$slug/search'
     | '/$slug/views'
     | '/oauth/consent'
@@ -840,6 +852,13 @@ declare module '@tanstack/react-router' {
       path: '/pulse'
       fullPath: '/$slug/pulse'
       preLoaderRoute: typeof SlugPulseRouteImport
+      parentRoute: typeof SlugRouteRoute
+    }
+    '/$slug/review': {
+      id: '/$slug/review'
+      path: '/review'
+      fullPath: '/$slug/review'
+      preLoaderRoute: typeof SlugReviewRouteImport
       parentRoute: typeof SlugRouteRoute
     }
     '/$slug/search': {
@@ -1124,6 +1143,7 @@ interface SlugRouteRouteChildren {
   SlugMyIssuesRoute: typeof SlugMyIssuesRoute
   SlugProjectsRoute: typeof SlugProjectsRoute
   SlugPulseRoute: typeof SlugPulseRoute
+  SlugReviewRoute: typeof SlugReviewRoute
   SlugSearchRoute: typeof SlugSearchRoute
   SlugViewsRoute: typeof SlugViewsRoute
   SlugCycleIdRoute: typeof SlugCycleIdRoute
@@ -1175,6 +1195,7 @@ const SlugRouteRouteChildren: SlugRouteRouteChildren = {
   SlugMyIssuesRoute: SlugMyIssuesRoute,
   SlugProjectsRoute: SlugProjectsRoute,
   SlugPulseRoute: SlugPulseRoute,
+  SlugReviewRoute: SlugReviewRoute,
   SlugSearchRoute: SlugSearchRoute,
   SlugViewsRoute: SlugViewsRoute,
   SlugCycleIdRoute: SlugCycleIdRoute,

@@ -512,5 +512,13 @@
   "journal.why.touched": "Quelqu’un d’autre y a travaillé depuis",
   "journal.why.notReversible": "Annulation impossible",
   "journal.why.noRight": "Réservé à la personne concernée ou à un admin",
-  "journal.fromAgents": "Voir les changements des agents dans le journal"
+  "journal.fromAgents": "Voir les changements des agents dans le journal",
+  "review.title": "À valider",
+  "review.team": "Équipe",
+  "review.allTeams": "Toutes les équipes",
+  "review.agents": "Demandes des agents",
+  "review.empty": "Rien à valider",
+  "review.emptyHint": "Les demandes des agents et le triage arrivent ici.",
+  "review.loadFailed": "La file n’a pas pu être chargée",
+  "review.preference": "Demandes des agents et triage dans une seule file"
 }

@@ -12,10 +12,12 @@ import { type Approval, batchOffer, canBatch, reason } from "./words";
 export function ApprovalCard({
   approval,
   batch,
+  onDecided,
 }: {
   approval: Approval;
   /** The most rows the workspace lets one batch cover. */
   batch: number;
+  onDecided?: () => void;
 }) {
   const { id: ws, directory } = useWorkspace();
   const decide = useAdminAction(ws, (body: { approve: boolean; batch?: number }) =>
@@ -24,6 +26,7 @@ export function ApprovalCard({
   const send = (body: { approve: boolean; batch?: number }) =>
     decide.mutate(body, {
       onSuccess: (answer) => {
+        onDecided?.();
         if (answer.decided === "changed") {
           toast(t("agentSettings.changedSinceShown"));
         }
