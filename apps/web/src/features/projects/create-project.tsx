@@ -22,7 +22,7 @@ export function CreateProject({ teamId }: { teamId?: string }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent showCloseButton={false} className="gap-3 p-5 sm:max-w-md">
           <DialogTitle>{t("projects.new")}</DialogTitle>
-          {open && <Form teamId={teamId} close={() => setOpen(false)} />}
+          <Form teamId={teamId} close={() => setOpen(false)} />
         </DialogContent>
       </Dialog>
     </>

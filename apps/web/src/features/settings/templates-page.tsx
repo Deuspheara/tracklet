@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { PRIORITIES } from "@/lib/priority";
+import { useLast } from "@/lib/use-last";
 import { SettingsPage } from "./settings-page";
 
 export function TemplatesPage() {
@@ -20,6 +21,7 @@ export function TemplatesPage() {
   const { send } = useWrite();
   /** `null` is closed; an empty object is a new template. */
   const [editing, setEditing] = useState<Partial<IssueTemplateRecord> | null>(null);
+  const shown = useLast(editing);
   return (
     <SettingsPage
       title={t("settings.templates")}
@@ -66,9 +68,9 @@ export function TemplatesPage() {
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent className="gap-3 p-5 sm:max-w-lg">
           <DialogTitle>
-            {t(editing?.id ? "admin.templates.editTitle" : "admin.templates.new")}
+            {t(shown?.id ? "admin.templates.editTitle" : "admin.templates.new")}
           </DialogTitle>
-          {editing && <TemplateForm template={editing} onDone={() => setEditing(null)} />}
+          {shown && <TemplateForm template={shown} onDone={() => setEditing(null)} />}
         </DialogContent>
       </Dialog>
     </SettingsPage>

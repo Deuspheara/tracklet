@@ -19,10 +19,10 @@ export function preloadable<P extends object>(load: () => Promise<ComponentType<
     preload,
     usePreload: () => useEffect(preload, []),
     /**
-     * Picked anew only for a new `attempt` (a failed `lazy` stays failed) or `showing`, so that
+     * Picked anew only for a new `attempt` (a failed `lazy` stays failed) or a new `showing`, so that
      * what is on screen is never swapped, and remounted, under someone typing in it.
      */
-    useComponent: (attempt: number, showing?: boolean): ComponentType<P> =>
+    useComponent: (attempt: number, showing?: unknown): ComponentType<P> =>
       // biome-ignore lint/correctness/useExhaustiveDependencies: a new attempt is the point
       useMemo(() => ready ?? lazy(() => fetch().then((c) => ({ default: c }))), [attempt, showing]),
   };

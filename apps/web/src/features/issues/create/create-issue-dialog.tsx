@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { IssueDraft } from "@/features/shell/shell-state";
 import { t } from "@/i18n";
 import { preloadable } from "@/lib/preloadable";
+import { useLast } from "@/lib/use-last";
 import type { NewIssueFields as Fields } from "./new-issue-fields";
 
 type FieldsProps = ComponentProps<typeof Fields>;
@@ -26,14 +27,15 @@ export function CreateIssueDialog({
   const [attempt, setAttempt] = useState(0);
   // Fetched ahead: the dialog then opens at its full height instead of growing once the form lands.
   fields.usePreload();
-  const NewIssueFields = fields.useComponent(attempt, draft !== null);
+  const shown = useLast(draft);
+  const NewIssueFields = fields.useComponent(attempt, shown);
   return (
     <Dialog open={draft !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         showCloseButton={false}
         className="top-[12vh] max-h-[76vh] translate-y-0 gap-0 overflow-y-auto p-0 sm:max-w-(--size-modal-w)"
       >
-        {draft && (
+        {shown && (
           <LoadBoundary onRetry={() => setAttempt((n) => n + 1)}>
             <Suspense
               fallback={
@@ -43,7 +45,7 @@ export function CreateIssueDialog({
                 </div>
               }
             >
-              <NewIssueFields draft={draft} onClose={onClose} />
+              <NewIssueFields draft={shown} onClose={onClose} />
             </Suspense>
           </LoadBoundary>
         )}
