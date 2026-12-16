@@ -1,6 +1,7 @@
 //! The queries behind accounts, sessions, workspaces, invitations and tokens.
 //!
 //! Owns: the SQL of `auth`. Not allowed: routes, permission checks or anything about a response.
+use super::Proof;
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -33,21 +34,29 @@ pub(super) async fn insert_account(
     Ok(())
 }
 
-/// A 90 day session, limited to `workspace` when one is given.
+/// A 90 day session, limited to `workspace` when one is given, opened now by `proof`.
 pub(super) async fn insert_session(
     pg: &PgPool,
     hash: Vec<u8>,
     account: Uuid,
     name: &str,
     workspace: Option<Uuid>,
+    proof: Proof,
 ) -> sqlx::Result<()> {
-    sqlx::query!(
-        "INSERT INTO api_tokens (token_hash, account_id, kind, scopes, name, expires_at, workspace_id) VALUES ($1,$2,'session','read write comment',$3, now() + interval '90 days', $4)",
-        hash,
-        account,
-        name,
-        workspace
+    let (method, key) = match proof {
+        Proof::Mail => ("mail", None),
+        Proof::Passkey(key) => ("passkey", Some(key)),
+    };
+    sqlx::query(
+        "INSERT INTO api_tokens (token_hash, account_id, kind, scopes, name, expires_at, workspace_id, auth_method, authed_at, credential_id)
+         VALUES ($1,$2,'session','read write comment',$3, now() + interval '90 days', $4, $5, now(), $6)",
     )
+    .bind(hash)
+    .bind(account)
+    .bind(name)
+    .bind(workspace)
+    .bind(method)
+    .bind(key)
     .execute(pg)
     .await?;
     Ok(())

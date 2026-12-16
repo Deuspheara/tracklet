@@ -16,6 +16,9 @@ use lettre::transport::smtp::client::{Certificate, Tls, TlsParameters};
 use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
 use std::time::Duration;
 
+mod security;
+pub use security::passkey_message;
+
 /// Longest wait to open the connection. The library applies it to nothing else.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 /// Longest a whole send or check takes, so a silent mail server cannot leave it waiting.
