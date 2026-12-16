@@ -7,6 +7,7 @@
 //! `Mailer::send`. Not allowed: database access.
 use crate::config::{SmtpConfig, SmtpTls};
 use crate::i18n::{self, Lang, fill};
+pub use crate::mail_error::SendError;
 use crate::mail_html::{Entry, Layout, render};
 use crate::signin::Requester;
 use lettre::message::{Mailbox, MultiPart};
@@ -15,16 +16,20 @@ use lettre::transport::smtp::client::{Certificate, Tls, TlsParameters};
 use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
 use std::time::Duration;
 
-/// Longest wait for the mail server on one connection step.
-const TIMEOUT: Duration = Duration::from_secs(15);
+/// Longest wait to open the connection. The library applies it to nothing else.
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
+/// Longest a whole send or check takes, so a silent mail server cannot leave it waiting.
+const SEND_LIMIT: Duration = Duration::from_secs(60);
 
 #[derive(Clone)]
 pub struct Mailer {
     transport: AsyncSmtpTransport<Tokio1Executor>,
     from: Mailbox,
+    limit: Duration,
 }
 
 /// A subject, the plain text body and the same message as HTML.
+#[derive(Clone)]
 pub struct Mail {
     pub subject: String,
     pub body: String,
@@ -53,19 +58,26 @@ impl Mailer {
         let mut builder = AsyncSmtpTransport::<Tokio1Executor>::builder_dangerous(cfg.host.clone())
             .port(cfg.port)
             .tls(tls)
-            .timeout(Some(TIMEOUT));
+            .timeout(Some(CONNECT_TIMEOUT));
         if let (Some(user), Some(password)) = (&cfg.username, &cfg.password) {
             builder = builder.credentials(Credentials::new(user.clone(), password.clone()));
         }
         Ok(Mailer {
             transport: builder.build(),
             from: cfg.from.parse()?,
+            limit: SEND_LIMIT,
         })
+    }
+
+    /// The same mailer giving up after `limit` instead of `SEND_LIMIT`.
+    pub fn with_limit(mut self, limit: Duration) -> Mailer {
+        self.limit = limit;
+        self
     }
 
     /// Connect, negotiate TLS and sign in without sending anything.
     pub async fn check(&self) -> anyhow::Result<()> {
-        if !self.transport.test_connection().await? {
+        if !self.within(self.transport.test_connection()).await?? {
             anyhow::bail!("the mail server did not accept the connection");
         }
         Ok(())
@@ -91,8 +103,21 @@ impl Mailer {
         let message = builder
             .subject(mail.subject)
             .multipart(MultiPart::alternative_plain_html(mail.body, mail.html))?;
-        self.transport.send(message).await?;
+        self.within(self.transport.send(message))
+            .await?
+            .map_err(SendError::from)?;
         Ok(())
+    }
+
+    /// The server may have taken the mail and only failed to say so: the error does not
+    /// claim that nothing went out.
+    async fn within<T>(&self, step: impl Future<Output = T>) -> anyhow::Result<T> {
+        tokio::time::timeout(self.limit, step).await.map_err(|_| {
+            anyhow::anyhow!(
+                "the mail server did not answer within {} s; the mail may or may not have left",
+                self.limit.as_secs()
+            )
+        })
     }
 }
 

@@ -13,6 +13,7 @@
 //! Owns: the `/auth/magic-link`, `/auth/verify`, `/auth/peek` and `/auth/sign-out` routes,
 //! `request_erase_code`, `redeem_erase_code`, `prune`. Depends on: `auth` (accounts, sessions), `mail`, `throttle`, `review` (the one
 //! address that has a fixed code instead of mails).
+mod send;
 mod store;
 
 use crate::{
@@ -216,15 +217,13 @@ async fn mail_sign_in(
         requester,
         lang,
     );
-    let mailer = st.mailer.clone();
-    let pg = st.pg.clone();
-    tokio::spawn(async move {
-        match mailer.send(&email, message).await {
-            Ok(()) => crate::mail_count::record(&pg, None, crate::mail_count::Kind::SignIn).await,
-            // The address is left out of the log.
-            Err(e) => tracing::error!(error = %e, "sign-in mail could not be sent"),
-        }
-    });
+    send::in_background(
+        st,
+        email,
+        message,
+        hash_token(&token),
+        crate::mail_count::Kind::SignIn,
+    );
     Ok(())
 }
 
@@ -388,23 +387,22 @@ pub(crate) async fn request_erase_code(
     // Six digits: the person is in a browser or a phone, whose keyboards offer them from the mail.
     let code = new_code(Requester::Web);
     // The row's key is a token nobody is given.
+    let token_hash = hash_token(&new_token("ml"));
     let stored = store::Mail {
-        token_hash: hash_token(&new_token("ml")),
+        token_hash: token_hash.clone(),
         code_hash: hash_code(email, &code),
         email,
         minutes: EXPIRY_MINUTES as i32,
     };
     store::open_erase(&st.pg, stored, ERASE).await?;
     let message = mail::erase_message(&st.cfg.public_url, &code, EXPIRY_MINUTES, lang);
-    let mailer = st.mailer.clone();
-    let to = email.to_string();
-    let pg = st.pg.clone();
-    tokio::spawn(async move {
-        match mailer.send(&to, message).await {
-            Ok(()) => crate::mail_count::record(&pg, None, crate::mail_count::Kind::Erase).await,
-            Err(e) => tracing::error!(error = %e, "account deletion mail could not be sent"),
-        }
-    });
+    send::in_background(
+        st,
+        email.to_string(),
+        message,
+        token_hash,
+        crate::mail_count::Kind::Erase,
+    );
     Ok(())
 }
 

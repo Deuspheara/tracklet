@@ -107,6 +107,19 @@ pub(super) async fn claim(pg: &PgPool, token_hash: Vec<u8>) -> sqlx::Result<Opti
     .await
 }
 
+/// Is this mail's row still open, and the newest of its address and purpose?
+pub(super) async fn still_wanted(pg: &PgPool, token_hash: &[u8]) -> sqlx::Result<bool> {
+    sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM magic_links m
+             WHERE m.token_hash = $1 AND m.used_at IS NULL AND m.expires_at > now()
+               AND NOT EXISTS(SELECT 1 FROM magic_links n
+                   WHERE n.email = m.email AND n.purpose = m.purpose AND n.created_at > m.created_at))",
+    )
+    .bind(token_hash)
+    .fetch_one(pg)
+    .await
+}
+
 /// The address of an open sign-in link, without spending it.
 pub(super) async fn link_email(pg: &PgPool, token_hash: Vec<u8>) -> sqlx::Result<Option<String>> {
     sqlx::query_scalar!(
