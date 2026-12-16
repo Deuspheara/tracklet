@@ -80,14 +80,12 @@ pub(crate) async fn waiting_for(
         account: ctx.user_id,
         admin,
     };
-    let waiting = shown::approvals(st, reader, &mut viewer, QUEUED).await?;
+    let waiting = shown::approvals(st, ctx, reader, &mut viewer, QUEUED).await?;
     Ok(waiting
         .into_iter()
-        .map(|mut a| {
-            if let Some(input) = a.input {
-                a.approval["input"] = input;
-            }
-            (a.approval, a.issue)
+        .map(|a| {
+            let issue = a.issue;
+            (a.with_arguments(), issue)
         })
         .collect())
 }
@@ -99,7 +97,8 @@ async fn overview(
     Path(ws): Path<Uuid>,
 ) -> ApiResult<Json<J>> {
     let admin = authz::is_admin(person(&st, &a, ws).await?);
-    let mut viewer = Viewer::new(&st, &st.ctx_for(&a, ws).await?).await?;
+    let ctx = st.ctx_for(&a, ws).await?;
+    let mut viewer = Viewer::new(&st, &ctx).await?;
     calls::expire(&st.pg).await?;
     let settings = settings::load(&st, ws).await?;
     let reader = Reader {
@@ -107,8 +106,9 @@ async fn overview(
         account: a.account_id,
         admin,
     };
-    let approvals = shown::approvals(&st, reader, &mut viewer, shown::LISTED).await?;
-    let approvals: Vec<J> = approvals.into_iter().map(|a| a.approval).collect();
+    let approvals = shown::approvals(&st, &ctx, reader, &mut viewer, shown::LISTED).await?;
+    // The arguments are read on `/review`; here only what they would change.
+    let approvals: Vec<J> = approvals.into_iter().map(shown::Shown::with_diff).collect();
     let calls = shown::calls(&st, reader, &mut viewer).await?;
     let started = shown::runs(&st, reader, &mut viewer).await?;
     Ok(Json(json!({

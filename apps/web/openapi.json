@@ -5654,6 +5654,33 @@
           }
         }
       },
+      "ChangedField": {
+        "type": "object",
+        "description": "One field a call would change, with its values in words, as the journal names them.",
+        "required": [
+          "field"
+        ],
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "`title`, `state_id`, `label_ids`, `comment`, and so on."
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`None`: it had no value."
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`None`: it is cleared."
+          }
+        }
+      },
       "ChatLink": {
         "type": "object",
         "required": [
@@ -8961,6 +8988,16 @@
           "created_at": {
             "type": "integer",
             "format": "int64"
+          },
+          "diff": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ChangedField"
+            },
+            "description": "Before and after of each field it would change, for `move_state`, `update_issue`,\n`comment` and `create_issue`. Absent for other tools, and when `input` is."
           },
           "effect": {
             "type": "string"

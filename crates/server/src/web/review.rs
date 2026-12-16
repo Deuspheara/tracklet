@@ -8,6 +8,7 @@ use super::common::ErrorBody;
 use super::issues::present::Presenter;
 use super::issues::{Waiting, queued};
 use super::workspace::Workspace;
+use crate::ai::diff::ChangedField;
 use crate::authz;
 use crate::{error::*, state::AppState};
 use axum::{Json, extract::Query};
@@ -50,6 +51,10 @@ pub struct ReviewApproval {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schema(value_type = Option<Object>)]
     pub input: Option<serde_json::Value>,
+    /// Before and after of each field it would change, for `move_state`, `update_issue`,
+    /// `comment` and `create_issue`. Absent for other tools, and when `input` is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub diff: Option<Vec<ChangedField>>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -174,6 +179,7 @@ async fn approvals(ws: &Workspace) -> ApiResult<Vec<ReviewItem>> {
             let mut approval: ReviewApproval =
                 serde_json::from_value(shown).map_err(ApiError::internal)?;
             approval.input = approval.input.filter(|_| decides);
+            approval.diff = approval.diff.filter(|_| decides);
             let team_id = issue
                 .and_then(|id| ws.row(ModelKind::Issue, id))
                 .and_then(|i| i.id_field("team_id"));

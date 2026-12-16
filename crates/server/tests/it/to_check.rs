@@ -12,7 +12,7 @@ use uuid::Uuid;
 
 const LINK: &str = "link_pr_to_issue";
 
-async fn queue(rig: &Rig, session: &str, query: &str) -> J {
+pub(crate) async fn queue(rig: &Rig, session: &str, query: &str) -> J {
     let url = format!(
         "{}/api/web/workspaces/{}/review?{query}",
         rig.srv.base, rig.ws
@@ -40,7 +40,7 @@ async fn asks(rig: &Rig, n: i64) -> J {
     asked
 }
 
-async fn decide(rig: &Rig, asked: &J, body: J) -> (u16, J) {
+pub(crate) async fn decide(rig: &Rig, asked: &J, body: J) -> (u16, J) {
     let approval = asked["approval"].as_str().unwrap();
     let path = format!("/workspaces/{}/ai/approvals/{approval}", rig.ws);
     rig.srv
