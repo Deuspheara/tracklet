@@ -177,7 +177,7 @@ function Issue({
           <div className={fluid ? FLUID.text : PAGE.text}>
             {/* Whatever is typed in the issue's texts is told to whoever else has it open. */}
             <article
-              className="mx-auto w-full max-w-[856px] px-6 pt-16 pb-11 xl:px-12"
+              className="mx-auto w-full max-w-[856px] px-6 pt-16 pb-11 min-[1100px]:px-12"
               onInput={typed}
             >
               {detail.deleted && (
@@ -209,7 +209,7 @@ function Issue({
                   />
                 </div>
               )}
-              <div className="mt-7">
+              <div className="mt-[27px]">
                 <DescriptionSection
                   issue={identifier}
                   description={detail.description}
@@ -217,7 +217,7 @@ function Issue({
                 />
               </div>
               <AttachmentsSection issueId={issue.id} files={detail.attachments} />
-              <div className="mt-6 flex items-center gap-1">
+              <div className="mt-[26px] flex items-center gap-1 px-1.5">
                 <Reactions
                   reactions={detail.reactions}
                   onToggle={(emoji) => actions.react(emoji)}

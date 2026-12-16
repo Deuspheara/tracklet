@@ -6,11 +6,14 @@ export function Section({
   title,
   count,
   action,
+  flush,
   children,
 }: {
   title: string;
   count?: { done: number; total: number };
   action?: ReactNode;
+  /** Rows as wide as the heading, not reaching past it. */
+  flush?: boolean;
   children: ReactNode;
 }) {
   const [folded, setFolded] = useState(false);
@@ -57,7 +60,7 @@ export function Section({
         </h2>
         {action}
       </div>
-      <div className={folded ? "hidden" : "-mx-2 mt-1"}>{children}</div>
+      <div className={folded ? "hidden" : flush ? "mt-1" : "-mx-2 mt-1"}>{children}</div>
     </section>
   );
 }

@@ -48,8 +48,8 @@ export function PropertiesPanel({
   const cycle = issue.cycle_id ? lookups.cycles.get(issue.cycle_id) : undefined;
   const labels = issue.label_ids.flatMap((id) => lookups.labels.get(id) ?? []);
   return (
-    <div className="flex flex-col px-4 pt-2 pb-8">
-      <div className="mb-6 flex justify-end">
+    <div className="flex flex-col px-4 pb-8">
+      <div className="mb-[26px] flex h-11 items-center justify-end">
         <span className="flex gap-1.5 [&_button]:size-8 [&_button]:border [&_button]:border-subtle">
           <IconButton label={t("issue.copyLink")} onClick={() => copy(issue, "link")}>
             <Link2 size={15} />

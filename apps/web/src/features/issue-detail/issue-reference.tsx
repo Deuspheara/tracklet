@@ -32,7 +32,7 @@ export function IssueReference({
         to="/$slug/issue/$identifier"
         params={{ slug, identifier: issue.identifier }}
         title={plain ? issue.identifier : undefined}
-        className={`flex h-(--size-sub-row-h) min-w-0 flex-1 items-center gap-2.5 ${plain ? "pr-3 pl-10" : "px-2"}`}
+        className={`flex h-(--size-sub-row-h) min-w-0 flex-1 items-center gap-2.5 ${plain ? "pr-3 pl-8" : "px-2"}`}
       >
         {note && <span className="w-24 shrink-0 text-xs text-fg-tertiary">{note}</span>}
         <StatusIcon kind={state?.kind ?? 1} label={state?.name} />
