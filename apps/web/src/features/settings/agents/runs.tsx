@@ -6,6 +6,7 @@ import { errorMessage, refusal } from "@/api/errors";
 import { List, Row, Section } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { SessionRecap } from "@/features/agent/session-recap";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { ago } from "@/lib/dates";
@@ -130,6 +131,7 @@ function RunDetail({ id }: { id: string }) {
   return (
     <div className="flex w-full flex-col gap-1 border-t border-subtle pt-2 text-xs">
       <p className="text-fg-meta">{usage(query.data)}</p>
+      {!going(query.data) && <SessionRecap recap={query.data.recap} />}
       <ol className="flex flex-col gap-1">
         {said.map((line, at) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: lines are only ever added at the end
