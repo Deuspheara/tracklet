@@ -1222,6 +1222,17 @@ export type Me = {
     user_id: string;
 };
 
+/**
+ * A count over the month, and the most the plan allows.
+ */
+export type Meter = {
+    /**
+     * `null`: no ceiling is set.
+     */
+    limit?: number | null;
+    used: number;
+};
+
 export type MoveIssue = {
     /**
      * The team the issue goes to.
@@ -1866,6 +1877,25 @@ export type TriageQueue = {
 
 export type Undone = {
     issue: IssueLink;
+};
+
+export type Usage = {
+    /**
+     * Changes agents made in this workspace.
+     */
+    agent_actions: Meter;
+    /**
+     * Agent approvals waiting: all of them for an admin, your own for anyone else.
+     */
+    approvals_pending: number;
+    /**
+     * Mails sent for this workspace.
+     */
+    mails: Meter;
+    /**
+     * The month counted, in UTC: `2026-12`.
+     */
+    period: string;
 };
 
 export type Verdict = {
@@ -4238,3 +4268,24 @@ export type ListTriageResponses = {
 };
 
 export type ListTriageResponse = ListTriageResponses[keyof ListTriageResponses];
+
+export type GetUsageData = {
+    body?: never;
+    path: {
+        ws: string;
+    };
+    query?: never;
+    url: '/api/web/workspaces/{ws}/usage';
+};
+
+export type GetUsageErrors = {
+    401: ErrorBody;
+};
+
+export type GetUsageError = GetUsageErrors[keyof GetUsageErrors];
+
+export type GetUsageResponses = {
+    200: Usage;
+};
+
+export type GetUsageResponse = GetUsageResponses[keyof GetUsageResponses];
