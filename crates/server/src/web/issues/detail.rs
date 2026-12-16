@@ -6,6 +6,7 @@ use super::present::{self, Presenter, link};
 use super::{comments, history};
 use crate::error::*;
 use crate::web::common::ErrorBody;
+use crate::web::journal;
 use crate::web::workspace::Workspace;
 use axum::{Json, extract::Path};
 use model::*;
@@ -24,16 +25,29 @@ pub struct IssuePath {
     responses((status = 200, body = IssueDetail), (status = 401, body = ErrorBody), (status = 404, body = ErrorBody)))]
 pub async fn get_issue(ws: Workspace, Path(p): Path<IssuePath>) -> ApiResult<Json<IssueDetail>> {
     let issue = present::find(&ws, &p.issue)?;
-    Ok(Json(detail(&ws, issue)))
+    Ok(Json(detail(&ws, issue).await))
 }
 
-pub fn detail(ws: &Workspace, issue: &Row) -> IssueDetail {
+pub async fn detail(ws: &Workspace, issue: &Row) -> IssueDetail {
     let presenter = Presenter::new(ws);
     let parent = issue
         .id_field("parent_id")
         .and_then(|id| ws.row(ModelKind::Issue, id))
         .map(|p| link(ws, p));
+    let mut activity = history::of_issue(ws, issue.id);
+    let creator = issue.id_field("creator_id").unwrap_or_default();
+    let mut rows: Vec<(Uuid, Uuid)> = activity.iter().map(|a| (a.id, a.actor_id)).collect();
+    rows.push((issue.id, creator));
+    // A write answers with this too: a signature that cannot be read is left out, not an error.
+    let mut signed = journal::signatures(ws, &rows)
+        .await
+        .inspect_err(|e| tracing::warn!("signatures of an issue: {e}"))
+        .unwrap_or_default();
+    for change in &mut activity {
+        change.signature = signed.remove(&change.id);
+    }
     IssueDetail {
+        created_signature: signed.remove(&issue.id),
         issue: presenter.summary(issue),
         description: present::description(issue),
         parent,
@@ -41,7 +55,7 @@ pub fn detail(ws: &Workspace, issue: &Row) -> IssueDetail {
         relations: relations(ws, issue.id),
         reactions: comments::reactions(ws, issue.id, None),
         comments: comments::of_issue(ws, issue.id),
-        activity: history::of_issue(ws, issue.id),
+        activity,
         attachments: attachments(ws, issue.id),
         code_links: code_links(ws, issue.id),
         branches: branches(ws, issue.id),

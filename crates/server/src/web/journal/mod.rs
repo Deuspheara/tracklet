@@ -13,6 +13,7 @@ use super::issues::history;
 use super::issues::present;
 use super::rich;
 use super::workspace::Workspace;
+use crate::ai::signature::{self, Signature, Signed};
 use crate::change_authors::{self, Author};
 use crate::{error::*, state::AppState};
 use axum::{Json, extract::Query};
@@ -108,6 +109,12 @@ pub struct Entry {
     pub actor: Actor,
     /// The key or app an agent came through, told to its owner and to admins.
     pub via: Option<String>,
+    /// The agent's call behind the line: lines of one action share it.
+    pub call_id: Option<Uuid>,
+    /// The agent's session the call was made in.
+    pub run_id: Option<Uuid>,
+    /// Who prepared and who validated an agent's line; `null` when that was not recorded.
+    pub signature: Option<Signature>,
     pub issue: IssueLink,
     pub change: Option<Activity>,
     /// The comment's first words.
@@ -282,11 +289,62 @@ async fn journal(ws: Workspace, Query(asked): Query<Asked>) -> ApiResult<Json<Pa
         .last()
         .filter(|_| more)
         .map(|l| format!("{}:{}", l.at, l.row.id));
+    let calls: Vec<Uuid> = page
+        .iter()
+        .filter_map(|l| authors.get(&l.row.id)?.call)
+        .collect();
+    let signed = signature::of_calls(&ws.state().pg, ws.id(), &calls).await?;
     let items = page
         .iter()
-        .map(|line| entry(&ws, ws.every_row(), line, authors.get(&line.row.id)))
+        .map(|line| {
+            entry(
+                &ws,
+                ws.every_row(),
+                line,
+                authors.get(&line.row.id),
+                &signed,
+            )
+        })
         .collect();
     Ok(Json(Page { items, next_cursor }))
+}
+
+/// The signature of one row `actor` is recorded on, as this reader may hear it.
+fn signature_of(
+    ws: &Workspace,
+    actor: Uuid,
+    author: Option<&Author>,
+    signed: &HashMap<Uuid, Signed>,
+) -> Option<Signature> {
+    let author = author?;
+    let mine = actor == ws.user_id() || ws.role() >= ROLE_ADMIN;
+    match (author.call.and_then(|id| signed.get(&id)), author.call) {
+        (Some(s), _) => Some(s.told(mine || s.on_behalf_of == ws.user_id())),
+        // A call that says nothing of itself: nothing is made up.
+        (None, Some(_)) => None,
+        (None, None) => Some(signature::of_key(
+            author.app,
+            author.via.clone().filter(|_| mine),
+            Some(history::actor_name(ws, actor)),
+        )),
+    }
+}
+
+/// The signatures of `rows`, each with the account it is recorded on: the same words as in the
+/// journal, for a page that shows the rows elsewhere. The reader must be allowed to see them.
+pub(in crate::web) async fn signatures(
+    ws: &Workspace,
+    rows: &[(Uuid, Uuid)],
+) -> sqlx::Result<HashMap<Uuid, Signature>> {
+    let ids: Vec<Uuid> = rows.iter().map(|(id, _)| *id).collect();
+    let st = ws.beside_rows();
+    let authors = change_authors::of_rows(st, ws.id(), Some(&ids)).await?;
+    let calls: Vec<Uuid> = authors.values().filter_map(|a| a.call).collect();
+    let signed = signature::of_calls(&st.pg, ws.id(), &calls).await?;
+    Ok(rows
+        .iter()
+        .filter_map(|&(id, actor)| Some((id, signature_of(ws, actor, authors.get(&id), &signed)?)))
+        .collect())
 }
 
 fn entry(
@@ -294,6 +352,7 @@ fn entry(
     rows: &super::cache::Snapshot,
     line: &Line<'_>,
     author: Option<&Author>,
+    signed: &HashMap<Uuid, Signed>,
 ) -> Entry {
     let actor = line.actor();
     let comment = (line.kind == EntryKind::Comment).then(|| {
@@ -307,6 +366,9 @@ fn entry(
     });
     let mine = actor == ws.user_id() || ws.role() >= ROLE_ADMIN;
     let why = undo::refusal(ws, rows, line, author.is_some()).err();
+    let call_id = author.and_then(|a| a.call);
+    let of_call = call_id.and_then(|id| signed.get(&id));
+    let signature = signature_of(ws, actor, author, signed);
     Entry {
         id: line.row.id,
         at: line.at,
@@ -317,6 +379,9 @@ fn entry(
             kind: actor_type(ws, actor, author.is_some()),
         },
         via: author.filter(|_| mine).and_then(|a| a.via.clone()),
+        call_id,
+        run_id: of_call.and_then(|s| s.run),
+        signature,
         issue: present::link(ws, line.issue),
         change: (line.kind == EntryKind::Change).then(|| history::entry(ws, line.row)),
         comment,

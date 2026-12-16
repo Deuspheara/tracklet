@@ -190,6 +190,11 @@ pub async fn decide(
         .await?;
     }
     if let Some(edited) = &verdict.input {
+        if *edited != call.input {
+            sqlx::query!("UPDATE ai_approvals SET edited = true WHERE id = $1", id)
+                .execute(&mut *tx)
+                .await?;
+        }
         sqlx::query!(
             "UPDATE ai_tool_calls SET input = $2, input_hash = $3
              WHERE id = $1 AND status = 'waiting'",

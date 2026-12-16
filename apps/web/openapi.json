@@ -5307,6 +5307,17 @@
             "type": "string",
             "format": "uuid"
           },
+          "signature": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Signature",
+                "description": "Who prepared it, when an agent, an API key or a connected app did. Told on the issue's\npage; the journal says it on its own lines."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "to": {
             "type": [
               "string",
@@ -6834,6 +6845,14 @@
             "type": "integer",
             "format": "int64"
           },
+          "call_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The agent's call behind the line: lines of one action share it."
+          },
           "change": {
             "oneOf": [
               {
@@ -6861,6 +6880,25 @@
           },
           "kind": {
             "$ref": "#/components/schemas/EntryKind"
+          },
+          "run_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The agent's session the call was made in."
+          },
+          "signature": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Signature",
+                "description": "Who prepared and who validated an agent's line; `null` when that was not recorded."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "undo": {
             "$ref": "#/components/schemas/CanUndo"
@@ -7023,6 +7061,15 @@
             "description": "The first and last day of the period, which may lie ahead."
           }
         }
+      },
+      "How": {
+        "type": "string",
+        "enum": [
+          "approved",
+          "approved_edited",
+          "batch",
+          "automatic"
+        ]
       },
       "ImportReport": {
         "type": "object",
@@ -7477,6 +7524,17 @@
               "$ref": "#/components/schemas/IssueComment"
             },
             "description": "Oldest first."
+          },
+          "created_signature": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Signature",
+                "description": "Who prepared the issue, as `Activity::signature` for its creation."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "deleted": {
             "type": "boolean",
@@ -8471,6 +8529,14 @@
           }
         }
       },
+      "PreparedBy": {
+        "type": "string",
+        "enum": [
+          "assistant",
+          "key",
+          "app"
+        ]
+      },
       "PresenceEvent": {
         "type": "object",
         "description": "Where someone else is.",
@@ -9359,6 +9425,57 @@
               "null"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "Signature": {
+        "type": "object",
+        "required": [
+          "prepared_by"
+        ],
+        "properties": {
+          "at": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "When it was approved, in ms since the epoch."
+          },
+          "for_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who it was prepared for; `null`: a former member."
+          },
+          "how": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/How",
+                "description": "`null` for an agent from outside: only who prepared it is said."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prepared_by": {
+            "$ref": "#/components/schemas/PreparedBy"
+          },
+          "prepared_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The key's or app's name, told to its owner and to admins."
+          },
+          "validated_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who approved it. `null` with `how` `approved`, `approved_edited` or `batch`: a former\nmember."
           }
         }
       },

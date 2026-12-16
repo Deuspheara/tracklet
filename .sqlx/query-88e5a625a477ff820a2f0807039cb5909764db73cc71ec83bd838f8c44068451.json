@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ai_tool_calls\n         SET status = 'waiting', preview = $2, unasked = NULL, approval_id = NULL\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "88e5a625a477ff820a2f0807039cb5909764db73cc71ec83bd838f8c44068451"
+}

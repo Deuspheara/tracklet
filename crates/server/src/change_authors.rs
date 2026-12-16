@@ -12,6 +12,10 @@ use uuid::Uuid;
 pub struct Author {
     /// The name of the key or app; `None` for the built-in assistant.
     pub via: Option<String>,
+    /// Its call, when it went through the gate.
+    pub call: Option<Uuid>,
+    /// It came through a connected app.
+    pub app: bool,
 }
 
 /// Note the issues, comments and history that transaction `tx`, ending at `sync_id`, wrote with
@@ -67,8 +71,9 @@ pub async fn of_rows(
     ws: Uuid,
     rows: Option<&[Uuid]>,
 ) -> sqlx::Result<HashMap<Uuid, Author>> {
-    let found: Vec<(Uuid, Option<String>)> = sqlx::query_as(
-        "SELECT a.row_id, coalesce(o.name, k.name)
+    let found: Vec<(Uuid, Option<String>, Option<Uuid>, bool)> = sqlx::query_as(
+        "SELECT a.row_id, coalesce(o.name, k.name), a.call_id,
+                coalesce(a.grant_id, c.grant_id) IS NOT NULL
          FROM change_authors a
          LEFT JOIN ai_tool_calls c ON c.id = a.call_id
          LEFT JOIN oauth_grants g ON g.id = coalesce(a.grant_id, c.grant_id)
@@ -82,6 +87,6 @@ pub async fn of_rows(
     .await?;
     Ok(found
         .into_iter()
-        .map(|(row, via)| (row, Author { via }))
+        .map(|(row, via, call, app)| (row, Author { via, call, app }))
         .collect())
 }

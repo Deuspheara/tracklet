@@ -5,7 +5,7 @@
     "/api/web/workspaces/{ws}/usage": 3,
     "/api/web/workspaces/{ws}/directory": 2,
     "/api/web/workspaces/{ws}/issues": 2,
-    "/api/web/workspaces/{ws}/issues/{issue}": 2,
+    "/api/web/workspaces/{ws}/issues/{issue}": 3,
     "/api/web/workspaces/{ws}/shell": 2,
     "/api/web/workspaces/{ws}/inbox": 2,
     "/api/web/workspaces/{ws}/projects": 2,

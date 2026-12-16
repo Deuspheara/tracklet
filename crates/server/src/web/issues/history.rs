@@ -62,6 +62,7 @@ pub fn entry(ws: &Workspace, r: &Row) -> Activity {
         to: value("to_value"),
         field,
         created_at: r.int("created_at"),
+        signature: None,
     }
 }
 
