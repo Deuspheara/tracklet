@@ -333,6 +333,10 @@ impl Tool for WorkspaceTool {
         self.spec
     }
 
+    fn reads(&self) -> bool {
+        matches!(self.kind, Kind::Read)
+    }
+
     async fn preview(&self, ctx: &ActingContext, input: &J) -> Result<Preview, ToolError> {
         let mut targets = vec![private(ctx)];
         let (words, effect) = match self.kind {
