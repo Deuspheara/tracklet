@@ -1,9 +1,11 @@
-import { ArrowUp } from "lucide-react";
-import { useState } from "react";
+import { ArrowUp, Paperclip } from "lucide-react";
+import { useRef, useState } from "react";
 import type { Line } from "@/api/generated";
+import { IconButton } from "@/components/tracklet/icon-button";
 import { isBlank } from "@/features/editor/document";
 import { RichTextEditor } from "@/features/editor/lazy-editor";
 import type { RichTextEditorProps } from "@/features/editor/rich-text-editor";
+import { pickFiles } from "@/features/files/types";
 import { t } from "@/i18n";
 
 /** The box a comment or a reply is written or rewritten in. ⌘↵ sends. */
@@ -31,6 +33,7 @@ export function CommentComposer({
   const [lines, setLines] = useState(initial);
   const [revision, setRevision] = useState(0);
   const blank = isBlank(lines);
+  const addFiles = useRef<((files: File[]) => void) | null>(null);
   const send = () => {
     if (blank || busy) return;
     onSend(lines).then(
@@ -46,7 +49,7 @@ export function CommentComposer({
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Escape reaches here from the editor.
     <div
-      className="rounded-lg border border-subtle bg-raised px-4 pt-3 pb-2 focus-within:border-strong"
+      className="rounded-(--radius-card) border border-subtle bg-raised px-4 pt-3 pb-3.5 focus-within:border-strong"
       onKeyDown={(e) => {
         // The editor's menus use Escape first.
         if (e.key === "Escape" && !e.defaultPrevented && onCancel) {
@@ -65,6 +68,7 @@ export function CommentComposer({
         onChange={setLines}
         onSubmit={send}
         onFiles={onFiles}
+        addFiles={addFiles}
       />
       <div className="flex items-center justify-end gap-2">
         {onCancel && (
@@ -72,12 +76,20 @@ export function CommentComposer({
             {t("common.cancel")}
           </button>
         )}
+        {onFiles && (
+          <IconButton
+            label={t("comment.attach")}
+            onClick={() => void pickFiles().then((files) => addFiles.current?.(files))}
+          >
+            <Paperclip size={14} />
+          </IconButton>
+        )}
         <button
           type="button"
           aria-label={onCancel ? t("comment.save") : t("comment.send")}
           disabled={blank || busy}
           onClick={send}
-          className="ui-button flex size-7 items-center justify-center rounded-full bg-control text-fg hover:bg-brand hover:text-brand-fg disabled:pointer-events-none disabled:opacity-40"
+          className="ui-button flex size-7 items-center justify-center rounded-full border border-subtle bg-raised text-fg shadow-sm hover:bg-brand hover:text-brand-fg disabled:pointer-events-none disabled:opacity-40"
         >
           <ArrowUp size={14} />
         </button>

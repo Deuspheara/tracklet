@@ -25,8 +25,8 @@ export function Value({
 
 export function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="mt-5 flex flex-col">
-      <h3 className="mb-1 text-xs font-medium text-fg-tertiary">{title}</h3>
+    <div className="mt-6 flex flex-col">
+      <h3 className="flex h-8 items-center text-fg-tertiary">{title}</h3>
       {children}
     </div>
   );

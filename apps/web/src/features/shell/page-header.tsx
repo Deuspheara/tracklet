@@ -15,12 +15,15 @@ export function PageHeader({
   title,
   crumbs,
   actions,
+  after,
   lead,
 }: {
   /** The tab's name, where the last crumb does not say it. */
   title?: string;
   crumbs: ReactNode[];
   actions?: ReactNode;
+  /** Buttons that stand right after the last crumb. */
+  after?: ReactNode;
   /** In place of the sidebar and history buttons, for a page shown in a pane. */
   lead?: ReactNode;
 }) {
@@ -69,6 +72,7 @@ export function PageHeader({
           </Fragment>
         ))}
       </nav>
+      {after && <div className="ml-1.5 flex shrink-0 items-center gap-1">{after}</div>}
       {actions && <div className="ml-auto flex shrink-0 items-center gap-1.5">{actions}</div>}
     </header>
   );
