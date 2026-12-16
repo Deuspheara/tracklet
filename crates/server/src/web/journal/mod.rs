@@ -13,6 +13,7 @@ use super::issues::history;
 use super::issues::present;
 use super::rich;
 use super::workspace::Workspace;
+use crate::ai::signature::{self, Signature, Signed};
 use crate::change_authors::{self, Author};
 use crate::{error::*, state::AppState};
 use axum::{Json, extract::Query};
@@ -108,6 +109,12 @@ pub struct Entry {
     pub actor: Actor,
     /// The key or app an agent came through, told to its owner and to admins.
     pub via: Option<String>,
+    /// The agent's call behind the line: lines of one action share it.
+    pub call_id: Option<Uuid>,
+    /// The agent's session the call was made in.
+    pub run_id: Option<Uuid>,
+    /// Who prepared and who validated an agent's line; `null` when that was not recorded.
+    pub signature: Option<Signature>,
     pub issue: IssueLink,
     pub change: Option<Activity>,
     /// The comment's first words.
@@ -282,9 +289,22 @@ async fn journal(ws: Workspace, Query(asked): Query<Asked>) -> ApiResult<Json<Pa
         .last()
         .filter(|_| more)
         .map(|l| format!("{}:{}", l.at, l.row.id));
+    let calls: Vec<Uuid> = page
+        .iter()
+        .filter_map(|l| authors.get(&l.row.id)?.call)
+        .collect();
+    let signed = signature::of_calls(&ws.state().pg, ws.id(), &calls).await?;
     let items = page
         .iter()
-        .map(|line| entry(&ws, ws.every_row(), line, authors.get(&line.row.id)))
+        .map(|line| {
+            entry(
+                &ws,
+                ws.every_row(),
+                line,
+                authors.get(&line.row.id),
+                &signed,
+            )
+        })
         .collect();
     Ok(Json(Page { items, next_cursor }))
 }
@@ -294,6 +314,7 @@ fn entry(
     rows: &super::cache::Snapshot,
     line: &Line<'_>,
     author: Option<&Author>,
+    signed: &HashMap<Uuid, Signed>,
 ) -> Entry {
     let actor = line.actor();
     let comment = (line.kind == EntryKind::Comment).then(|| {
@@ -307,6 +328,18 @@ fn entry(
     });
     let mine = actor == ws.user_id() || ws.role() >= ROLE_ADMIN;
     let why = undo::refusal(ws, rows, line, author.is_some()).err();
+    let call_id = author.and_then(|a| a.call);
+    let of_call = call_id.and_then(|id| signed.get(&id));
+    let signature = author.and_then(|a| match (of_call, a.call) {
+        (Some(s), _) => Some(s.told(mine || s.on_behalf_of == ws.user_id())),
+        // A call that says nothing of itself: nothing is made up.
+        (None, Some(_)) => None,
+        (None, None) => Some(signature::of_key(
+            a.app,
+            a.via.clone().filter(|_| mine),
+            Some(history::actor_name(ws, actor)),
+        )),
+    });
     Entry {
         id: line.row.id,
         at: line.at,
@@ -317,6 +350,9 @@ fn entry(
             kind: actor_type(ws, actor, author.is_some()),
         },
         via: author.filter(|_| mine).and_then(|a| a.via.clone()),
+        call_id,
+        run_id: of_call.and_then(|s| s.run),
+        signature,
         issue: present::link(ws, line.issue),
         change: (line.kind == EntryKind::Change).then(|| history::entry(ws, line.row)),
         comment,

@@ -5,7 +5,7 @@ use super::store::{self, Reader};
 use crate::ai::limits::Limit;
 use crate::ai::privacy::{HIDDEN, Viewer};
 use crate::ai::settings::{self, Settings};
-use crate::ai::{budget, diff};
+use crate::ai::{budget, diff, recap, signature};
 use crate::api::view;
 use crate::billing::cost_credits;
 use crate::{error::*, state::*};
@@ -104,7 +104,10 @@ pub(super) async fn calls(
     viewer: &mut Viewer<'_>,
 ) -> ApiResult<Vec<J>> {
     let mut calls = vec![];
-    for c in store::latest_calls(&st.pg, reader, LISTED).await? {
+    let latest = store::latest_calls(&st.pg, reader, LISTED).await?;
+    let ids: Vec<Uuid> = latest.iter().map(|c| c.id).collect();
+    let signed = signature::of_calls(&st.pg, reader.workspace, &ids).await?;
+    for c in latest {
         let open = c.on_behalf_of == reader.account || viewer.sees(c.preview.as_ref()).await?;
         let preview = c.preview.unwrap_or_default();
         let (summary, problem) = if open {
@@ -112,7 +115,10 @@ pub(super) async fn calls(
         } else {
             (json!(HIDDEN), None)
         };
+        // The list is the reader's own calls, or an admin's: both are told the key's name.
+        let signature = signed.get(&c.id).map(|s| s.told(true));
         calls.push(json!({
+            "signature": signature,
             "id": c.id, "tool": c.tool, "status": c.status, "run_id": c.run_id,
             "summary": summary, "problem": problem, "hidden": !open,
             "on_behalf_of": c.on_behalf_of, "on_behalf_name": c.behalf_name,
@@ -170,7 +176,9 @@ fn said(messages: &[store::Message]) -> Vec<J> {
             blocks.into_iter().filter_map(|b| {
                 let text = match b["type"].as_str()? {
                     "text" => b["text"].as_str()?.to_string(),
-                    "tool_use" => format!("Used {}", b["name"].as_str()?),
+                    "tool_use" if b["name"] != recap::REPORT => {
+                        format!("Used {}", b["name"].as_str()?)
+                    }
                     _ => return None,
                 };
                 Some(json!({ "role": m.role, "text": text, "model": m.model }))
@@ -193,10 +201,15 @@ pub(super) async fn run(st: &AppState, a: &Authed, ws: Uuid, id: Uuid) -> ApiRes
         (HIDDEN.to_string(), None)
     };
     let used = budget::used(&st.pg, id).await?;
+    let recap = match open {
+        true => recap::of_runs(st, &[id]).await?.remove(&id),
+        false => None,
+    };
     let limits = settings::load(st, ws).await?.limits;
     let said = if open { said(&messages) } else { vec![] };
     Ok(json!({
         "id": id, "prompt": prompt, "status": r.status, "summary": summary,
+        "recap": recap,
         "problem": budget::shown_problem(r.problem), "model": r.model, "turns": r.turns,
         "tokens": r.input_tokens + r.output_tokens, "said": said, "hidden": !open,
         "stopped_by": r.stopped_by, "cost_micro_usd": used.micro_usd,
