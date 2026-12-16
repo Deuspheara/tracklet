@@ -14,15 +14,27 @@ use uuid::Uuid;
 /// Rows of each list a page shows.
 pub(super) const LISTED: i64 = 50;
 
+/// An approval waiting, as its reader may see it.
+pub(super) struct Shown {
+    pub(super) approval: J,
+    /// The issue it is about, when the reader may read it.
+    pub(super) issue: Option<Uuid>,
+    /// The tool's arguments, for a reader who may see all of what they are about.
+    pub(super) input: Option<J>,
+}
+
 pub(super) async fn approvals(
     st: &AppState,
     reader: Reader,
     viewer: &mut Viewer<'_>,
     limit: i64,
-) -> ApiResult<Vec<(J, Option<Uuid>)>> {
+) -> ApiResult<Vec<Shown>> {
     let mut waiting = vec![];
     for p in store::pending_approvals(&st.pg, reader, limit).await? {
-        let open = p.requested_for == reader.account || viewer.sees(Some(&p.preview)).await?;
+        let own = p.requested_for == reader.account;
+        let open = own || viewer.sees(Some(&p.preview)).await?;
+        // Their own stays listed after they lose sight of an issue; its arguments do not.
+        let editable = open && (!own || viewer.reads_issues(Some(&p.preview)).await?);
         let summary = if open {
             p.preview["summary"].clone()
         } else {
@@ -42,7 +54,11 @@ pub(super) async fn approvals(
             "requested_name": p.requested_name, "hidden": !open,
             "created_at": p.created, "expires_at": p.expires,
         });
-        waiting.push((shown, issue));
+        waiting.push(Shown {
+            approval: shown,
+            issue,
+            input: editable.then_some(p.input),
+        });
     }
     Ok(waiting)
 }

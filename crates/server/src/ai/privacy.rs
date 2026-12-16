@@ -41,6 +41,13 @@ impl<'a> Viewer<'a> {
         {
             return Ok(false);
         }
+        self.reads_issues(preview).await
+    }
+
+    /// Whether every issue a call's preview names is one the viewer can read, whatever else
+    /// it touches.
+    pub async fn reads_issues(&mut self, preview: Option<&J>) -> ApiResult<bool> {
+        let targets = preview.and_then(|p| p["targets"].as_array());
         let issues = targets
             .into_iter()
             .flatten()

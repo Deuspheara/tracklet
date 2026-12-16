@@ -218,7 +218,7 @@ impl Rig {
     }
 
     /// Take `email` out of the workspace's teams, or out of the workspace altogether.
-    async fn remove(&self, email: &str, from_the_workspace: bool) {
+    pub(crate) async fn remove(&self, email: &str, from_the_workspace: bool) {
         let user = self.account(email).await;
         let rows = self
             .srv

@@ -94,6 +94,11 @@ async fn approvals_are_listed_edited_and_rejected_with_a_reason(pool: PgPool) {
     assert_eq!(items[0]["approval"]["id"], first["approval"]);
     assert_eq!(items[0]["team_id"], rig.team.as_str());
     assert_eq!(q["teams"], json!([{"id": rig.team, "count": 2}]));
+    // What the agent wants to write, as the decision takes it back.
+    assert_eq!(
+        items[0]["approval"]["input"],
+        json!({"issue": "ENG-1", "pull_request": "acme/app#1", "comment": "First."})
+    );
     // Another member is not asked.
     let bob = rig.join("bob@example.test", ROLE_MEMBER).await;
     assert_eq!(queue(&rig, &bob, "").await["items"], json!([]));
@@ -311,4 +316,36 @@ async fn a_person_undoes_an_agents_new_issue_that_waits(pool: PgPool) {
 
     let (s, j) = rig.undo(&rig.owner, &made).await;
     assert_eq!(s, 200, "{j}");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn arguments_are_shown_only_to_who_sees_what_they_are_about(pool: PgPool) {
+    let rig = rig(pool, 1).await;
+    asks(&rig, 1).await;
+    let ann = rig.join("ann@example.test", ROLE_ADMIN).await;
+    let q = queue(&rig, &ann, "").await;
+    assert_eq!(
+        q["items"][0]["approval"]["input"]["comment"], "First.",
+        "{q}"
+    );
+
+    // An admin outside the team is told that something waits, not what it says.
+    rig.remove("ann@example.test", false).await;
+    let q = queue(&rig, &ann, "").await;
+    let approval = &q["items"][0]["approval"];
+    assert_eq!(approval["hidden"], true, "{q}");
+    assert!(approval.get("input").is_none(), "{q}");
+    assert!(!q.to_string().contains("First."), "{q}");
+
+    // Whoever it is asked of keeps it listed, without the arguments of what they lost sight of.
+    let me = sqlx::query_scalar::<_, String>("SELECT email FROM accounts WHERE id = $1")
+        .bind(rig.me)
+        .fetch_one(&rig.srv.state.pg)
+        .await
+        .unwrap();
+    rig.remove(&me, false).await;
+    let q = queue(&rig, &rig.owner, "").await;
+    let approval = &q["items"][0]["approval"];
+    assert_eq!(approval["hidden"], false, "{q}");
+    assert!(approval.get("input").is_none(), "{q}");
 }
