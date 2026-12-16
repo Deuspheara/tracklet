@@ -26,7 +26,7 @@ export function CyclePanel({ cycle, capacity }: { cycle: Cycle; capacity: string
         aria-label={t("cycles.description")}
         placeholder={t("cycles.descriptionHint")}
         required={false}
-        className="border-transparent px-0"
+        className="border-transparent bg-transparent px-0"
         value={cycle.description}
         onSave={(description) => send(put("cycle_note", { cycle_id: cycle.id, description }))}
       />

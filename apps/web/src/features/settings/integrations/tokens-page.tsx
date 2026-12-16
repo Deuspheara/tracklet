@@ -87,7 +87,7 @@ export function TokensPage() {
         >
           {tokens.map((token) => (
             <Row key={token.id}>
-              <div className="mr-auto min-w-0">
+              <div className="min-w-0 flex-1 basis-40">
                 <p className="flex items-center gap-2">
                   <span className="truncate font-medium text-fg">
                     {token.name || t("integrations.tokens.unnamed")}
