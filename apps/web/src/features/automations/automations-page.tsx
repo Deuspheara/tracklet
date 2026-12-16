@@ -34,9 +34,9 @@ export function AutomationsPage({ teamKey }: { teamKey?: string | undefined }) {
                   })
                 }
               >
-                {directory.teams.map((t) => (
-                  <option key={t.id} value={t.key}>
-                    {t.name}
+                {directory.teams.map((each) => (
+                  <option key={each.id} value={each.key}>
+                    {each.name}
                   </option>
                 ))}
               </Select>

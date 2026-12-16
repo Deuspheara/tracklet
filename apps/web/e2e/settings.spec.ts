@@ -95,7 +95,9 @@ test("a key made for a tool works over MCP and is forgotten on leaving", async (
 
   await page.getByRole("link", { name: "API tokens" }).click();
   const keys = page.getByRole("listitem");
-  await expect(keys.filter({ hasText: "Claude Code" }).first()).toContainText("Agent");
+  await expect(
+    keys.filter({ hasText: "Claude Code" }).first().getByText("Agent", { exact: true }),
+  ).toBeVisible();
   // A key for an automation tool may subscribe to events, which no other key may.
   const tool = unique("n8n e2e");
   await page.getByLabel("Name").fill(tool);

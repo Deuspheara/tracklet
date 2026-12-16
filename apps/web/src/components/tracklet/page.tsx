@@ -62,7 +62,7 @@ export function Section({
 /** A bordered list of rows separated by hairlines. */
 export function List({ children, empty }: { children: ReactNode[]; empty: string }) {
   return (
-    <ul className="divide-y divide-subtle rounded-(--radius-card) border border-subtle bg-raised">
+    <ul className="divide-y divide-panel rounded-(--radius-card) border border-subtle bg-raised">
       {children.length ? (
         children
       ) : (

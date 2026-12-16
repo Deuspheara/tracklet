@@ -3,7 +3,7 @@
 import { Download } from "lucide-react";
 import { useState } from "react";
 import type { Column, ImportReport } from "@/api/generated";
-import { Field, Select } from "@/components/tracklet/form";
+import { Field, FileInput, Select } from "@/components/tracklet/form";
 import { Section } from "@/components/tracklet/page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { exportHref } from "@/features/insights/export";
@@ -86,11 +86,9 @@ export function ImportPage() {
           </Field>
           <Field label={t("import.file")} hint={t("import.fileHint")}>
             {(id) => (
-              <input
+              <FileInput
                 id={id}
-                type="file"
                 accept=".csv,text/csv"
-                className="text-fg-secondary"
                 onChange={(e) => void choose(e.target.files?.[0])}
               />
             )}
