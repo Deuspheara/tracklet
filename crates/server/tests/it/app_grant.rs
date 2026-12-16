@@ -128,6 +128,20 @@ async fn only_a_persons_browser_session_asks_for_a_code(pool: PgPool) {
         let (status, _) = grant(&srv, ("authorization", &bearer), &challenge()).await;
         assert!(status == 401 || status == 403, "{status}");
     }
+    // The cookie is sent by the browser on its own: another site's page is turned away.
+    let from = |origin: &str| {
+        srv.http
+            .post(format!("{}/api/web/app-grants", srv.base))
+            .header("x-tracklet-web", "1")
+            .header("cookie", &ada)
+            .header("origin", origin)
+            .json(&json!({ "challenge": challenge() }))
+            .send()
+    };
+    let foreign = from("https://other.test").await.unwrap();
+    assert_eq!(foreign.status(), 403);
+    assert_eq!(from(&srv.base).await.unwrap().status(), 200);
+
     sqlx::query("UPDATE api_tokens SET kind = 'personal'")
         .execute(&pool)
         .await
