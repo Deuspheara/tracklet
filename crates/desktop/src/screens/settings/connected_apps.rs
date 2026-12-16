@@ -9,16 +9,13 @@ use super::*;
 use crate::i18n;
 use crate::services::api_connected_apps::ConnectedApp;
 
-/// The second line of a row: who it is, what kind, what it may do.
+/// The second line of a row: who it is and what kind.
 fn about(app: &ConnectedApp) -> String {
     let mut parts = vec![
         app.domain
             .clone()
             .unwrap_or_else(|| i18n::t(i18n::MAC_INTEGRATIONS_AN_APP_ON_ADEVICE).into()),
     ];
-    if app.unverified {
-        parts.push(i18n::t(i18n::MAC_INTEGRATIONS_UNVERIFIED).into());
-    }
     parts.push(
         if app.assistant {
             i18n::t(i18n::MAC_INTEGRATIONS_ASSISTANT_CHANGES_FOLLOW_AGENT_RULES)
@@ -27,9 +24,6 @@ fn about(app: &ConnectedApp) -> String {
         }
         .into(),
     );
-    if !app.scopes.is_empty() {
-        parts.push(app.scopes.join(", "));
-    }
     parts.join(" · ")
 }
 
@@ -170,33 +164,66 @@ impl Tracklet {
         .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
             this.open_remote_confirm(confirm.clone(), cx)
         }));
+        let name = div()
+            .flex()
+            .items_center()
+            .gap(px(8.))
+            .child(
+                div()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .font_weight(FontWeight(500.))
+                    .text_color(t.colors.text)
+                    .child(app.name.clone()),
+            )
+            .children(app.unverified.then(|| {
+                state_pill(
+                    i18n::t(i18n::MAC_INTEGRATIONS_UNVERIFIED),
+                    Some(t.colors.warn),
+                    cx,
+                )
+            }));
+        let scopes = (!app.scopes.is_empty()).then(|| {
+            div()
+                .mt(px(4.))
+                .flex()
+                .flex_wrap()
+                .gap(px(4.))
+                .children(app.scopes.iter().map(|scope| {
+                    div()
+                        .px(px(6.))
+                        .rounded(t.radii.sm)
+                        .border_1()
+                        .border_color(t.colors.border_subtle)
+                        .text_size(t.text.small)
+                        .text_color(t.colors.text_secondary)
+                        .child(scope.clone())
+                }))
+        });
         div()
             .min_h(px(68.))
             .px(px(12.))
-            .py(px(8.))
+            .py(px(10.))
             .flex()
             .items_center()
             .gap(px(12.))
+            .child(tile("external-link", cx))
             .child(
                 div()
                     .flex_1()
                     .min_w_0()
                     .flex()
                     .flex_col()
-                    .child(
-                        div()
-                            .overflow_hidden()
-                            .whitespace_nowrap()
-                            .text_ellipsis()
-                            .font_weight(FontWeight(500.))
-                            .text_color(t.colors.text)
-                            .child(app.name.clone()),
-                    )
+                    .gap(px(2.))
+                    .child(name)
                     .child(line(about(app), t.colors.text_meta))
                     .child(line(
                         activity(app, display_now_ms()),
                         t.colors.text_tertiary,
-                    )),
+                    ))
+                    .children(scopes),
             )
             .child(disconnect.when(ui::probes_enabled(), |d| d.child(ui::probe(key))))
             .into_any_element()
@@ -270,10 +297,7 @@ mod tests {
     #[test]
     fn a_row_says_who_it_is_and_what_it_did() {
         let mut a = app();
-        assert_eq!(
-            about(&a),
-            "flows.example · Automation: changes as you · read, webhooks"
-        );
+        assert_eq!(about(&a), "flows.example · Automation: changes as you");
         assert!(activity(&a, 0).ends_with("never used · 1 change in 30 days · 2 webhooks"));
         a.domain = None;
         a.unverified = true;
@@ -281,7 +305,7 @@ mod tests {
         a.scopes.clear();
         assert_eq!(
             about(&a),
-            "An app on a device · Unverified · Assistant: changes follow agent rules"
+            "An app on a device · Assistant: changes follow agent rules"
         );
     }
 }

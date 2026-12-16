@@ -64,6 +64,7 @@ export function FilterButton({
           type="button"
           aria-label={t("filter.button")}
           title={t("filter.buttonHint")}
+          data-icon-button=""
           className={TOOL}
         >
           <ListFilter size={15} />
@@ -179,7 +180,7 @@ function Chip({
   const shown =
     chosen.length > 2 ? t("filter.values", { count: chosen.length }) : chosen.join(", ");
   return (
-    <fieldset className="flex h-6 items-center overflow-hidden rounded-full border border-subtle text-xs text-fg-secondary">
+    <fieldset className="flex h-6 items-center overflow-hidden rounded-full pointer-coarse:h-9 border border-subtle text-xs text-fg-secondary">
       <legend className="sr-only">{t("filter.of", { field: label })}</legend>
       <span className="flex items-center gap-1.5 pr-2 pl-2.5">
         <Icon size={12} aria-hidden />

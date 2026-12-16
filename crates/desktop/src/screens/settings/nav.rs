@@ -6,6 +6,17 @@
 use super::*;
 use crate::i18n;
 
+/// The pages reached from a line of Connections: they keep their address and lead back to it.
+pub(crate) fn in_connections(page: SettingsPage) -> bool {
+    matches!(
+        page,
+        SettingsPage::Connect
+            | SettingsPage::Github
+            | SettingsPage::Webhooks
+            | SettingsPage::ConnectedApps
+    )
+}
+
 impl Tracklet {
     /// Settings nav.
     pub(crate) fn render_settings_nav(
@@ -61,9 +72,8 @@ impl Tracklet {
                     SettingsPage::Profile,
                     SettingsPage::Subscription,
                     SettingsPage::Notifications,
-                    SettingsPage::Connect,
+                    SettingsPage::Connections,
                     SettingsPage::AgentActions,
-                    SettingsPage::ConnectedApps,
                 ],
             ),
             (
@@ -77,9 +87,6 @@ impl Tracklet {
                     SettingsPage::Teams,
                     SettingsPage::Members,
                     SettingsPage::Tokens,
-                    SettingsPage::Connections,
-                    SettingsPage::Github,
-                    SettingsPage::Webhooks,
                 ],
             ),
         ];
@@ -101,7 +108,8 @@ impl Tracklet {
                 );
             }
             for p in pages {
-                let active = *p == page;
+                let active =
+                    *p == page || (*p == SettingsPage::Connections && in_connections(page));
                 let target = *p;
                 col = col.child(
                     div()

@@ -18,6 +18,8 @@ export type ReadId =
   | "listTriage"
   | "getArchive"
   | "getActivity"
+  | "getJournal"
+  | "getReview"
   | "getInsights"
   | "getProgress"
   | "listRecords";
@@ -30,6 +32,8 @@ const ISSUE_READS: ReadId[] = [
   "listTriage",
   "getArchive",
   "getActivity",
+  "getJournal",
+  "getReview",
   "getInsights",
   "getProgress",
   "getInbox",
@@ -48,8 +52,8 @@ const SHOWN_BY: Record<string, ReadId[]> = {
   issue_milestone: ["listIssues", "getIssue", "listTriage", "getInsights"],
   milestone: ["listIssues", "getInsights"],
   issue_relation: ["getIssue", "listIssues", "getInsights"],
-  issue_history: ["getIssue", "getActivity", "getProgress"],
-  comment: ["getIssue", "listIssues", "getInbox", "getActivity", "getInsights"],
+  issue_history: ["getIssue", "getActivity", "getJournal", "getProgress"],
+  comment: ["getIssue", "listIssues", "getInbox", "getActivity", "getJournal", "getInsights"],
   reaction: ["getIssue"],
   attachment: ["getIssue", "listIssues", "getInsights"],
   git_link: ["getIssue", "listIssues", "getInsights"],
@@ -81,8 +85,8 @@ const SHOWN_BY: Record<string, ReadId[]> = {
   cycle_note: ["listCycles"],
   document: ["getInbox"],
   team_estimate: ["getDirectory"],
-  team_triage: ["listIssues", "listTriage", "getInsights", "getShell"],
-  issue_triage: ["listIssues", "getIssue", "listTriage", "getInsights", "getShell"],
+  team_triage: ["listIssues", "listTriage", "getReview", "getInsights", "getShell"],
+  issue_triage: ["listIssues", "getIssue", "listTriage", "getReview", "getInsights", "getShell"],
   saved_draft: ["getShell"],
   view: ["getShell"],
 };

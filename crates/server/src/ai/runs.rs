@@ -556,7 +556,7 @@ pub async fn finish_turn(st: &AppState, run: Uuid) -> Result<(), RunError> {
         let (text, failed) = match call {
             Some(c) => match c.status.as_str() {
                 "done" => (c.result.unwrap_or_default().to_string(), false),
-                "rejected" => ("The person declined this action.".into(), true),
+                "rejected" => (calls::declined(c.problem), true),
                 "expired" => ("Nobody approved this in time.".into(), true),
                 "refused" => (format!("Refused: {}", c.problem.unwrap_or_default()), true),
                 _ => (

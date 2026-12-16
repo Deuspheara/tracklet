@@ -8,7 +8,7 @@ use model::*;
 use std::collections::HashMap;
 use uuid::Uuid;
 
-const PRIORITIES: [&str; 5] = ["No priority", "Urgent", "High", "Medium", "Low"];
+pub(crate) const PRIORITIES: [&str; 5] = ["No priority", "Urgent", "High", "Medium", "Low"];
 
 /// Oldest first.
 pub fn of_issue(ws: &Workspace, issue: Uuid) -> Vec<Activity> {
@@ -65,7 +65,7 @@ pub fn entry(ws: &Workspace, r: &Row) -> Activity {
     }
 }
 
-pub(super) fn actor_name(ws: &Workspace, actor: Uuid) -> String {
+pub(in crate::web) fn actor_name(ws: &Workspace, actor: Uuid) -> String {
     if let Some(name) = connector_actor_name(ws.id(), actor) {
         return name.into();
     }

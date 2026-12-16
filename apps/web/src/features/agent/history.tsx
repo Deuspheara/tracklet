@@ -31,7 +31,7 @@ function grouped(chats: ChatSummary[], now: number) {
 }
 
 const ROW =
-  "flex h-8 items-center gap-2 rounded-lg px-2.5 text-fg-secondary hover:bg-row-hover aria-[current=page]:bg-sidebar-active aria-[current=page]:text-fg";
+  "flex h-8 items-center gap-2 rounded-(--radius-item) px-2.5 text-fg-secondary hover:bg-row-hover aria-[current=page]:bg-sidebar-active aria-[current=page]:text-fg";
 
 export function History({ chats, open }: { chats: ChatSummary[]; open?: string }) {
   const { slug } = useWorkspace();
@@ -89,7 +89,7 @@ export function HistoryMenu({ chats }: { chats: ChatSummary[] }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={t("agent.chats")}
-        className="flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover hover:text-fg lg:hidden"
+        className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover hover:text-fg lg:hidden"
       >
         <MessagesSquare size={15} />
       </DropdownMenuTrigger>

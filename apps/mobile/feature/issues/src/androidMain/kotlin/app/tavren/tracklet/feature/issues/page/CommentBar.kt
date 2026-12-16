@@ -96,7 +96,8 @@ internal fun CommentBar(doing: Doing, directory: Directory, actions: PageActions
                     .heightIn(min = 56.dp, max = 160.dp)
                     .padding(horizontal = Space.xl, vertical = Space.md),
                 formatting = false,
-                choicesAbove = true
+                choicesAbove = true,
+                centered = true
             )
             AnimatedVisibility(
                 visible = doing.comment.isNotBlank(),

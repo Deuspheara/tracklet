@@ -38,17 +38,20 @@ mod events;
 mod files;
 mod inbox;
 pub mod issues;
+pub(crate) mod journal;
 mod moderation;
 mod previews;
 mod projects;
 mod push;
 pub mod records;
 mod retry;
+mod review;
 mod rich;
 mod session;
 mod shell;
 mod teams;
 mod text;
+mod usage;
 mod workspace;
 
 /// The copy of a workspace the public API reads from too.
@@ -128,6 +131,7 @@ fn api() -> OpenApiRouter<AppState> {
         .merge(billing_team::routes())
         .merge(errors::routes())
         .merge(shell::routes())
+        .merge(usage::routes())
         .merge(devices::routes())
         .merge(connected_apps::routes())
         .merge(push::routes())
@@ -138,6 +142,8 @@ fn api() -> OpenApiRouter<AppState> {
         .merge(cycles::routes())
         .merge(archive::routes())
         .merge(activity::routes())
+        .merge(journal::routes())
+        .merge(review::routes())
         .merge(text::routes())
         .merge(changes::routes())
         .merge(events::routes())

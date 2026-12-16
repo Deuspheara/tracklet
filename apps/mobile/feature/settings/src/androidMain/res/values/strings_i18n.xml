@@ -8,6 +8,8 @@
     <string name="phone_settings_back">Back</string>
     <string name="phone_settings_workspace">Workspace</string>
     <string name="phone_settings_display">Display</string>
+    <string name="phone_settings_preferences">Preferences</string>
+    <string name="phone_settings_about">Help and about</string>
     <string name="phone_settings_notifications">Notifications</string>
     <string name="phone_settings_devices">Signed-in devices</string>
     <string name="phone_settings_subscription">Subscription</string>

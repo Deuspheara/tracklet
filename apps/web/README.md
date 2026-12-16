@@ -45,7 +45,7 @@ src/
     ui/         shadcn components (added with the shadcn CLI, restyled by the tokens)
     tracklet/   small pieces of this product: status and priority icons, avatar, pills, table
   lib/          pure helpers with no React and no API
-  styles/       tokens.css is generated from the desktop theme
+  styles/       tokens.css and tokens.json are generated from the desktop theme
 ```
 
 Features, one folder each: `activity`, `archive`, `auth`, `commands`, `cycles`, `dashboards`,

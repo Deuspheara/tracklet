@@ -4189,6 +4189,184 @@
         }
       }
     },
+    "/api/web/workspaces/{ws}/journal": {
+      "get": {
+        "summary": "Changes, comments and new issues, newest first, a page at a time.",
+        "operationId": "getJournal",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The `next_cursor` of the page before.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "who",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "people",
+                "agents"
+              ]
+            }
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "description": "Only the issues you made or have.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "issue",
+            "in": "query",
+            "description": "Only this issue.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/workspaces/{ws}/journal/{entry}/undo": {
+      "post": {
+        "summary": "Take back one entry of the journal, if nobody else has worked on its issue since.",
+        "operationId": "undoJournal",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "entry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Undone"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotUndone"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotUndone"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/web/workspaces/{ws}/link-preview": {
       "get": {
         "summary": "The preview of a link to Figma, Loom, YouTube, Vimeo or Miro.",
@@ -4782,6 +4960,62 @@
         }
       }
     },
+    "/api/web/workspaces/{ws}/review": {
+      "get": {
+        "summary": "What waits for the reader to check.",
+        "operationId": "getReview",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "team",
+            "in": "query",
+            "description": "Only what concerns this team.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "snoozed",
+            "in": "query",
+            "description": "List the issues put off too.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewQueue"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/web/workspaces/{ws}/shell": {
       "get": {
         "summary": "The counts and names the frame of the app shows.",
@@ -4975,6 +5209,43 @@
           }
         }
       }
+    },
+    "/api/web/workspaces/{ws}/usage": {
+      "get": {
+        "summary": "The month's use of mails and agent actions, and the approvals that wait.",
+        "operationId": "getUsage",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Usage"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5043,6 +5314,36 @@
             ]
           }
         }
+      },
+      "Actor": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The account the change is recorded under: for an agent, the person it acted for."
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ActorType"
+          }
+        }
+      },
+      "ActorType": {
+        "type": "string",
+        "enum": [
+          "person",
+          "agent",
+          "connector",
+          "tracklet"
+        ]
       },
       "AppChange": {
         "type": "object",
@@ -5286,6 +5587,27 @@
           }
         }
       },
+      "CanUndo": {
+        "type": "object",
+        "required": [
+          "can"
+        ],
+        "properties": {
+          "can": {
+            "type": "boolean"
+          },
+          "why": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Why"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "ChangeEvent": {
         "type": "object",
         "required": [
@@ -5366,6 +5688,33 @@
           "resync": {
             "type": "boolean",
             "description": "Too much changed to list, or what you may read did: read everything again."
+          }
+        }
+      },
+      "ChangedField": {
+        "type": "object",
+        "description": "One field a call would change, with its values in words, as the journal names them.",
+        "required": [
+          "field"
+        ],
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "`title`, `state_id`, `label_ids`, `comment`, and so on."
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`None`: it had no value."
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`None`: it is cleared."
           }
         }
       },
@@ -6466,6 +6815,72 @@
             "type": "string"
           }
         }
+      },
+      "Entry": {
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "kind",
+          "actor",
+          "issue",
+          "undo"
+        ],
+        "properties": {
+          "actor": {
+            "$ref": "#/components/schemas/Actor"
+          },
+          "at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "change": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Activity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The comment's first words."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The change's or the comment's id; the issue's for `created`."
+          },
+          "issue": {
+            "$ref": "#/components/schemas/IssueLink"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EntryKind"
+          },
+          "undo": {
+            "$ref": "#/components/schemas/CanUndo"
+          },
+          "via": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The key or app an agent came through, told to its owner and to admins."
+          }
+        }
+      },
+      "EntryKind": {
+        "type": "string",
+        "enum": [
+          "created",
+          "change",
+          "comment"
+        ]
       },
       "ErrorBody": {
         "type": "object",
@@ -7629,6 +8044,27 @@
           }
         }
       },
+      "Meter": {
+        "type": "object",
+        "description": "A count over the month, and the most the plan allows.",
+        "required": [
+          "used"
+        ],
+        "properties": {
+          "limit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "`null`: no ceiling is set."
+          },
+          "used": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "MoveIssue": {
         "type": "object",
         "required": [
@@ -7869,6 +8305,26 @@
           }
         }
       },
+      "NotUndone": {
+        "type": "object",
+        "description": "Why nothing was undone, and the issue to look at.",
+        "required": [
+          "error",
+          "why",
+          "issue"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "issue": {
+            "$ref": "#/components/schemas/IssueLink"
+          },
+          "why": {
+            "$ref": "#/components/schemas/Why"
+          }
+        }
+      },
       "Outcome": {
         "type": "string",
         "description": "What deleting the account does to one workspace.",
@@ -7877,6 +8333,27 @@
           "handover_needed",
           "deleted_with_you"
         ]
+      },
+      "Page": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Absent on the last page."
+          }
+        }
       },
       "Part": {
         "type": "object",
@@ -8550,6 +9027,183 @@
           }
         }
       },
+      "ReviewApproval": {
+        "type": "object",
+        "description": "An approval waiting, as `GET /workspaces/{id}/ai` shows it.",
+        "required": [
+          "id",
+          "why",
+          "tool",
+          "summary",
+          "effect",
+          "rows",
+          "requested_for",
+          "created_at",
+          "expires_at",
+          "hidden"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "diff": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ChangedField"
+            },
+            "description": "Before and after of each field it would change, for `move_state`, `update_issue`,\n`comment` and `create_issue`. Absent for other tools, and when `input` is."
+          },
+          "effect": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "What it is about is not the reader's to see: the summary says so."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "input": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The tool's arguments, to change before approving (`input` of the approval's decision).\nAbsent when what they are about is not the reader's to see, or the sign-in cannot write."
+          },
+          "requested_for": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requested_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rows": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "run_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        }
+      },
+      "ReviewItem": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Decided with `POST /api/web/workspaces/{ws}/ai/approvals/{id}`.",
+            "required": [
+              "at",
+              "approval",
+              "kind"
+            ],
+            "properties": {
+              "approval": {
+                "$ref": "#/components/schemas/ReviewApproval"
+              },
+              "at": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "approval"
+                ]
+              },
+              "team_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Decided with the issue's triage route.",
+            "required": [
+              "at",
+              "team_id",
+              "waiting",
+              "kind"
+            ],
+            "properties": {
+              "at": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "triage"
+                ]
+              },
+              "team_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "waiting": {
+                "$ref": "#/components/schemas/Waiting"
+              }
+            }
+          }
+        ]
+      },
+      "ReviewQueue": {
+        "type": "object",
+        "required": [
+          "items",
+          "teams",
+          "snoozed"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewItem"
+            },
+            "description": "Oldest first."
+          },
+          "snoozed": {
+            "type": "integer",
+            "description": "How many are put off.",
+            "minimum": 0
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamCount"
+            },
+            "description": "How many wait for each team that has any, whatever `team` asks for."
+          }
+        }
+      },
       "RolledOver": {
         "type": "object",
         "required": [
@@ -8828,6 +9482,23 @@
           }
         }
       },
+      "TeamCount": {
+        "type": "object",
+        "required": [
+          "id",
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "TriageDecision": {
         "allOf": [
           {
@@ -8875,6 +9546,45 @@
               "$ref": "#/components/schemas/Waiting"
             },
             "description": "Newest first."
+          }
+        }
+      },
+      "Undone": {
+        "type": "object",
+        "required": [
+          "issue"
+        ],
+        "properties": {
+          "issue": {
+            "$ref": "#/components/schemas/IssueLink"
+          }
+        }
+      },
+      "Usage": {
+        "type": "object",
+        "required": [
+          "period",
+          "mails",
+          "agent_actions",
+          "approvals_pending"
+        ],
+        "properties": {
+          "agent_actions": {
+            "$ref": "#/components/schemas/Meter",
+            "description": "Changes agents made in this workspace."
+          },
+          "approvals_pending": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Agent approvals waiting: all of them for an admin, your own for anyone else."
+          },
+          "mails": {
+            "$ref": "#/components/schemas/Meter",
+            "description": "Mails sent for this workspace."
+          },
+          "period": {
+            "type": "string",
+            "description": "The month counted, in UTC: `2026-12`."
           }
         }
       },
@@ -8969,6 +9679,16 @@
             "description": "Hidden from the queue until then, when that is still ahead."
           }
         }
+      },
+      "Why": {
+        "type": "string",
+        "description": "Why an entry cannot be taken back.",
+        "enum": [
+          "changed_since",
+          "touched_by_others",
+          "not_reversible",
+          "no_right"
+        ]
       },
       "WorkflowStatus": {
         "type": "object",

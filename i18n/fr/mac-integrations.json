@@ -281,5 +281,21 @@
   "mac.integrations.renameHint": "Ses commentaires, son historique et ses tickets délégués affichent le nouveau nom, y compris les anciens. Ses clés continuent de fonctionner.",
   "mac.integrations.connectedAppsIntro": "Les applications que vous autorisez à utiliser cet espace de travail en votre nom. Une application se connecte depuis elle-même : vous vous connectez et acceptez dans votre navigateur. Déconnectez-en une et elle s’arrête aussitôt.",
   "mac.integrations.branchExample": "ada/{lower}-12-fix-login, ou « {key}-12: fix login »",
-  "mac.integrations.countChosenOne": "{count} choisi"
+  "mac.integrations.countChosenOne": "{count} choisi",
+  "mac.integrations.hubIntro": "Vos outils et vos agents, au même endroit.",
+  "mac.integrations.hubTools": "Outils",
+  "mac.integrations.hubAgents": "Agents",
+  "mac.integrations.hubApps": "Applications autorisées",
+  "mac.integrations.hubGithub": "Relie vos pull requests aux tickets",
+  "mac.integrations.hubGitlab": "Relie vos merge requests aux tickets",
+  "mac.integrations.hubSentry": "Relie vos erreurs Sentry aux tickets",
+  "mac.integrations.hubSlack": "Crée des tickets depuis vos messages",
+  "mac.integrations.hubTeams": "Envoie les nouvelles de vos équipes dans Teams",
+  "mac.integrations.hubWebhooks": "Prévient un autre service quand un ticket change",
+  "mac.integrations.hubYourAgents": "Vos agents",
+  "mac.integrations.hubAgentNames": "Claude Code, Codex, Cursor",
+  "mac.integrations.hubConnect": "Connecter",
+  "mac.integrations.hubManage": "Gérer",
+  "mac.integrations.hubView": "Voir",
+  "mac.integrations.hubAdd": "Ajouter"
 }

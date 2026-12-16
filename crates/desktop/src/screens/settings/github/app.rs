@@ -150,6 +150,11 @@ impl Tracklet {
         let id = c.id;
         let (health, trouble) = standing(c);
         let listed = self.settings.github.listed.contains(&id);
+        let tone = if trouble {
+            Some(t.colors.danger)
+        } else {
+            (health == i18n::t(i18n::MAC_INTEGRATIONS_RECEIVING_DELIVERIES)).then_some(t.colors.ok)
+        };
         let title = div()
             .flex()
             .items_center()
@@ -161,16 +166,7 @@ impl Tracklet {
                     .text_color(t.colors.text)
                     .child(c.account.clone()),
             )
-            .child(
-                div()
-                    .text_size(t.text.small)
-                    .text_color(if trouble {
-                        t.colors.danger
-                    } else {
-                        t.colors.text_meta
-                    })
-                    .child(health),
-            );
+            .child(state_pill(health, tone, cx));
         let small = |text: String, tone: gpui::Hsla| {
             div()
                 .text_size(t.text.small)
@@ -241,6 +237,7 @@ impl Tracklet {
             .flex()
             .items_center()
             .gap(px(8.))
+            .child(tile("github-invertocat", cx).mr(px(4.)))
             .child(
                 div()
                     .flex_1()

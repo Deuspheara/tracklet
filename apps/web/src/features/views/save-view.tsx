@@ -43,7 +43,7 @@ export function SaveView({
       <button
         type="button"
         onClick={() => onOpenChange(true)}
-        className="flex h-6 items-center rounded-md border border-strong px-2 text-xs font-medium text-fg-secondary hover:bg-popover-hover"
+        className="flex h-6 items-center rounded-full border border-strong px-2 text-xs font-medium text-fg-secondary hover:bg-popover-hover"
       >
         {t("views.save")}
       </button>

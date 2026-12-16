@@ -1,8 +1,10 @@
 /** The kinds of line the settings are made of. */
 package app.tavren.tracklet.feature.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -19,9 +22,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -38,6 +44,44 @@ import app.tavren.tracklet.presentation.ago
 /** What a row's end says pressing it does. */
 internal enum class Trail { Choice, Deeper, Away }
 
+/** The coloured square that leads a row, so a page is scanned by its symbols. */
+internal class Tile(val glyph: ImageVector, val color: TileColor)
+
+internal enum class TileColor { Red, Green, Indigo, Blue, Orange, Gray }
+
+@Composable
+private fun TileColor.paint(): Color = when (this) {
+    TileColor.Red -> Tracklet.colors.danger
+    TileColor.Green -> Tracklet.colors.ok
+    TileColor.Indigo -> Tracklet.colors.accent
+    TileColor.Blue -> Tracklet.colors.info
+    TileColor.Orange -> Tracklet.colors.urgent
+    TileColor.Gray -> Tracklet.colors.statusBacklog
+}
+
+@Composable
+private fun TileGlyph(tile: Tile) {
+    Box(
+        Modifier.size(28.dp).background(tile.color.paint(), RoundedCornerShape(7.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(tile.glyph, contentDescription = null, tint = Tracklet.colors.accentFg, modifier = Modifier.size(16.dp))
+    }
+}
+
+/** What the rows under it are about. */
+@Composable
+internal fun SectionTitle(words: String) {
+    Text(
+        words,
+        style = Tracklet.type.caption,
+        color = Tracklet.colors.textTertiary,
+        modifier = Modifier
+            .padding(start = Space.screen, end = Space.screen, top = Space.lg, bottom = Space.xs)
+            .semantics { heading() }
+    )
+}
+
 private fun line(onClick: (() -> Unit)?) = Modifier
     .fillMaxWidth()
     .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
@@ -45,12 +89,13 @@ private fun line(onClick: (() -> Unit)?) = Modifier
     .padding(horizontal = Space.screen, vertical = Space.sm)
 
 @Composable
-internal fun ValueRow(label: String, value: String, trail: Trail?, onClick: (() -> Unit)?) {
+internal fun ValueRow(label: String, value: String, trail: Trail?, tile: Tile? = null, onClick: (() -> Unit)?) {
     Row(
         line(onClick),
         horizontalArrangement = Arrangement.spacedBy(Space.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        tile?.let { TileGlyph(it) }
         // The name is measured first, so a long value or a large text size never breaks it
         // inside a word.
         Text(label, style = Tracklet.type.body, color = Tracklet.colors.text)

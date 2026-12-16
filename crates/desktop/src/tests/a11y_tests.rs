@@ -45,6 +45,10 @@ fn pages(view: &Entity<Tracklet>, vcx: &mut VisualTestContext) -> Vec<View> {
             SettingsPage::Tokens,
             SettingsPage::Connect,
             SettingsPage::AgentActions,
+            SettingsPage::Connections,
+            SettingsPage::Github,
+            SettingsPage::Webhooks,
+            SettingsPage::ConnectedApps,
         ] {
             pages.push(View::Settings(page));
         }

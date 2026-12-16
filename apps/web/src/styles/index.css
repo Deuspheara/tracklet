@@ -73,6 +73,7 @@
   --color-raised: var(--t-raised);
   --color-group: var(--t-group-header);
   --color-row-hover: var(--t-row-hover);
+  --color-row-pressed: var(--t-row-pressed);
   --color-row-selected: var(--t-row-selected);
   --color-sidebar-active: var(--t-sidebar-active);
   --color-card-hover: var(--t-card-hover);
@@ -146,10 +147,18 @@
 
 :root {
   --radius: 8px;
+  /* The Mac app's corners: rows, fields and menu items; cards, popovers and dialogs. */
+  --radius-item: 10px;
+  --radius-card: 14px;
+  /* Held down: the hover fill, 1.7 times stronger (crates/ui hover_fade.rs). */
+  --t-row-pressed: rgb(0 0 0 / 0.0765);
+  /* The Mac's hover fade: 90ms in, gone at once (ease-out quint). */
+  --ease-hover: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: light;
 }
 
 .dark {
+  --t-row-pressed: rgb(255 255 255 / 0.102);
   color-scheme: dark;
 }
 
@@ -175,6 +184,12 @@
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
+  }
+  /* Only on the way in: leaving and pressing are instant. */
+  :is(a, button, [role="button"]):hover:not(:active) {
+    transition:
+      background-color 90ms var(--ease-hover),
+      color 90ms var(--ease-hover);
   }
   ::selection {
     background: rgb(95 100 213 / 0.35);
@@ -203,6 +218,43 @@ select.field-select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b8b90' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-position: right 0.625rem center;
   background-repeat: no-repeat;
+}
+
+/*
+ * A list row's highlight, the Mac's row_band: a rounded box 8px in from the sides and 1px from the
+ * rows above and below. The row itself keeps its size and takes the clicks edge to edge.
+ */
+@utility row-band {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 1px 8px;
+    z-index: -1;
+    border-radius: var(--radius-item);
+    pointer-events: none;
+  }
+  &:hover::before,
+  &[data-active]::before {
+    background: var(--t-row-hover);
+  }
+  &[data-checked]::before {
+    background: var(--t-row-selected);
+  }
+}
+
+/* The same for a table's row, which can only paint its cells. */
+@utility row-cells {
+  &:hover > * {
+    background: var(--t-row-hover);
+  }
+  & > :first-child {
+    border-radius: var(--radius-item) 0 0 var(--radius-item);
+  }
+  & > :last-child {
+    border-radius: 0 var(--radius-item) var(--radius-item) 0;
+  }
 }
 
 /* Markdown the agent writes, in a layer so that a screen can still quiet it. */
@@ -290,6 +342,17 @@ select.field-select {
   }
 }
 
+/* The controls are 28px for a pointer; a finger gets 36px. */
+@media (pointer: coarse) {
+  .ui-button {
+    min-height: 36px;
+    min-width: 36px;
+  }
+  .ui-field {
+    min-height: 36px;
+  }
+}
+
 /*
  * Tablets: a finger in place of a mouse (features/shell/form.ts). Every rule here starts with
  * `[data-form="tablet"]`, so phones and desktops never match one. The look stays dense; only what
@@ -303,6 +366,9 @@ select.field-select {
 /* Icon buttons keep their 28px look and take a 44px touch. */
 :root[data-form="tablet"] [data-icon-button]:not(.absolute, .fixed, .sticky) {
   position: relative;
+  /* The touch is taken around it (below), so it keeps its 28px look. */
+  min-height: 0;
+  min-width: 0;
 }
 :root[data-form="tablet"] [data-icon-button]::after {
   content: "";

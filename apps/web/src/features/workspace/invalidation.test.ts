@@ -7,6 +7,7 @@ test("only the reads that show a changed kind are refetched", () => {
     "getInbox",
     "getInsights",
     "getIssue",
+    "getJournal",
     "listIssues",
   ]);
   // A status names itself on every screen that shows one.

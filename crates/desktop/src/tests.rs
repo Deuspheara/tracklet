@@ -23,6 +23,7 @@ mod board_move_tests;
 mod board_tests;
 mod column_add_tests;
 mod connect_tests;
+mod connections_hub_tests;
 mod controls_a11y_tests;
 mod csv_tests;
 mod cull_tests;

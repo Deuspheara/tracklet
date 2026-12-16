@@ -10,6 +10,7 @@
 //! Owns: `LinkPullRequest`, `NAME`. Tables: `pinned_git_links`, `external_effects`.
 //! Not allowed: writing without the person's right to change the issue, or without the
 //! engine checking that nothing changed since the call was shown.
+use super::link_versions::{issue_version, pull_version, target, version};
 use super::read::{self, Found, PULL_REQUEST_DOC, PullRef, auth, unavailable};
 use crate::state::AppState;
 use async_trait::async_trait;
@@ -18,7 +19,6 @@ use model::*;
 use protocol::{Op, ServerMsg};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as J, json};
-use sha2::{Digest, Sha256};
 use sync_server::{CHANGED_SINCE, EngineError, Expect, Store, testkit::system_ctx, transaction};
 use tools::{ActingContext, Effect, Outcome, Preview, Target, Tool, ToolError, ToolSpec, UndoKind};
 use uuid::Uuid;
@@ -69,46 +69,6 @@ fn link_model(external: bool) -> ModelKind {
 pub(super) struct LinkPullRequest {
     st: AppState,
     spec: ToolSpec,
-}
-
-/// A row's fields as a version: equal rows, equal versions.
-fn version(fields: &Fields) -> String {
-    let bytes = serde_json::to_vec(fields).unwrap_or_default();
-    Sha256::digest(&bytes)
-        .iter()
-        .take(16)
-        .map(|b| format!("{b:02x}"))
-        .collect()
-}
-
-fn target(kind: &str, id: impl ToString, version: Option<String>) -> Target {
-    Target {
-        kind: kind.into(),
-        id: id.to_string(),
-        version,
-    }
-}
-
-/// The parts of a pull request an approval is about: not when it was last touched, which a
-/// comment changes.
-fn pull_version(found: &Found) -> String {
-    let p = &found.pull;
-    let text = format!("{}\n{}\n{}\n{}", p.title, p.branch, p.state, p.from_fork);
-    Sha256::digest(text.as_bytes())
-        .iter()
-        .take(16)
-        .map(|b| format!("{b:02x}"))
-        .collect()
-}
-
-/// The parts of an issue an approval is about: which issue it is, as named to the person. Its
-/// status, assignee or text moving on while the call waits changes nothing about the link.
-fn issue_version(issue: &Row) -> String {
-    let named: Fields = ["team_id", "title"]
-        .into_iter()
-        .filter_map(|k| Some((k.to_string(), issue.fields.get(k)?.clone())))
-        .collect();
-    version(&named)
 }
 
 /// Everything a call is decided on, read together.
@@ -444,6 +404,11 @@ impl LinkPullRequest {
             expect,
         )
         .await?;
+        if let Err(e) =
+            crate::change_authors::of_call(&self.st, ctx.workspace, history_id, ctx.call).await
+        {
+            tracing::warn!(error = %e, "a change's author was not noted");
+        }
         let written = self
             .row(ctx.workspace, model, wanted.id)
             .await?

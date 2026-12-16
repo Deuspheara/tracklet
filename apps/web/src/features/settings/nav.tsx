@@ -1,8 +1,7 @@
 /** The settings sidebar, which takes the place of the app's one. */
 
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import {
-  AppWindow,
   ArrowDownUp,
   Bell,
   Blocks,
@@ -13,20 +12,17 @@ import {
   Code,
   CreditCard,
   FileText,
-  GitBranch,
-  Plug,
   SlidersHorizontal,
   Tag,
   UserPlus,
   Users,
-  Webhook,
+  Zap,
 } from "lucide-react";
 import { useBillingStatus } from "@/features/settings/billing/account";
 import { BILLING_PREVIEW } from "@/features/settings/billing/preview";
 import { SidebarLink } from "@/features/shell/sidebar-link";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
-import { ADMIN } from "@/lib/roles";
 
 const PERSONAL = [
   { to: "/$slug/settings/preferences", label: t("settings.preferences"), icon: SlidersHorizontal },
@@ -35,9 +31,7 @@ const PERSONAL = [
 ] as const;
 
 const ACCESS = [
-  { to: "/$slug/settings/connect", label: t("settings.connect"), icon: Plug },
   { to: "/$slug/settings/agents", label: t("settings.agentActions"), icon: Bot },
-  { to: "/$slug/settings/connected-apps", label: t("settings.connectedApps"), icon: AppWindow },
   { to: "/$slug/settings/tokens", label: t("settings.apiTokens"), icon: Code },
 ] as const;
 
@@ -48,17 +42,19 @@ const SPACE = [
 ] as const;
 
 const ISSUES = [
+  { to: "/$slug/settings/automations", label: t("automations.title"), icon: Zap },
   { to: "/$slug/settings/labels", label: t("nav.labels"), icon: Tag },
   { to: "/$slug/settings/templates", label: t("settings.templates"), icon: FileText },
   { to: "/$slug/settings/import", label: t("settings.import"), icon: ArrowDownUp },
 ] as const;
 
-/** For admins alone. */
+/** Everyone's: what the page offers depends on the role. */
 const INTEGRATIONS = [
   { to: "/$slug/settings/connections", label: t("settings.connections"), icon: Blocks },
-  { to: "/$slug/settings/github", label: t("settings.github"), icon: GitBranch },
-  { to: "/$slug/settings/webhooks", label: t("settings.webhooks"), icon: Webhook },
 ] as const;
+
+/** The pages reached from Connections, which keeps its row lit on them. */
+const UNDER_CONNECTIONS = /\/settings\/(connections\/|github|webhooks|connect$|connected-apps)/;
 
 const BILLING = {
   to: "/$slug/settings/billing",
@@ -67,8 +63,8 @@ const BILLING = {
 } as const;
 
 export function SettingsNav() {
-  const { slug, directory } = useWorkspace();
-  const admin = directory.me.role >= ADMIN;
+  const { slug } = useWorkspace();
+  const under = UNDER_CONNECTIONS.test(useLocation({ select: (l) => l.pathname }));
   // Billing is the account's own, whatever the role; the preview is of the workspace's.
   const billed = useBillingStatus().data?.enabled && !BILLING_PREVIEW;
   const groups = [
@@ -76,7 +72,7 @@ export function SettingsNav() {
     { title: t("settings.agentsAccess"), pages: ACCESS },
     { title: t("settings.workspace"), pages: BILLING_PREVIEW ? [...SPACE, BILLING] : SPACE },
     { title: t("settings.issues"), pages: ISSUES },
-    ...(admin ? [{ title: t("settings.integrations"), pages: INTEGRATIONS }] : []),
+    { title: t("settings.integrations"), pages: INTEGRATIONS },
   ];
   return (
     <nav
@@ -86,7 +82,7 @@ export function SettingsNav() {
       <Link
         to="/$slug/my-issues"
         params={{ slug }}
-        className="mx-3.5 mb-3 flex h-(--size-sidebar-item-h) shrink-0 items-center gap-2 rounded-md px-1.5 text-fg-secondary hover:bg-row-hover"
+        className="mx-3.5 mb-3 flex h-(--size-sidebar-item-h) shrink-0 items-center gap-2 rounded-(--radius-item) px-1.5 text-fg-secondary hover:bg-row-hover"
       >
         <ChevronLeft size={16} className="text-fg-meta" />
         {t("settings.backToApp")}
@@ -103,6 +99,9 @@ export function SettingsNav() {
               params={{ slug }}
               label={page.label}
               icon={<page.icon size={16} />}
+              {...(under && page.to === "/$slug/settings/connections"
+                ? { "data-status": "active" }
+                : {})}
             />
           ))}
         </div>

@@ -26,7 +26,9 @@ use protocol::{Op, ServerMsg};
 use serde::Deserialize;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, OnceLock};
-use sync_server::{AuthCtx, Principal, authz, principal_from, transaction_as};
+use sync_server::{
+    AuthCtx, CHANGED_SINCE, Expect, Principal, authz, principal_from, transaction_as,
+};
 use uuid::Uuid;
 
 /// A workspace as one signed-in person sees it.
@@ -208,6 +210,12 @@ impl Workspace {
     }
 
     /// The rows of `model` the caller may read.
+    /// Every row, those the caller may not read too: for a rule that must count them, never
+    /// for an answer.
+    pub(in crate::web) fn every_row(&self) -> &Snapshot {
+        &self.snapshot
+    }
+
     pub fn entries(&self, model: ModelKind) -> impl Iterator<Item = &Entry> {
         self.trace.rows(model);
         self.snapshot
@@ -307,6 +315,11 @@ impl Workspace {
     /// Apply `ops` as the caller, all or nothing, then read the workspace again so that what
     /// follows sees the change.
     pub async fn write(&mut self, ops: Vec<Op>) -> ApiResult<()> {
+        self.write_expecting(ops, vec![]).await
+    }
+
+    /// [`Workspace::write`], refused (409) unless each row of `expect` is still as it was read.
+    pub async fn write_expecting(&mut self, ops: Vec<Op>, expect: Vec<Expect>) -> ApiResult<()> {
         if ops.is_empty() {
             return Ok(());
         }
@@ -317,8 +330,16 @@ impl Workspace {
             ));
         }
         let tx = transaction_as(self.retry.tx_id(), ops);
-        match self.st.engine.mutate(&self.ctx, tx).await? {
+        match self
+            .st
+            .engine
+            .mutate_expecting(&self.ctx, tx, expect)
+            .await?
+        {
             ServerMsg::Ack { .. } => {}
+            ServerMsg::Nack { error, .. } if error == CHANGED_SINCE => {
+                return Err(ApiError(StatusCode::CONFLICT, error));
+            }
             ServerMsg::Nack { error, .. } => {
                 return Err(ApiError(StatusCode::UNPROCESSABLE_ENTITY, error));
             }

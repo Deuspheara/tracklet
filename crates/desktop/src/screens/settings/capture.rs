@@ -46,6 +46,10 @@ impl Tracklet {
         }
         if page == SettingsPage::Connections {
             self.connections_capture(state);
+            if state.is_none() {
+                self.webhooks_capture(None, window, cx);
+                self.connected_apps_capture(None);
+            }
         }
         if page == SettingsPage::Connect {
             self.connect_capture(state, cx);

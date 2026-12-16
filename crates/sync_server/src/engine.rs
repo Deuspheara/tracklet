@@ -36,6 +36,7 @@ mod team_ops;
 mod templates;
 mod triage;
 mod update;
+mod waiting;
 mod work;
 
 use crate::authz::{self, Denied, Kind, Principal, Scopes};
@@ -124,6 +125,10 @@ pub struct Expect {
 /// The refusal of a transaction whose expectation no longer holds.
 pub const CHANGED_SINCE: &str = "changed since it was read";
 
+/// The refusal of a key or app that would take what its own account filed out of triage.
+pub const NOT_ITS_OWN: &str =
+    "an agent does not check its own work: a person takes this out of triage";
+
 struct Job {
     ctx: AuthCtx,
     tx: Transaction,
@@ -211,6 +216,8 @@ struct Work<'a> {
     tx: &'a mut dyn StoreTx,
     ws: Uuid,
     p: &'a Principal,
+    /// Sent with a key or an app's token, not by the person at the app.
+    by_key: bool,
     ts: i64,
     tx_id: Uuid,
     drafts: Vec<SyncAction>,

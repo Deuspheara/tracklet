@@ -2,38 +2,98 @@
 //!
 //! Owns: hiding what the reader may not see. Not allowed: routes, or changing anything.
 use super::store::{self, Reader};
-use crate::ai::budget;
 use crate::ai::limits::Limit;
 use crate::ai::privacy::{HIDDEN, Viewer};
 use crate::ai::settings::{self, Settings};
+use crate::ai::{budget, diff};
+use crate::api::view;
 use crate::billing::cost_credits;
 use crate::{error::*, state::*};
 use serde_json::{Value as J, json};
 use uuid::Uuid;
 
 /// Rows of each list a page shows.
-const LISTED: i64 = 50;
+pub(super) const LISTED: i64 = 50;
+
+/// An approval waiting, as its reader may see it.
+pub(super) struct Shown {
+    pub(super) approval: J,
+    /// The issue it is about, when the reader may read it.
+    pub(super) issue: Option<Uuid>,
+    /// The tool's arguments, for a reader who may see all of what they are about.
+    pub(super) input: Option<J>,
+    /// Before and after of what it would change, for the same readers (TRK-444).
+    pub(super) diff: Option<J>,
+}
+
+impl Shown {
+    /// The approval with what it would change.
+    pub(super) fn with_diff(mut self) -> J {
+        if let Some(diff) = self.diff.take() {
+            self.approval["diff"] = diff;
+        }
+        self.approval
+    }
+
+    /// With the arguments too, to change them before approving.
+    pub(super) fn with_arguments(mut self) -> J {
+        if let Some(input) = self.input.take() {
+            self.approval["input"] = input;
+        }
+        self.with_diff()
+    }
+}
 
 pub(super) async fn approvals(
     st: &AppState,
+    ctx: &sync_server::AuthCtx,
     reader: Reader,
     viewer: &mut Viewer<'_>,
-) -> ApiResult<Vec<J>> {
+    limit: i64,
+) -> ApiResult<Vec<Shown>> {
     let mut waiting = vec![];
-    for p in store::pending_approvals(&st.pg, reader, LISTED).await? {
-        let open = p.requested_for == reader.account || viewer.sees(Some(&p.preview)).await?;
+    let mut seen = None;
+    let now_ms = crate::clock::now_ms();
+    for p in store::pending_approvals(&st.pg, reader, limit).await? {
+        let own = p.requested_for == reader.account;
+        let open = own || viewer.sees(Some(&p.preview)).await?;
+        // Their own stays listed after they lose sight of an issue; its arguments do not.
+        let editable = open && (!own || viewer.reads_issues(Some(&p.preview)).await?);
         let summary = if open {
             p.preview["summary"].clone()
         } else {
             json!(HIDDEN)
         };
-        waiting.push(json!({
+        let targets = p.preview["targets"].as_array();
+        let issue = targets
+            .into_iter()
+            .flatten()
+            .find(|t| t["kind"] == "issue")
+            .and_then(|t| t["id"].as_str()?.parse().ok())
+            .filter(|_| open);
+        let shown = json!({
             "id": p.id, "why": p.why, "tool": p.tool, "run_id": p.run_id,
             "summary": summary, "effect": p.preview["effect"],
             "rows": p.preview["rows"], "requested_for": p.requested_for,
             "requested_name": p.requested_name, "hidden": !open,
             "created_at": p.created, "expires_at": p.expires,
-        }));
+        });
+        let mut diff = None;
+        if editable && p.tool != "link_pr_to_issue" {
+            if seen.is_none() {
+                seen = Some(view(st, ctx).await?);
+            }
+            diff = seen
+                .as_ref()
+                .and_then(|v| diff::changes(v, &p.tool, &p.input, p.requested_for, now_ms))
+                .and_then(|fields| serde_json::to_value(fields).ok());
+        }
+        waiting.push(Shown {
+            diff,
+            approval: shown,
+            issue,
+            input: editable.then_some(p.input),
+        });
     }
     Ok(waiting)
 }

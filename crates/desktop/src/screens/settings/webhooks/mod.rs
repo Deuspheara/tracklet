@@ -72,6 +72,14 @@ fn describe(h: &Webhook, now_ms: i64) -> (String, bool) {
     (parts.join(" · "), trouble)
 }
 
+/// The site an address points at, or the address itself when there is none to read.
+fn host(url: &str) -> &str {
+    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
+    let name = rest.split(['/', '?', '#']).next().unwrap_or(rest);
+    let name = name.rsplit_once('@').map_or(name, |(_, host)| host);
+    if name.is_empty() { url } else { name }
+}
+
 /// "just now", "5m ago".
 fn ago(ms: i64) -> String {
     let minutes = ms / 60_000;
@@ -211,19 +219,39 @@ impl Tracklet {
                 this.settings.menu = (!open).then(|| menu.clone());
                 cx.notify();
             }));
+        let site = host(&h.url);
+        let dot = if trouble {
+            t.colors.danger
+        } else if h.enabled && h.latest.is_some() {
+            t.colors.ok
+        } else {
+            t.colors.text_tertiary
+        };
         div()
-            .min_h(px(60.))
+            .min_h(px(68.))
             .px(px(12.))
-            .py(px(8.))
+            .py(px(10.))
             .flex()
             .items_center()
             .gap(px(12.))
+            .child(tile("send", cx))
             .child(
                 div()
                     .flex_1()
                     .min_w_0()
                     .flex()
                     .flex_col()
+                    .gap(px(2.))
+                    .child(
+                        div()
+                            .overflow_hidden()
+                            .whitespace_nowrap()
+                            .text_ellipsis()
+                            .text_size(t.text.body)
+                            .font_weight(FontWeight(500.))
+                            .text_color(t.colors.text)
+                            .child(site.to_string()),
+                    )
                     .child(
                         div()
                             .overflow_hidden()
@@ -231,18 +259,34 @@ impl Tracklet {
                             .text_ellipsis()
                             .font_family(ui::FONT_MONO)
                             .text_size(t.text.small)
-                            .text_color(t.colors.text)
+                            .text_color(t.colors.text_meta)
                             .child(h.url.clone()),
                     )
                     .child(
                         div()
-                            .text_size(t.text.small)
-                            .text_color(if trouble {
-                                t.colors.danger
-                            } else {
-                                t.colors.text_meta
-                            })
-                            .child(text),
+                            .flex()
+                            .items_start()
+                            .gap(px(6.))
+                            .child(
+                                div()
+                                    .mt(px(6.))
+                                    .size(px(6.))
+                                    .flex_none()
+                                    .rounded_full()
+                                    .bg(dot),
+                            )
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .text_size(t.text.small)
+                                    .text_color(if trouble {
+                                        t.colors.danger
+                                    } else {
+                                        t.colors.text_meta
+                                    })
+                                    .child(text),
+                            ),
                     ),
             )
             .child(probed(switch, format!("hook-on-{i}")))
@@ -306,6 +350,13 @@ impl Tracklet {
 mod tests {
     use super::*;
     use crate::services::api_webhooks::Attempt;
+
+    #[test]
+    fn a_row_is_named_after_the_site_it_calls() {
+        assert_eq!(host("https://hooks.example.com/a?b=1"), "hooks.example.com");
+        assert_eq!(host("https://user@example.org:8443"), "example.org:8443");
+        assert_eq!(host("not an address"), "not an address");
+    }
 
     #[test]
     fn a_row_says_how_its_deliveries_go() {

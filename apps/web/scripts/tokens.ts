@@ -1,6 +1,8 @@
 /**
  * Writes `src/styles/tokens.css` from the desktop app's theme (`crates/ui/src/theme.rs`), so that
- * both apps share one source of colour and size. `--check` fails when the file is out of date.
+ * both apps share one source of colour and size, and the same values as `tokens.json` (plain data
+ * for tools and for the Mac/web comparison, `docs/look-mac-web.md`). `--check` fails when either
+ * file is out of date.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -8,6 +10,7 @@ import { fileURLToPath } from "node:url";
 const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
 const source = readFileSync(path("../../../crates/ui/src/theme.rs"), "utf8");
 const output = path("../src/styles/tokens.css");
+const jsonOutput = path("../src/styles/tokens.json");
 
 /** Names kept only for older desktop code. */
 const ALIASES = new Set(["bg", "surface", "hover", "selected", "border", "muted", "faint"]);
@@ -76,12 +79,29 @@ ${declarations(palette("dark"), "t-")}
 }
 `;
 
+/** The same palettes and sizes as plain data: `{ light: {name: "#hex"}, dark: {...}, metrics: {name: px} }`. */
+const json = `${JSON.stringify(
+  {
+    source: "crates/ui/src/theme.rs",
+    light: Object.fromEntries(palette("light")),
+    dark: Object.fromEntries(palette("dark")),
+    metrics: Object.fromEntries(metrics().map(([name, value]) => [name, Number.parseFloat(value)])),
+  },
+  null,
+  2,
+)}\n`;
+
 if (process.argv.includes("--check")) {
   if (readFileSync(output, "utf8") !== css) {
     console.error("tokens.css is out of date: run `bun run tokens`");
     process.exit(1);
   }
+  if (readFileSync(jsonOutput, "utf8") !== json) {
+    console.error("tokens.json is out of date: run `bun run tokens`");
+    process.exit(1);
+  }
 } else {
   writeFileSync(output, css);
-  console.log("wrote src/styles/tokens.css");
+  writeFileSync(jsonOutput, json);
+  console.log("wrote src/styles/tokens.css and tokens.json");
 }
