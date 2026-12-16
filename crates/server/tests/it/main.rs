@@ -32,6 +32,7 @@ mod integrations;
 mod jira_import;
 mod jobs;
 mod last_owner;
+mod mail_count;
 mod mcp;
 mod mcp_planning;
 mod moderation;
