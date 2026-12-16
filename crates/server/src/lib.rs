@@ -40,6 +40,7 @@ pub mod jobs;
 pub mod link_previews;
 pub mod mail;
 pub mod mail_count;
+mod mail_error;
 pub mod mail_html;
 pub mod mcp;
 pub mod measure;
