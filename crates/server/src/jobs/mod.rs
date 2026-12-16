@@ -120,6 +120,9 @@ where
 /// Snapshots and compaction, expired sign-in data, old deliveries, automatic closing and
 /// archiving, recurring issues.
 async fn maintenance(st: AppState) {
+    if let Err(e) = crate::passkeys::prune(&st.pg).await {
+        tracing::warn!(error = %e, "unanswered passkey questions could not be pruned");
+    }
     if let Err(e) = crate::signin::prune(&st.pg).await {
         tracing::warn!(?e, "pruning expired sign-in data failed");
     }
