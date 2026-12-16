@@ -122,15 +122,24 @@ impl Config {
         Ok(())
     }
 
-    /// The mail server: both credentials or neither, never sent unencrypted.
+    /// Each mail server: both credentials or neither, never sent unencrypted.
     fn check_smtp(&self) -> Result<(), String> {
-        if self.smtp.username.is_some() != self.smtp.password.is_some() {
-            return Err("set both SMTP_USERNAME and SMTP_PASSWORD, or neither".into());
-        }
-        if self.smtp.tls == SmtpTls::None && self.smtp.username.is_some() {
-            return Err(
-                "refusing to send the SMTP password unencrypted: remove SMTP_TLS=none".into(),
-            );
+        let servers = [
+            ("SMTP", Some(&self.smtp)),
+            ("SMTP_FALLBACK", self.smtp_fallback.as_ref()),
+        ];
+        for (prefix, server) in servers {
+            let Some(server) = server else { continue };
+            if server.username.is_some() != server.password.is_some() {
+                return Err(format!(
+                    "set both {prefix}_USERNAME and {prefix}_PASSWORD, or neither"
+                ));
+            }
+            if server.tls == SmtpTls::None && server.username.is_some() {
+                return Err(format!(
+                    "refusing to send the SMTP password unencrypted: remove {prefix}_TLS=none"
+                ));
+            }
         }
         Ok(())
     }
