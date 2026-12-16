@@ -10,7 +10,7 @@ use sqlx::PgPool;
 use tools::Grant;
 use uuid::Uuid;
 
-async fn asking_first(pool: PgPool, n: i64) -> Rig {
+pub(crate) async fn asking_first(pool: PgPool, n: i64) -> Rig {
     let rig = rig(pool, n).await;
     let body = json!({"enabled": true, "confirm_writes": true, "pull_request_access": "members"});
     let (s, j) = rig.put_settings(&rig.owner, body).await;
@@ -19,7 +19,7 @@ async fn asking_first(pool: PgPool, n: i64) -> Rig {
 }
 
 /// A call of the built-in agent that waits for the owner: its id and what to decide.
-async fn asks(rig: &Rig, run: Option<Uuid>, tool: &str, input: J) -> (Uuid, J) {
+pub(crate) async fn asks(rig: &Rig, run: Option<Uuid>, tool: &str, input: J) -> (Uuid, J) {
     let call = NewCall {
         id: Uuid::now_v7(),
         workspace: rig.ws,

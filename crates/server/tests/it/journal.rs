@@ -26,7 +26,7 @@ async fn web(rig: &Rig, method: Method, session: &str, path: &str, body: Option<
     (status, answer.json().await.unwrap_or(J::Null))
 }
 
-async fn journal(rig: &Rig, session: &str, query: &str) -> Vec<J> {
+pub(crate) async fn journal(rig: &Rig, session: &str, query: &str) -> Vec<J> {
     let path = format!("/journal?{query}");
     let (s, page) = web(rig, Method::GET, session, &path, None).await;
     assert_eq!(s, 200, "{page}");
@@ -34,7 +34,7 @@ async fn journal(rig: &Rig, session: &str, query: &str) -> Vec<J> {
 }
 
 /// The entry of `kind` whose change is of `field`.
-fn entry<'a>(items: &'a [J], kind: &str, field: Option<&str>) -> &'a J {
+pub(crate) fn entry<'a>(items: &'a [J], kind: &str, field: Option<&str>) -> &'a J {
     items
         .iter()
         .find(|e| e["kind"] == kind && field.is_none_or(|f| e["change"]["field"] == f))

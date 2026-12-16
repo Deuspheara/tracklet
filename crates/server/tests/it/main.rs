@@ -56,6 +56,7 @@ mod review;
 mod roles;
 mod selling;
 mod sentry;
+mod signature;
 mod signin;
 mod skipped;
 mod slack;
