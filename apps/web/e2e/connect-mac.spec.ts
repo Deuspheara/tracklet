@@ -33,9 +33,6 @@ test("the Mac app gets a code only after a click, through a passkey sign-in", as
   page.on("request", (r) => {
     if (r.url().endsWith("/api/web/app-grants")) grants.push(r);
   });
-  await page.route("**/api/web/app-grants", (route) =>
-    route.fulfill({ json: { code: "one-time-code" } }),
-  );
   const shot = async (name: string) => {
     if (!shots) return;
     for (const scheme of ["light", "dark"] as const) {
@@ -82,7 +79,7 @@ test("the Mac app gets a code only after a click, through a passkey sign-in", as
   await page.getByRole("button", { name: "Sign in on this Mac" }).click();
   await expect(page.getByRole("link", { name: "Open the app again" })).toHaveAttribute(
     "href",
-    "tracklet://signin/one-time-code",
+    /^tracklet:\/\/signin\/.+/,
   );
   await shot("done");
   expect(grants.map((r) => r.postDataJSON())).toEqual([{ challenge: CHALLENGE }]);

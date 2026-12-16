@@ -3,10 +3,11 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { errorMessage } from "@/api/errors";
+import { createAppGrantMutation } from "@/api/generated/@tanstack/react-query.gen";
 import { AUTH_BUTTON, AuthCard, Problem } from "@/features/auth/auth-card";
 import { sessionQuery } from "@/features/session/session";
 import { t } from "@/i18n";
-import { appAddress, createAppGrant } from "./grant";
+import { appAddress } from "./grant";
 
 const AWAY = "mt-3 font-medium text-fg-tertiary hover:text-fg";
 
@@ -14,16 +15,16 @@ export function ConnectMacPage({ challenge }: { challenge: string }) {
   const session = useQuery(sessionQuery());
   const [cancelled, setCancelled] = useState(false);
   const connect = useMutation({
-    mutationFn: () => createAppGrant(challenge),
+    ...createAppGrantMutation(),
     meta: { quiet: true },
-    onSuccess: (code) => window.location.assign(appAddress(code)),
+    onSuccess: ({ code }) => window.location.assign(appAddress(code)),
   });
 
   if (connect.data) {
     return (
       <AuthCard title={t("connectMac.done.title")}>
         <p className="text-fg-tertiary">{t("connectMac.done.text")}</p>
-        <a href={appAddress(connect.data)} className="mt-3 text-link underline">
+        <a href={appAddress(connect.data.code)} className="mt-3 text-link underline">
           {t("connectMac.done.again")}
         </a>
       </AuthCard>
@@ -49,7 +50,7 @@ export function ConnectMacPage({ challenge }: { challenge: string }) {
         type="button"
         className={AUTH_BUTTON}
         disabled={!session.data || connect.isPending}
-        onClick={() => connect.mutate()}
+        onClick={() => connect.mutate({ body: { challenge } })}
       >
         {connect.isPending ? t("connectMac.connecting") : t("connectMac.confirm")}
       </button>
