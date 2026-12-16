@@ -49,7 +49,7 @@ impl Tracklet {
                     self.prompt_invite(code, cx);
                     None
                 }
-                Some(DeepLink::SignIn(_)) => {
+                Some(DeepLink::SignIn(_) | DeepLink::SignInGrant(_)) => {
                     self.refuse_sign_in_link(cx);
                     None
                 }

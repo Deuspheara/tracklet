@@ -58,6 +58,7 @@ impl AuthView {
                     self.resend_at = Some(Instant::now());
                 }
                 "server" => self.show_server = true,
+                "passkey" => self.browser_sign_in = true,
                 "remote" => self.set_server("https://tracklet.example.com", cx),
                 _ => {}
             }
@@ -72,6 +73,7 @@ pub fn capture_step(route: &str) -> Option<Step> {
         "auth-landing" => Step::Landing,
         "auth-email" => Step::Email,
         "auth-code" => Step::Code,
+        "auth-browser" => Step::Browser,
         "auth-link" => Step::Link,
         "onboarding-join" => Step::Join,
         "onboarding-welcome" => Step::Welcome,

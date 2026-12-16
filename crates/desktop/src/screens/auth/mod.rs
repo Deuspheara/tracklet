@@ -1,4 +1,4 @@
-//! Sign-in and first-run onboarding screens (landing, email, code, link, join, welcome, workspace, team, invite, tutorial).
+//! Sign-in and first-run onboarding screens (landing, email, code, browser, link, join, welcome, workspace, team, invite, tutorial).
 //!
 //! `AuthView` owns the form state and validation and emits `AuthEvent`s; `root` performs the network calls
 //! and answers with `link_sent` / `link_preview` / `fail` / `workspace_created` / `invites_done`.
@@ -7,6 +7,7 @@
 //! Depends on: `state` (form data), `actions` and `sign_in` (behaviour), `widgets`, one file per step.
 
 mod actions;
+mod browser;
 mod capture_steps;
 mod code;
 mod email;
@@ -48,6 +49,7 @@ impl Render for AuthView {
             Step::Landing => self.render_landing(window, cx),
             Step::Email => self.render_email(window, cx),
             Step::Code => self.render_code(window, cx),
+            Step::Browser => self.render_browser(cx),
             Step::Link => self.render_link(cx),
             Step::Join => self.render_join(window, cx),
             Step::Welcome => self.render_welcome(window, cx),

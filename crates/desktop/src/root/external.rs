@@ -4,7 +4,7 @@
 //! sign-in screens ask to sign in first, and show an emailed sign-in link for confirmation.
 //!
 //! Owns: `OpenQueue`, `Root::open_external`, `Root::deliver_open_requests`, `Root::offer_invite`,
-//! `Root::offer_sign_in`.
+//! `Root::offer_sign_in`, `Root::offer_grant`.
 //! Entry points: `boot::forward_open_requests`, `session` (once the app is ready), `Root::new`
 //! (each change of the sign-in screens).
 //! Not allowed: parsing links or navigating (that is `Tracklet::receive_open_request`).
@@ -65,6 +65,22 @@ impl OpenQueue {
             OpenRequest::Url(url) => match deep_link::parse(url) {
                 Some(DeepLink::SignIn(token)) => {
                     newest = Some(token);
+                    false
+                }
+                _ => true,
+            },
+            OpenRequest::Notification(_) | OpenRequest::Compose => true,
+        });
+        newest
+    }
+
+    /// Remove every waiting browser sign-in code and return the newest one.
+    fn take_grant(&mut self) -> Option<String> {
+        let mut newest = None;
+        self.0.retain(|q| match &q.request {
+            OpenRequest::Url(url) => match deep_link::parse(url) {
+                Some(DeepLink::SignInGrant(code)) => {
+                    newest = Some(code);
                     false
                 }
                 _ => true,
@@ -147,6 +163,14 @@ impl Root {
         }
     }
 
+    /// The browser came back: the sign-in screen waiting for it takes the code.
+    fn offer_grant(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(code) = self.opens.take_grant() {
+            self.auth
+                .update(cx, |a, cx| a.offer_grant(code, window, cx));
+        }
+    }
+
     /// Show a waiting invitation to the sign-in screens: the Join form of an account without a
     /// workspace takes it (the user confirms by joining), the others ask to sign in first.
     pub(super) fn offer_invite(&mut self, cx: &mut Context<Self>) {
@@ -163,6 +187,7 @@ impl Root {
         let app = match &self.stage {
             Stage::Ready(app) => app,
             Stage::Login => {
+                self.offer_grant(window, cx);
                 self.offer_sign_in(window, cx);
                 return self.offer_invite(cx);
             }
