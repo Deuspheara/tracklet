@@ -55,6 +55,7 @@ const REFUSALS: Record<string, Key> = {
   "an issue cannot be related to itself": "refused.selfRelated",
   "those issues are already related": "refused.alreadyRelated",
   "admins only": "refused.adminsOnly",
+  "no such approval waiting": "refused.alreadyDecided",
   "the edited change touches something else than what was shown": "refused.editElsewhere",
   "this server has no model API key": "refused.noModelKey",
   "this server runs no background work": "refused.noBackground",

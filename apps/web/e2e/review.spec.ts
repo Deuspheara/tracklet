@@ -66,3 +66,42 @@ test("an agent's text is edited, then approved", async ({ page }) => {
     input: { issue: "ENG-1", pull_request: "acme/app#1", comment: "Edited by a person." },
   });
 });
+
+test("a request decided elsewhere says so and leaves the list", async ({ page }) => {
+  await signIn(page);
+  let decidedElsewhere = false;
+  const approval = {
+    id: "00000000-0000-0000-0000-000000000001",
+    why: "external",
+    tool: "link_pr_to_issue",
+    run_id: null,
+    summary: "Link acme/app#1 to ENG-1",
+    effect: "external",
+    rows: 1,
+    requested_for: "00000000-0000-0000-0000-000000000002",
+    requested_name: "Ada",
+    created_at: Date.now(),
+    expires_at: Date.now() + 3_600_000,
+    hidden: false,
+  };
+  await page.route("**/api/web/workspaces/*/review*", (route) =>
+    route.fulfill({
+      json: {
+        items: decidedElsewhere
+          ? []
+          : [{ kind: "approval", at: approval.created_at, team_id: null, approval }],
+        teams: [],
+        snoozed: 0,
+      },
+    }),
+  );
+  await page.route("**/ai/approvals/*", (route) => {
+    decidedElsewhere = true;
+    return route.fulfill({ status: 404, json: { error: "no such approval waiting" } });
+  });
+
+  await page.goto("/demo/review");
+  await page.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(page.getByText("Already handled. The list has been refreshed.")).toBeVisible();
+  await expect(page.getByText("Link acme/app#1 to ENG-1")).toHaveCount(0);
+});

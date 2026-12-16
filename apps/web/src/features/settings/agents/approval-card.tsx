@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { core } from "@/api/core";
-import { errorMessage } from "@/api/errors";
+import { errorMessage, errorStatus } from "@/api/errors";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useWorkspace } from "@/features/workspace/context";
@@ -30,7 +30,13 @@ export function ApprovalCard({
   const [edits, setEdits] = useState<Edits | null>(null);
   const { input } = approval;
   const decide = useAdminAction(ws, (body: Decision) =>
-    core("POST", `/workspaces/${ws}/ai/approvals/${approval.id}`, decided, body),
+    core("POST", `/workspaces/${ws}/ai/approvals/${approval.id}`, decided, body).catch((error) => {
+      // Decided elsewhere: the list is out of date. The app's toast says it, as the card goes.
+      if (errorStatus(error) === 404) {
+        onDecided?.();
+      }
+      throw error;
+    }),
   );
   const send = (body: Decision) =>
     decide.mutate(body, {
@@ -54,7 +60,7 @@ export function ApprovalCard({
         {forSomeone}
       </p>
       {input && edits && <ApprovalInput input={input} edits={edits} onChange={setEdits} />}
-      {decide.error && (
+      {decide.error && errorStatus(decide.error) !== 404 && (
         <p role="alert" className="text-xs text-danger">
           {errorMessage(decide.error)}
         </p>
