@@ -317,7 +317,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/auth/sign_in.rs` (211) - Email sign-in behaviour: the code screen (submit, resend countdown), emailed links (offer,
 - `screens/auth/state.rs` (342) - Auth/onboarding step machine, events and form state.
 - `screens/auth/tutorial.rs` (226) - Auth/onboarding screen bodies: tutorial.
-- `screens/auth/widgets.rs` (426) - Shared building blocks of the auth screens: buttons, links, fields, headings, corners.
+- `screens/auth/widgets.rs` (431) - Shared building blocks of the auth screens: buttons, links, fields, headings, corners.
 - `screens/board/actions.rs` (192) - Board keyboard: moving the cursor between cards and columns (keeping it on screen) and moving
 - `screens/board/card.rs` (418) - One board card: pool lookup (`board_card_data`), its look (`card_body`, shared with the drag
 - `screens/board/column.rs` (343) - One board column: header (glyph, title, live count, `...` menu, add button), drop zone with the

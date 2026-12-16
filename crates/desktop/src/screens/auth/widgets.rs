@@ -28,6 +28,11 @@ pub(crate) fn app_icon(size: f32) -> Arc<Image> {
     Arc::new(Image::from_bytes(ImageFormat::Svg, svg.into_bytes()))
 }
 
+/// `text` with "e-mail" kept on one line (a non-breaking hyphen).
+fn unbroken(text: &str) -> String {
+    text.replace("e-mail", "e\u{2011}mail")
+}
+
 /// `Look` variants.
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum Look {
@@ -188,7 +193,7 @@ impl AuthView {
                     .mt(px(6.))
                     .text_size(t.text.small)
                     .text_color(c.danger)
-                    .child(m.clone())
+                    .child(unbroken(m))
             }))
     }
 
@@ -223,7 +228,7 @@ impl AuthView {
                 .text_size(t.text.small)
                 .text_color(c.text_secondary)
                 // A bare string in a flex row never wraps and runs out of the box.
-                .child(div().flex_1().min_w_0().child(m.clone()))
+                .child(div().flex_1().min_w_0().child(unbroken(m)))
         })
     }
 
