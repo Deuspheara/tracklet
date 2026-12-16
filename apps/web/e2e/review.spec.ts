@@ -105,3 +105,38 @@ test("a request decided elsewhere says so and leaves the list", async ({ page })
   await expect(page.getByText("Already handled. The list has been refreshed.")).toBeVisible();
   await expect(page.getByText("Link acme/app#1 to ENG-1")).toHaveCount(0);
 });
+
+test("a waiting change is shown before and after", async ({ page }) => {
+  await signIn(page);
+  const approval = {
+    id: "00000000-0000-0000-0000-000000000001",
+    why: "confirm",
+    tool: "update_issue",
+    run_id: null,
+    summary: "Change ENG-1",
+    effect: "write",
+    rows: 1,
+    requested_for: "00000000-0000-0000-0000-000000000002",
+    requested_name: "Ada",
+    created_at: Date.now(),
+    expires_at: Date.now() + 3_600_000,
+    hidden: false,
+    diff: [
+      { field: "priority", from: "No priority", to: "High" },
+      { field: "assignee_id", from: null, to: "Ada" },
+    ],
+  };
+  await page.route("**/api/web/workspaces/*/review*", (route) =>
+    route.fulfill({
+      json: {
+        items: [{ kind: "approval", at: approval.created_at, team_id: null, approval }],
+        teams: [],
+        snoozed: 0,
+      },
+    }),
+  );
+  await page.goto("/demo/review");
+  const card = page.getByRole("listitem").filter({ hasText: "Change ENG-1" });
+  await expect(card.getByRole("term")).toHaveText(["Priority", "Assignee"]);
+  await expect(card.getByRole("definition").first()).toHaveText("BeforeNo priorityAfterHigh");
+});

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { core } from "@/api/core";
 import { errorMessage, errorStatus } from "@/api/errors";
+import { BeforeAfter } from "@/components/tracklet/before-after";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useWorkspace } from "@/features/workspace/context";
@@ -28,7 +29,7 @@ export function ApprovalCard({
   const [why, setWhy] = useState("");
   // Null while the arguments are not open.
   const [edits, setEdits] = useState<Edits | null>(null);
-  const { input } = approval;
+  const { input, diff } = approval;
   const decide = useAdminAction(ws, (body: Decision) =>
     core("POST", `/workspaces/${ws}/ai/approvals/${approval.id}`, decided, body).catch((error) => {
       // Decided elsewhere: the list is out of date. The app's toast says it, as the card goes.
@@ -59,6 +60,10 @@ export function ApprovalCard({
         {reason(approval)}
         {forSomeone}
       </p>
+      {/* While editing, the fields show what will be written instead. */}
+      {!approval.hidden && !edits && !!diff?.length && (
+        <BeforeAfter changes={diff} created={approval.tool === "create_issue"} />
+      )}
       {input && edits && <ApprovalInput input={input} edits={edits} onChange={setEdits} />}
       {decide.error && errorStatus(decide.error) !== 404 && (
         <p role="alert" className="text-xs text-danger">
