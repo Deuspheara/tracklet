@@ -70,6 +70,7 @@ pub const TABLES: [&str; 45] = [
     "github_integrations",
     "webhooks",
     "change_origins",
+    "change_authors",
     "row_authors",
     "agent_creators",
     // AI (runs take their messages).

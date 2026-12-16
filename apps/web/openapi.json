@@ -4189,6 +4189,184 @@
         }
       }
     },
+    "/api/web/workspaces/{ws}/journal": {
+      "get": {
+        "summary": "Changes, comments and new issues, newest first, a page at a time.",
+        "operationId": "getJournal",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The `next_cursor` of the page before.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "who",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "people",
+                "agents"
+              ]
+            }
+          },
+          {
+            "name": "mine",
+            "in": "query",
+            "description": "Only the issues you made or have.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "issue",
+            "in": "query",
+            "description": "Only this issue.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/workspaces/{ws}/journal/{entry}/undo": {
+      "post": {
+        "summary": "Take back one entry of the journal, if nobody else has worked on its issue since.",
+        "operationId": "undoJournal",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "entry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Undone"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotUndone"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotUndone"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/web/workspaces/{ws}/link-preview": {
       "get": {
         "summary": "The preview of a link to Figma, Loom, YouTube, Vimeo or Miro.",
@@ -4975,43 +5153,6 @@
           }
         }
       }
-    },
-    "/api/web/workspaces/{ws}/usage": {
-      "get": {
-        "summary": "The month's use of mails and agent actions, and the approvals that wait.",
-        "operationId": "getUsage",
-        "parameters": [
-          {
-            "name": "ws",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Usage"
-                }
-              }
-            }
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
@@ -5080,6 +5221,36 @@
             ]
           }
         }
+      },
+      "Actor": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The account the change is recorded under: for an agent, the person it acted for."
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ActorType"
+          }
+        }
+      },
+      "ActorType": {
+        "type": "string",
+        "enum": [
+          "person",
+          "agent",
+          "connector",
+          "tracklet"
+        ]
       },
       "AppChange": {
         "type": "object",
@@ -5320,6 +5491,27 @@
           "user_id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "CanUndo": {
+        "type": "object",
+        "required": [
+          "can"
+        ],
+        "properties": {
+          "can": {
+            "type": "boolean"
+          },
+          "why": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Why"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -6504,6 +6696,72 @@
           }
         }
       },
+      "Entry": {
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "kind",
+          "actor",
+          "issue",
+          "undo"
+        ],
+        "properties": {
+          "actor": {
+            "$ref": "#/components/schemas/Actor"
+          },
+          "at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "change": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Activity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The comment's first words."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The change's or the comment's id; the issue's for `created`."
+          },
+          "issue": {
+            "$ref": "#/components/schemas/IssueLink"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EntryKind"
+          },
+          "undo": {
+            "$ref": "#/components/schemas/CanUndo"
+          },
+          "via": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The key or app an agent came through, told to its owner and to admins."
+          }
+        }
+      },
+      "EntryKind": {
+        "type": "string",
+        "enum": [
+          "created",
+          "change",
+          "comment"
+        ]
+      },
       "ErrorBody": {
         "type": "object",
         "description": "The body of every refused request.",
@@ -7666,27 +7924,6 @@
           }
         }
       },
-      "Meter": {
-        "type": "object",
-        "description": "A count over the month, and the most the plan allows.",
-        "required": [
-          "used"
-        ],
-        "properties": {
-          "limit": {
-            "type": [
-              "integer",
-              "null"
-            ],
-            "format": "int64",
-            "description": "`null`: no ceiling is set."
-          },
-          "used": {
-            "type": "integer",
-            "format": "int64"
-          }
-        }
-      },
       "MoveIssue": {
         "type": "object",
         "required": [
@@ -7927,6 +8164,26 @@
           }
         }
       },
+      "NotUndone": {
+        "type": "object",
+        "description": "Why nothing was undone, and the issue to look at.",
+        "required": [
+          "error",
+          "why",
+          "issue"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "issue": {
+            "$ref": "#/components/schemas/IssueLink"
+          },
+          "why": {
+            "$ref": "#/components/schemas/Why"
+          }
+        }
+      },
       "Outcome": {
         "type": "string",
         "description": "What deleting the account does to one workspace.",
@@ -7935,6 +8192,27 @@
           "handover_needed",
           "deleted_with_you"
         ]
+      },
+      "Page": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Absent on the last page."
+          }
+        }
       },
       "Part": {
         "type": "object",
@@ -8936,31 +9214,14 @@
           }
         }
       },
-      "Usage": {
+      "Undone": {
         "type": "object",
         "required": [
-          "period",
-          "mails",
-          "agent_actions",
-          "approvals_pending"
+          "issue"
         ],
         "properties": {
-          "agent_actions": {
-            "$ref": "#/components/schemas/Meter",
-            "description": "Changes agents made in this workspace."
-          },
-          "approvals_pending": {
-            "type": "integer",
-            "format": "int64",
-            "description": "Agent approvals waiting: all of them for an admin, your own for anyone else."
-          },
-          "mails": {
-            "$ref": "#/components/schemas/Meter",
-            "description": "Mails sent for this workspace."
-          },
-          "period": {
-            "type": "string",
-            "description": "The month counted, in UTC: `2026-12`."
+          "issue": {
+            "$ref": "#/components/schemas/IssueLink"
           }
         }
       },
@@ -9055,6 +9316,16 @@
             "description": "Hidden from the queue until then, when that is still ahead."
           }
         }
+      },
+      "Why": {
+        "type": "string",
+        "description": "Why an entry cannot be taken back.",
+        "enum": [
+          "changed_since",
+          "touched_by_others",
+          "not_reversible",
+          "no_right"
+        ]
       },
       "WorkflowStatus": {
         "type": "object",

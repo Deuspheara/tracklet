@@ -13,7 +13,8 @@
     "/api/web/workspaces/{ws}/records/{model}": 2,
     "/api/web/workspaces/{ws}/records": 2,
     "/api/web/workspaces/{ws}/teams/{team}/triage": 2,
-    "/api/web/workspaces/{ws}/changes": 5
+    "/api/web/workspaces/{ws}/changes": 5,
+    "/api/web/workspaces/{ws}/journal": 3
   },
   "requests": {
     "cold load of My issues": 8,

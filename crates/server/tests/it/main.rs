@@ -31,6 +31,7 @@ mod inbound_mail;
 mod integrations;
 mod jira_import;
 mod jobs;
+mod journal;
 mod last_owner;
 mod mail_count;
 mod mcp;
