@@ -2,7 +2,6 @@ import { useState } from "react";
 import type { DescriptionVersion, IssueDetail } from "@/api/generated";
 import { Avatar } from "@/components/tracklet/avatar";
 import { signatureWords } from "@/features/agent/signed";
-import { signatureWords } from "@/features/agent/signed";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
 import { t } from "@/i18n";
