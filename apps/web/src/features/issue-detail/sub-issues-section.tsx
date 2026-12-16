@@ -54,6 +54,7 @@ export function SubIssuesSection({
 
   return (
     <Section
+      flush
       title={t("issue.subIssues")}
       count={done.total ? done : undefined}
       action={

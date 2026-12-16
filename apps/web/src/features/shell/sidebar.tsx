@@ -47,7 +47,7 @@ export function Sidebar({ online, foot }: { online: boolean; foot?: ReactNode })
 
   return (
     <div className="flex h-full w-(--size-sidebar-w) shrink-0 flex-col bg-window pb-2">
-      <div className="flex h-[54px] shrink-0 items-center justify-between gap-1 pr-3 pl-3">
+      <div className="mb-[7px] flex h-11 shrink-0 items-center justify-between gap-1 pr-3.5 pl-3.5">
         <WorkspaceMenu />
         <div className="flex shrink-0 items-center gap-0.5">
           <Link

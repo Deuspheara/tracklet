@@ -15,7 +15,7 @@ export function Value({
     <button
       type="button"
       {...props}
-      className={`-mx-2 flex min-h-8 items-center gap-2.5 rounded-full px-2 text-left font-medium hover:bg-row-hover ${empty ? "text-fg-tertiary" : "text-fg"}`}
+      className={`-mx-2 flex min-h-8 items-center gap-2 rounded-full px-2 text-left font-medium hover:bg-row-hover ${empty ? "text-fg-tertiary" : "text-fg"}`}
     >
       {icon}
       <span className="truncate">{children}</span>
@@ -25,7 +25,7 @@ export function Value({
 
 export function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="mt-6 flex flex-col">
+    <div className="mt-[23px] flex flex-col">
       <h3 className="flex h-8 items-center text-fg-tertiary">{title}</h3>
       {children}
     </div>

@@ -15,12 +15,12 @@ export function SidebarSection({
 }) {
   const [open, toggle] = useOpen(id);
   return (
-    <div className="mt-4 flex shrink-0 flex-col">
+    <div className="mt-[18px] flex shrink-0 flex-col">
       <button
         type="button"
         aria-expanded={open}
         onClick={toggle}
-        className="mx-3.5 mb-1 flex h-6 items-center gap-1 self-start rounded-(--radius-item) px-1.5 text-xs font-medium text-fg-meta hover:text-fg"
+        className="mx-3.5 mb-[0.4px] flex h-7 items-center gap-1 self-start rounded-(--radius-item) px-1 text-xs font-medium text-fg-meta hover:text-fg"
       >
         {title}
         <ChevronDown size={12} className={open ? "" : "-rotate-90"} aria-hidden />
