@@ -63,6 +63,7 @@ import app.tavren.tracklet.model.PushPrefs
 import app.tavren.tracklet.model.RelationKind
 import app.tavren.tracklet.model.Reminder
 import app.tavren.tracklet.model.ReportReason
+import app.tavren.tracklet.model.RestoreQuestion
 import app.tavren.tracklet.model.RolledOver
 import app.tavren.tracklet.model.SavedView
 import app.tavren.tracklet.model.Session
@@ -585,6 +586,13 @@ internal class FakeApi : TrackletApi {
     override suspend fun linkOwner(token: String): String = error("not used")
     override suspend fun followLink(token: String): Session = error("not used")
     override suspend fun devSignIn(email: String): Session = error("not used")
+    override suspend fun restoreKeyQuestion() = RestoreQuestion("make", "{}")
+    override suspend fun addRestoreKey(question: String, answer: String) = answer("restore key $answer")
+    override suspend fun restoreQuestion() = RestoreQuestion("ask", "{}")
+    override suspend fun restoreSignIn(question: String, answer: String): Session {
+        sessionSecret = "sess_restored"
+        return signedIn
+    }
     override suspend fun toggleReaction(
         workspace: String,
         issueId: String,

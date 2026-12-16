@@ -1,6 +1,7 @@
 package app.tavren.tracklet.data
 
 import app.tavren.tracklet.model.Failure
+import app.tavren.tracklet.model.RestoreKeys
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.model.WorkspaceRef
 import kotlin.test.Test
@@ -9,6 +10,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 class SessionRepositoryTest {
@@ -17,6 +19,30 @@ class SessionRepositoryTest {
     private var now = 1_000L
 
     private fun repository(api: FakeApi) = DefaultSessionRepository(api, vault, Places(stores)) { now }
+
+    @Test
+    fun aKeyFromAnotherPhoneSignsInAndLoggingOutStaysLoggedOut() = runTest {
+        val keys = object : RestoreKeys {
+            var key: String? = "old"
+            override val server = "https://server.test"
+            override suspend fun create(options: String) = "new".also { key = it }
+            override suspend fun answer(options: String) = key
+            override suspend fun clear() {
+                key = null
+            }
+        }
+        val first = DefaultSessionRepository(FakeApi(), vault, Places(stores), keys, backgroundScope) { now }
+        first.restore()
+        runCurrent()
+        assertIs<SessionState.SignedIn>(first.state.value)
+        assertEquals("new", keys.key)
+
+        first.signOut()
+
+        assertEquals(null, keys.key)
+        val next = DefaultSessionRepository(FakeApi(), vault, Places(stores), keys, backgroundScope) { now }
+        assertEquals(SessionState.SignedOut, next.state.value)
+    }
 
     @Test
     fun aSessionSurvivesTheProcess() = runTest {

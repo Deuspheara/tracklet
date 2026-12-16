@@ -30,6 +30,8 @@ junit = "4.13.2"
 koinCompiler = "1.2.3"
 ktor = "3.6.2"
 coroutines = "1.11.0"
+# Restore Credentials: the key that signs a person in on their next phone.
+credentials = "1.6.0"
 serialization = "1.13.0"
 datetime = "0.8.0"
 turbine = "1.2.1"
@@ -62,6 +64,8 @@ compose-material3-adaptive = { module = "androidx.compose.material3.adaptive:ada
 compose-material3-adaptive-layout = { module = "androidx.compose.material3.adaptive:adaptive-layout", version.ref = "adaptive" }
 compose-material3-adaptive-navigation3 = { module = "androidx.compose.material3.adaptive:adaptive-navigation3", version.ref = "adaptive" }
 compose-material3-navigation-suite = { module = "androidx.compose.material3:material3-adaptive-navigation-suite", version.ref = "material3" }
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
+androidx-credentials-play = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 androidx-core = { module = "androidx.core:core-ktx", version.ref = "core" }
 androidx-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "splashscreen" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }

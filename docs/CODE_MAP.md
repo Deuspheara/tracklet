@@ -740,13 +740,14 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 
 Kotlin paths are shortened: `module · source set · file`.
 
+- `androidApp · main · CredentialRestoreKeys.kt` (69) - Restore Credentials, which Android has from 9, kept and carried by Google Play services.
 - `androidApp · main · KeystoreVault.kt` (72) - [Vault] in private preferences, each value encrypted under a key that never leaves the Android
 - `androidApp · main · MainActivity.kt` (135) - The system's bars take the app's look, which may not be the system's.
 - `androidApp · main · MainShell.kt` (377) - Android's frame around the tabs: on a phone a floating bar drawn solid (places and switcher in a
 - `androidApp · main · MessagingService.kt` (12) - Firebase shows a notification by itself while the app is away. In front, the app follows the
 - `androidApp · main · Push.kt` (93) - Android's part of push: Firebase, set up from the build's settings, the permission, the token and
 - `androidApp · main · ShareIntent.kt` (76) - Reading what another app shared with this one.
-- `androidApp · main · TrackletApplication.kt` (28) - "Google Pixel 8": the model, with its maker when the model does not name it.
+- `androidApp · main · TrackletApplication.kt` (37) - "Google Pixel 8": the model, with its maker when the model does not name it.
 - `baselineprofile · main · BaselineProfileGenerator.kt` (30) - Also laid first in the dex files: keep it to what a start runs.
 - `baselineprofile · main · Benchmarks.kt` (61) - Start and scroll times without the profile and with it, on the same build.
 - `baselineprofile · main · Journeys.kt` (82) - What somebody does with the app, as both the profile and the benchmarks do it.
@@ -760,7 +761,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · CsvFiles.kt` (28) - A CSV file the person chose, as words.
 - `core:data · commonMain · CyclesRepository.kt` (77) - Cycles, which the server counts and changes in several rows at once: they need it now.
 - `core:data · commonMain · DashboardsRepository.kt` (62) - Dashboards, asked of the server when they are shown and changed there at once.
-- `core:data · commonMain · DataModule.kt` (55) - The repositories, with what they are made of: the app includes this and gives a `Vault`.
+- `core:data · commonMain · DataModule.kt` (56) - The repositories, with what they are made of: the app includes this and gives a `Vault`.
 - `core:data · commonMain · DirectoryRepository.kt` (66) - The names of the workspace: teams, statuses, people, labels and plans.
 - `core:data · commonMain · DocumentsRepository.kt` (93) - Documents, asked of the server when they are shown and changed there at once.
 - `core:data · commonMain · Drafts.kt` (52) - Words being written, kept on the phone until they are sent, each under a name.
@@ -783,8 +784,8 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · ProjectsRepository.kt` (71) - What someone changes of a project: sent at once, and the projects are read again after.
 - `core:data · commonMain · PushDevice.kt` (45) - What the phone says of itself and push.
 - `core:data · commonMain · PushRepository.kt` (133) - Push notifications: asking for them, registering the phone, and choosing which.
-- `core:data · commonMain · SessionRepository.kt` (330) - A kept session is being taken up again.
-- `core:data · commonMain · SessionStore.kt` (48) - A session that outlives the process, and who it was for, so that the app opens on what it keeps
+- `core:data · commonMain · SessionRepository.kt` (397) - A kept session is being taken up again.
+- `core:data · commonMain · SessionStore.kt` (54) - A session that outlives the process, and who it was for, so that the app opens on what it keeps
 - `core:data · commonMain · SettingsRepository.kt` (88) - What the server keeps of a person's choices, and where they are signed in.
 - `core:data · commonMain · Shares.kt` (37) - What other apps shared, held until the new issue sheet takes it: sharing often starts the app.
 - `core:data · commonMain · Shown.kt` (35) - Asks again for what is shown, and for what every screen relies on. Only what is marked old, or
@@ -878,6 +879,8 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Moderation.kt` (13) - Why something is reported to whoever runs the server.
 - `core:model · commonMain · New.kt` (43) - A project to make. Days are counted since 1970-01-01.
 - `core:model · commonMain · Push.kt` (41) - Notifications pushed to the phone.
+- `core:model · commonMain · RestoreKeys.kt` (26) - The key Android carries to a person's next phone, which signs them in there without a gesture
+- `core:model · commonMain · RestoreQuestion.kt` (4) - What the server asks of a restore key: `options` to hand to the phone, `id` to send back.
 - `core:model · commonMain · Settings.kt` (40) - What a person chooses for themself.
 - `core:model · commonMain · SharedContent.kt` (28) - What another app hands to Tracklet to make an issue of.
 - `core:model · commonMain · Text.kt` (47) - What a line of rich text is.
@@ -888,11 +891,11 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · iosMain · DeviceLanguages.ios.kt` (7)
 - `core:network · androidMain · Platform.android.kt` (10)
 - `core:network · commonMain · AccountPlanDto.kt` (29) - A person's credits and storage as `GET /me/billing` writes them.
-- `core:network · commonMain · KtorTrackletApi.kt` (1372) - Marks requests as the app's own; the server refuses writes without it.
+- `core:network · commonMain · KtorTrackletApi.kt` (1390) - Marks requests as the app's own; the server refuses writes without it.
 - `core:network · commonMain · NetworkModule.kt` (7)
 - `core:network · commonMain · Platform.kt` (10) - This phone's system as the server names it.
-- `core:network · commonMain · TrackletApi.kt` (520) - The server's web API as the app uses it. Failures are `TrackletException`.
-- `core:network · commonMain · Wire.kt` (179) - The JSON of `/api/web` (`apps/web/openapi.json`) and its translation to the app's types.
+- `core:network · commonMain · TrackletApi.kt` (529) - The server's web API as the app uses it. Failures are `TrackletException`.
+- `core:network · commonMain · Wire.kt` (193) - The JSON of `/api/web` (`apps/web/openapi.json`) and its translation to the app's types.
 - `core:network · commonMain · WireAccount.kt` (79) - Deleting one's own account as `/api/web/account/deletion` writes it.
 - `core:network · commonMain · WireActions.kt` (184) - What is done to an issue as a whole, and what a text shows that is not in it.
 - `core:network · commonMain · WireAgent.kt` (83) - The agent's chats as `/workspaces/{id}/ai` gives them.

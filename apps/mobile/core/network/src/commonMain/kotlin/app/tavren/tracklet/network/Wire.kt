@@ -9,6 +9,7 @@ import app.tavren.tracklet.model.Directory
 import app.tavren.tracklet.model.Label
 import app.tavren.tracklet.model.Person
 import app.tavren.tracklet.model.Project
+import app.tavren.tracklet.model.RestoreQuestion
 import app.tavren.tracklet.model.Session
 import app.tavren.tracklet.model.StateKind
 import app.tavren.tracklet.model.Team
@@ -16,6 +17,7 @@ import app.tavren.tracklet.model.WorkflowState
 import app.tavren.tracklet.model.WorkspaceRef
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 internal data class EmailBody(val email: String, val device: String? = null)
@@ -32,6 +34,18 @@ internal data class LinkOwnerAnswer(val email: String)
 
 @Serializable
 internal data class CodeBody(val email: String, val code: String, val device: String? = null)
+
+@Serializable
+internal data class QuestionAnswer(val question: String, val options: JsonObject) {
+    /** The phone takes what WebAuthn wraps in `publicKey`. */
+    fun toModel() = RestoreQuestion(question, (options["publicKey"] ?: options).toString())
+}
+
+@Serializable
+internal data class NewRestoreKeyBody(val question: String, val credential: JsonObject)
+
+@Serializable
+internal data class RestoreBody(val question: String, val credential: JsonObject, val device: String)
 
 @Serializable
 internal data class ErrorAnswer(val error: String)
