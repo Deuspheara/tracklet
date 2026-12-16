@@ -35,15 +35,29 @@ export function SubIssuesSection({
     if (before !== undefined) onPlace(moved, before);
   };
 
+  const add = () => createIssue({ teamId: issue.team_id, parentId: issue.id });
+
+  // With no part yet there is one button, as on the Mac.
+  if (children.length === 0)
+    return (
+      <section aria-label={t("issue.subIssues")} className="mt-3.5 border-b border-subtle pb-3.5">
+        <button
+          type="button"
+          onClick={add}
+          className="ui-button flex h-7 items-center gap-2 rounded-full px-2.5 text-fg-secondary hover:bg-popover-hover"
+        >
+          <Plus size={14} aria-hidden />
+          {t("new.addSubs")}
+        </button>
+      </section>
+    );
+
   return (
     <Section
       title={t("issue.subIssues")}
       count={done.total ? done : undefined}
       action={
-        <IconButton
-          label={t("issue.addSub")}
-          onClick={() => createIssue({ teamId: issue.team_id, parentId: issue.id })}
-        >
+        <IconButton label={t("issue.addSub")} onClick={add}>
           <Plus size={14} />
         </IconButton>
       }

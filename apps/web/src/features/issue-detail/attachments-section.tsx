@@ -10,16 +10,17 @@ import { useWorkspace } from "@/features/workspace/context";
 import { locale, t } from "@/i18n";
 import { ADMIN, mayDelete } from "@/lib/roles";
 
-const size = (bytes: number) =>
-  bytes < 1024 * 1024
-    ? t("file.kb", { size: Math.max(1, Math.round(bytes / 1024)) })
-    : t("file.mb", {
-        size: (bytes / 1024 / 1024).toLocaleString(locale(), {
-          minimumFractionDigits: 1,
-          maximumFractionDigits: 1,
-          useGrouping: false,
-        }),
-      });
+/** "51.52 KB", with two decimals as on the Mac. */
+const size = (bytes: number) => {
+  const mega = bytes >= 1024 * 1024;
+  return t(mega ? "file.mb" : "file.kb", {
+    size: (bytes / (mega ? 1024 * 1024 : 1024)).toLocaleString(locale(), {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+      useGrouping: false,
+    }),
+  });
+};
 
 export function AttachmentsSection({
   issueId,
