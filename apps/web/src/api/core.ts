@@ -7,11 +7,7 @@ import { ApiError } from "./api-error";
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
-export const core = <T>(method: Method, path: string, schema: z.ZodType<T>, body?: unknown) =>
-  web(method, `/core${path}`, schema, body);
-
-/** The same, for any path under `/api/web`. */
-export async function web<T>(
+export async function core<T>(
   method: Method,
   path: string,
   schema: z.ZodType<T>,
@@ -19,7 +15,7 @@ export async function web<T>(
 ): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${window.location.origin}/api/web${path}`, {
+    response = await fetch(`${window.location.origin}/api/web/core${path}`, {
       method,
       credentials: "same-origin",
       headers: {

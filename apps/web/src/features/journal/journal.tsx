@@ -4,6 +4,8 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { errorMessage } from "@/api/errors";
+import type { Entry } from "@/api/generated";
+import { undoJournalMutation } from "@/api/generated/@tanstack/react-query.gen";
 import { Avatar } from "@/components/tracklet/avatar";
 import { EmptyState } from "@/components/tracklet/empty-state";
 import { Segmented } from "@/components/tracklet/segmented";
@@ -12,7 +14,9 @@ import { describeChange } from "@/features/issue-detail/feed";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { ago } from "@/lib/dates";
-import { type Entry, journalOptions, undoEntry, type Who, type Why } from "./api";
+import { journalOptions, type Who } from "./api";
+
+type Why = NonNullable<Entry["undo"]["why"]>;
 
 const REASONS: Record<Why, string> = {
   changed_since: t("journal.why.changedSince"),
@@ -103,7 +107,7 @@ function Line({ entry }: { entry: Entry }) {
   const { id: ws, slug } = useWorkspace();
   const client = useQueryClient();
   const undo = useMutation({
-    mutationFn: () => undoEntry(ws, entry.id),
+    ...undoJournalMutation(),
     onSuccess: () =>
       toast.success(entry.kind === "created" ? t("journal.trashed") : t("journal.undone")),
     onError: (error) => toast.error(errorMessage(error)),
@@ -141,7 +145,7 @@ function Line({ entry }: { entry: Entry }) {
             variant="outline"
             aria-label={t("journal.undoOn", { identifier: entry.issue.identifier })}
             disabled={!can || undo.isPending}
-            onClick={() => undo.mutate()}
+            onClick={() => undo.mutate({ path: { ws, entry: entry.id } })}
           >
             {t("common.undo")}
           </Button>

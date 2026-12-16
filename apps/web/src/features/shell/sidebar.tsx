@@ -18,12 +18,12 @@ import {
 import type { ReactNode } from "react";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { FavoriteLinks } from "@/features/favorites/favorite-links";
+import { useJournalShown } from "@/features/journal/flag";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { MoreMenu } from "./more-menu";
 import { useShell } from "./shell-state";
 import { SidebarFooter } from "./sidebar-footer";
-import { useJournalShown } from "@/features/journal/flag";
 import { SidebarLink } from "./sidebar-link";
 import { SidebarSection } from "./sidebar-section";
 import { TeamLinks } from "./team-links";
