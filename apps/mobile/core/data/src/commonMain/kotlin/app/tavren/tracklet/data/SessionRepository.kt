@@ -2,6 +2,8 @@ package app.tavren.tracklet.data
 
 import app.tavren.tracklet.model.Account
 import app.tavren.tracklet.model.Failure
+import app.tavren.tracklet.model.NoRestoreKeys
+import app.tavren.tracklet.model.RestoreKeys
 import app.tavren.tracklet.model.Session
 import app.tavren.tracklet.model.SignInOptions
 import app.tavren.tracklet.model.TrackletException
@@ -9,14 +11,20 @@ import app.tavren.tracklet.model.Vault
 import app.tavren.tracklet.model.WorkspaceRef
 import app.tavren.tracklet.network.TrackletApi
 import kotlin.time.Clock
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 sealed interface SessionState {
     /** A kept session is being taken up again. */
@@ -102,6 +110,9 @@ interface SessionRepository {
 /** Said on the sign-in screen once the account is deleted. */
 const val ACCOUNT_DELETED = "Your account was deleted. What you wrote stays in its workspaces, without your name."
 
+/** How long a first opening waits for a restore key before showing the sign-in screen. */
+private const val RESTORE_MILLIS = 10_000L
+
 /** As long as the server accepts a mailed code. */
 private const val CODE_SECONDS = 15 * 60
 
@@ -109,11 +120,15 @@ class DefaultSessionRepository(
     private val api: TrackletApi,
     vault: Vault,
     private val places: Places,
+    private val restoreKeys: RestoreKeys = NoRestoreKeys,
+    /** Where a restore key is made: it outlives the screen that signed in. */
+    private val background: CoroutineScope = MainScope(),
     private val nowSeconds: () -> Long = { Clock.System.now().epochSeconds }
 ) : SessionRepository {
     private val store = SessionStore(vault)
     private val current = MutableStateFlow<SessionState>(
-        if (store.session == null) SessionState.SignedOut else SessionState.Restoring
+        // With nobody signed in, a phone's first opening may still find the key of the phone before.
+        if (store.session == null && !seeking()) SessionState.SignedOut else SessionState.Restoring
     )
     override val state = current.asStateFlow()
     private val restoring = Mutex()
@@ -124,7 +139,11 @@ class DefaultSessionRepository(
 
     override suspend fun restore() = restoring.withLock {
         if (current.value is SessionState.SignedIn) return@withLock
-        val kept = store.session?.takeIf { it.secret != forgetting } ?: return@withLock
+        val kept = store.session?.takeIf { it.secret != forgetting }
+        if (kept == null) {
+            bringBack()
+            return@withLock
+        }
         current.value = SessionState.Restoring
         api.connect(kept.server)
         api.resume(kept.secret)
@@ -139,6 +158,49 @@ class DefaultSessionRepository(
             stall(failed.failure)
         }
     }
+
+    private fun seeking() = restoreKeys.server != null && !store.restoreSought
+
+    /**
+     * Sign in with the key brought from another phone, if there is one. Looked for until there is
+     * an answer, then never again: who logs out stays logged out.
+     */
+    private suspend fun bringBack() {
+        val server = restoreKeys.server
+        if (current.value != SessionState.Restoring || store.session != null || server == null) return
+        try {
+            val session = withTimeoutOrNull(RESTORE_MILLIS) {
+                api.connect(server)
+                val asked = api.restoreQuestion()
+                val answer = restoreKeys.answer(asked.options)
+                store.restoreSought = answer == null
+                answer?.let { api.restoreSignIn(asked.id, it) }
+            }
+            session?.let { open(server, it) }
+        } catch (failed: TrackletException) {
+            // A refused key stays refused; an unreachable server is asked at the next opening.
+            if (failed.failure is Failure.Refused) store.restoreSought = true
+        } finally {
+            if (store.session == null) current.value = SessionState.SignedOut
+        }
+    }
+
+    /** Every sign-in replaces the phone's key: the server ended the old one with its session. */
+    private fun makeKey() {
+        store.restoreSought = true
+        if (restoreKeys.server == null) return
+        keying?.cancel()
+        keying = background.launch {
+            try {
+                val asked = api.restoreKeyQuestion()
+                restoreKeys.create(asked.options)?.let { api.addRestoreKey(asked.id, it) }
+            } catch (_: TrackletException) {
+                // Without a key the next phone asks for a sign-in; the next sign-in tries again.
+            }
+        }
+    }
+
+    private var keying: Job? = null
 
     private suspend fun openKept(kept: StoredSession): Boolean {
         val account = kept.account ?: return false
@@ -284,6 +346,10 @@ class DefaultSessionRepository(
         current.value = SessionState.SignedOut
         // Leaving the place stops the streams and queues, which may be what called this.
         withContext(NonCancellable) {
+            // A key still being made must not land after the one cleared here.
+            keying?.cancelAndJoin()
+            store.restoreSought = true
+            restoreKeys.clear()
             places.leave()
             val account = kept?.account
             if (account != null) {
@@ -302,6 +368,7 @@ class DefaultSessionRepository(
             StoredSession(server.trim(), it, session.account, workspace, session.workspaces)
         }
         store.pending = null
+        makeKey()
         try {
             load(session)
         } catch (failed: TrackletException) {

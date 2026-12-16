@@ -26,6 +26,7 @@ data class PendingSignIn(val server: String, val email: String, val askedAtSecon
 
 private const val SESSION = "session"
 private const val PENDING = "pending-sign-in"
+private const val SOUGHT = "restore-sought"
 
 /** The session and the pending sign-in, as the [Vault] holds them. */
 internal class SessionStore(private val vault: Vault) {
@@ -36,6 +37,11 @@ internal class SessionStore(private val vault: Vault) {
     var pending: PendingSignIn?
         get() = read(PENDING, PendingSignIn.serializer())
         set(value) = vault.write(PENDING, value?.let { Json.encodeToString(PendingSignIn.serializer(), it) })
+
+    /** Whether the key of another phone no longer has to be looked for. */
+    var restoreSought: Boolean
+        get() = vault.read(SOUGHT) != null
+        set(value) = vault.write(SOUGHT, "yes".takeIf { value })
 
     /** A value another version wrote in another shape reads as absent. */
     private fun <T> read(name: String, shape: kotlinx.serialization.KSerializer<T>): T? = vault.read(name)?.let {
