@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS(\n             SELECT 1 FROM api_tokens t JOIN ai_tool_calls c ON c.id = t.call_id\n             WHERE t.id = $1 AND t.kind = 'run'\n               AND (c.status = 'done' OR EXISTS(\n                 SELECT 1 FROM ai_approvals a WHERE a.call_id = c.id AND a.status = 'approved'))\n           ) AS \"person!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "person!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "e8238039011f61ab9a4aed6013b2be9793c8a68d78be73acf268d0a68f21caeb"
+}

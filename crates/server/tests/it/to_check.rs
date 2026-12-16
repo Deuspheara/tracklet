@@ -2,9 +2,12 @@
 use crate::ai::{Rig, rig};
 use crate::support::text;
 use model::*;
+use protocol::{BootstrapFrame, Codec, Op, ServerMsg, read_length_prefixed};
 use reqwest::Method;
 use serde_json::{Value as J, json};
+use server::ai::calls::{self, CallState, NewCall};
 use sqlx::PgPool;
+use tools::Grant;
 use uuid::Uuid;
 
 const LINK: &str = "link_pr_to_issue";
@@ -47,7 +50,7 @@ async fn decide(rig: &Rig, asked: &J, body: J) -> (u16, J) {
 
 async fn system_insert(rig: &Rig, model: ModelKind, id: Uuid, fields: Fields) {
     let system = sync_server::testkit::system_ctx(rig.ws, rig.me);
-    let op = protocol::Op::Insert { model, id, fields };
+    let op = Op::Insert { model, id, fields };
     rig.srv
         .state
         .engine
@@ -144,6 +147,20 @@ async fn an_agent_does_not_take_its_own_issue_out_of_triage(pool: PgPool) {
         .call(Method::PATCH, &path, Some(&rig.key), Some(close))
         .await;
     assert_eq!(s, 403, "{j}");
+    // Nor may it take it out of the queue another way.
+    for way in ["archive", "trash"] {
+        let body = json!({"workspace": rig.ws});
+        let (s, j) = rig
+            .srv
+            .call(
+                Method::POST,
+                &format!("{path}/{way}"),
+                Some(&rig.key),
+                Some(body),
+            )
+            .await;
+        assert_eq!(s, 403, "{way}: {j}");
+    }
     // Anything else about it is still the agent's to change.
     rig.edit(1, json!({"title": "Better title"})).await;
     assert_eq!(
@@ -171,4 +188,127 @@ async fn an_agent_does_not_take_its_own_issue_out_of_triage(pool: PgPool) {
         .unwrap();
     assert_eq!(answer.status().as_u16(), 200);
     assert_eq!(queue(&rig, &rig.owner, "").await["items"], json!([]));
+}
+
+/// Where the workspace's log ends, as a client that just loaded it knows.
+async fn tip(rig: &Rig) -> i64 {
+    let url = format!("{}/sync/bootstrap?workspace={}", rig.srv.base, rig.ws);
+    let answer = rig.srv.http.get(url).bearer_auth(&rig.key).send().await;
+    let mut frames = answer.unwrap().bytes().await.unwrap().to_vec();
+    while let Some(frame) = read_length_prefixed(&mut frames) {
+        let frame = Codec::default().decode::<BootstrapFrame>(&frame);
+        if let BootstrapFrame::Meta { sync_id, .. } = frame.unwrap() {
+            return sync_id;
+        }
+    }
+    panic!("a bootstrap without its meta frame");
+}
+
+/// The same holds on the sync socket, which a key may write through without the public API.
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_sync_socket_holds_a_key_to_the_same_rule(pool: PgPool) {
+    let rig = rig(pool, 1).await;
+    let issue = rig.issues[0];
+    in_triage(&rig, issue).await;
+    let cursor = tip(&rig).await;
+    let mut socket = rig.srv.live_socket(rig.ws, &rig.key, cursor).await;
+
+    let team: Uuid = rig.team.parse().unwrap();
+    let trash = IssueTrash {
+        id: issue_trash_id(issue),
+        team_id: team,
+        issue_id: issue,
+        deleted_at: 0,
+    };
+    let mark = issue_triage_id(issue);
+    let ways = [
+        Op::Archive {
+            model: ModelKind::Issue,
+            id: issue,
+        },
+        Op::Delete {
+            model: ModelKind::Issue,
+            id: issue,
+        },
+        Op::Delete {
+            model: ModelKind::IssueTriage,
+            id: mark,
+        },
+        Op::Update {
+            model: ModelKind::IssueTriage,
+            id: mark,
+            fields: [("snoozed_until".to_string(), Value::Int(i64::MAX / 2))].into(),
+        },
+        Op::Insert {
+            model: ModelKind::IssueTrash,
+            id: trash.id,
+            fields: trash.to_fields(),
+        },
+        Op::Update {
+            model: ModelKind::TeamTriage,
+            id: team_triage_id(team),
+            fields: [("enabled".to_string(), Value::Bool(false))].into(),
+        },
+    ];
+    for way in ways {
+        let answer = socket.transact(vec![way.clone()]).await;
+        let ServerMsg::Nack { error, .. } = answer else {
+            panic!("{way:?} was accepted");
+        };
+        assert_eq!(error, sync_server::NOT_ITS_OWN, "{way:?}");
+    }
+    let q = queue(&rig, &rig.owner, "").await;
+    assert_eq!(q["items"].as_array().unwrap().len(), 1, "{q}");
+}
+
+/// What a person approves, or undoes, is theirs to decide even though a run carries it out.
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_person_decides_through_an_approval(pool: PgPool) {
+    let rig = rig(pool, 1).await;
+    let issue = rig.issues[0];
+    in_triage(&rig, issue).await;
+    let body = json!({"enabled": true, "confirm_writes": true, "pull_request_access": "members"});
+    let (s, j) = rig.put_settings(&rig.owner, body).await;
+    assert_eq!(s, 200, "{j}");
+    let call = NewCall {
+        id: Uuid::now_v7(),
+        workspace: rig.ws,
+        on_behalf_of: rig.me,
+        grant: Grant {
+            read: true,
+            write: true,
+        },
+        // Not part of a run, so approving it carries it out at once.
+        run: None,
+        token: None,
+        app_grant: None,
+        tool: "move_state".into(),
+        input: json!({"issue": "ENG-1", "state": "Done"}),
+        model_ref: None,
+    };
+    let id = call.id;
+    let state = calls::start(&rig.srv.state, call).await.unwrap();
+    assert!(matches!(state, CallState::Waiting { .. }), "{state:?}");
+    let q = queue(&rig, &rig.owner, "").await;
+    let items = q["items"].as_array().unwrap();
+    let approval = items.iter().find(|i| i["kind"] == "approval").unwrap();
+    let asked = json!({"approval": approval["approval"]["id"]});
+    let (s, j) = decide(&rig, &asked, json!({"approve": true})).await;
+    assert_eq!(s, 200, "{j}");
+    assert_eq!(j["call"]["status"], "done", "{id} {j}");
+    // Done, so nothing is left in either queue.
+    assert_eq!(queue(&rig, &rig.owner, "").await["items"], json!([]));
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_person_undoes_an_agents_new_issue_that_waits(pool: PgPool) {
+    let rig = rig(pool, 1).await;
+    rig.rule("members").await;
+    let made = crate::journal::in_a_run(&rig).await;
+    let path = format!("/api/v1/issues/ENG-2?workspace={}", rig.ws);
+    let (_, filed) = rig.srv.call(Method::GET, &path, Some(&rig.key), None).await;
+    in_triage(&rig, text(&filed["id"]).parse().unwrap()).await;
+
+    let (s, j) = rig.undo(&rig.owner, &made).await;
+    assert_eq!(s, 200, "{j}");
 }
