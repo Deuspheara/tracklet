@@ -215,6 +215,24 @@ export type ChangeEvent = {
     resync: boolean;
 };
 
+/**
+ * One field a call would change, with its values in words, as the journal names them.
+ */
+export type ChangedField = {
+    /**
+     * `title`, `state_id`, `label_ids`, `comment`, and so on.
+     */
+    field: string;
+    /**
+     * `None`: it had no value.
+     */
+    from?: string | null;
+    /**
+     * `None`: it is cleared.
+     */
+    to?: string | null;
+};
+
 export type ChatLink = {
     /**
      * Where to send the browser to sign in to the chat product.
@@ -1624,6 +1642,11 @@ export type Reported = {
  */
 export type ReviewApproval = {
     created_at: number;
+    /**
+     * Before and after of each field it would change, for `move_state`, `update_issue`,
+     * `comment` and `create_issue`. Absent for other tools, and when `input` is.
+     */
+    diff?: Array<ChangedField> | null;
     effect: string;
     expires_at: number;
     /**
