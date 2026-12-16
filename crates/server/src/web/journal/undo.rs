@@ -156,6 +156,9 @@ pub(super) fn refusal(
             ) {
                 return Err(Why::NotReversible);
             }
+            if kind == super::ActorType::Agent && actor != ws.user_id() && ws.role() < ROLE_ADMIN {
+                return Err(Why::NoRight);
+            }
             let field = line.row.str("field");
             let value = |name| line.row.get(name).and_then(Value::as_str);
             let (name, old) =
