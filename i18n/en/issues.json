@@ -493,5 +493,24 @@
     "other": "years"
   },
   "new.templateHint": "Start from...",
-  "new.template": "Template"
+  "new.template": "Template",
+  "journal.title": "Activity log",
+  "journal.preference": "One list of who did what, with Undo. Off: the previous activity list.",
+  "journal.who": "Who",
+  "journal.who.all": "Everyone",
+  "journal.who.people": "People",
+  "journal.who.agents": "Agents",
+  "journal.scope": "Issues",
+  "journal.scope.every": "All issues",
+  "journal.created": "created the issue",
+  "journal.agent": "Agent",
+  "journal.more": "Show more",
+  "journal.undoOn": "Undo this on {identifier}",
+  "journal.undone": "Undone",
+  "journal.trashed": "Issue moved to the trash, where it can be restored",
+  "journal.why.changedSince": "Changed again since",
+  "journal.why.touched": "Someone else worked on it since",
+  "journal.why.notReversible": "Cannot be undone",
+  "journal.why.noRight": "Only that person or an admin",
+  "journal.fromAgents": "See agent changes in the log"
 }

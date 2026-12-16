@@ -493,5 +493,24 @@
     "other": "ans"
   },
   "new.templateHint": "Partir de...",
-  "new.template": "Modèle"
+  "new.template": "Modèle",
+  "journal.title": "Journal",
+  "journal.preference": "Une seule liste de qui a fait quoi, avec Annuler. Désactivé : l’ancienne liste d’activité.",
+  "journal.who": "Qui",
+  "journal.who.all": "Tous",
+  "journal.who.people": "Personnes",
+  "journal.who.agents": "Agents",
+  "journal.scope": "Tickets",
+  "journal.scope.every": "Tous les tickets",
+  "journal.created": "a créé le ticket",
+  "journal.agent": "Agent",
+  "journal.more": "Voir plus",
+  "journal.undoOn": "Annuler ceci sur {identifier}",
+  "journal.undone": "Annulé",
+  "journal.trashed": "Ticket mis à la corbeille, d’où il peut être restauré",
+  "journal.why.changedSince": "Modifié depuis",
+  "journal.why.touched": "Quelqu’un d’autre y a travaillé depuis",
+  "journal.why.notReversible": "Annulation impossible",
+  "journal.why.noRight": "Réservé à la personne concernée ou à un admin",
+  "journal.fromAgents": "Voir les changements des agents dans le journal"
 }
