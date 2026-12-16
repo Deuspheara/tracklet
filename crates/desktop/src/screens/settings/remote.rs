@@ -19,7 +19,14 @@ impl Tracklet {
             SettingsPage::Workspace if self.settings_my_role() >= ROLE_ADMIN => {
                 self.load_jira_runs(cx)
             }
-            SettingsPage::Connections => self.load_connectors(cx),
+            SettingsPage::Connections => {
+                if self.settings_my_role() >= ROLE_ADMIN {
+                    self.load_connectors(cx);
+                    self.load_github(cx);
+                    self.load_webhooks(cx);
+                }
+                self.load_connected_apps(cx);
+            }
             SettingsPage::Github => {
                 self.load_github(cx);
                 self.load_github_app(cx);
