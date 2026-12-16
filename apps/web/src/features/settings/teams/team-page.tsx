@@ -3,7 +3,6 @@ import { update, useWrite } from "@/api/records";
 import { EmptyState } from "@/components/tracklet/empty-state";
 import { EditableText } from "@/components/tracklet/form";
 import { List, Section, Setting } from "@/components/tracklet/page";
-import { RecurringSection } from "@/features/recurring/recurring-section";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { ADMIN } from "@/lib/roles";
@@ -54,7 +53,26 @@ export function TeamSettingsPage({ teamKey }: { teamKey: string }) {
       <StatusesSection teamId={team.id} editable={member} />
       <TeamMembersSection team={team} editable={admin} />
       <WorkflowSection teamId={team.id} editable={admin} />
-      <RecurringSection teamId={team.id} editable={member} />
+      <Section title={t("automations.title")}>
+        <List empty="">
+          {[
+            <Setting
+              key="automations"
+              title={t("automations.teamLink")}
+              description={t("automations.teamLink.description")}
+            >
+              <Link
+                to="/$slug/settings/automations"
+                params={{ slug }}
+                search={{ team: team.key }}
+                className="text-link underline"
+              >
+                {t("automations.teamLink.open")}
+              </Link>
+            </Setting>,
+          ]}
+        </List>
+      </Section>
     </SettingsPage>
   );
 }

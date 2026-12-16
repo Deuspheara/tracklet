@@ -63,8 +63,9 @@ function Cycles({ team, teams }: { team?: DirectoryTeam; teams: DirectoryTeam[] 
           <>
             {team && directory.me.role >= 2 && (
               <Link
-                to="/$slug/settings/teams/$key"
-                params={{ slug, key: team.key }}
+                to="/$slug/settings/automations"
+                params={{ slug }}
+                search={{ team: team.key }}
                 className="flex h-7 items-center gap-1.5 rounded-md px-2.5 font-medium text-fg-tertiary hover:bg-popover-hover hover:text-fg"
               >
                 <Settings2 size={14} />{" "}

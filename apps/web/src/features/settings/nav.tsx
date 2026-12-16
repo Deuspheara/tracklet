@@ -16,6 +16,7 @@ import {
   Tag,
   UserPlus,
   Users,
+  Zap,
 } from "lucide-react";
 import { useBillingStatus } from "@/features/settings/billing/account";
 import { BILLING_PREVIEW } from "@/features/settings/billing/preview";
@@ -41,6 +42,7 @@ const SPACE = [
 ] as const;
 
 const ISSUES = [
+  { to: "/$slug/settings/automations", label: t("automations.title"), icon: Zap },
   { to: "/$slug/settings/labels", label: t("nav.labels"), icon: Tag },
   { to: "/$slug/settings/templates", label: t("settings.templates"), icon: FileText },
   { to: "/$slug/settings/import", label: t("settings.import"), icon: ArrowDownUp },
