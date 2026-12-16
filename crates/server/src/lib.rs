@@ -48,6 +48,7 @@ pub mod notify_mail;
 pub mod oauth;
 pub mod operator;
 pub mod outgoing;
+pub mod outside;
 pub mod previews;
 pub mod public_pages;
 pub mod push;

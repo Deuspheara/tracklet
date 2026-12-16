@@ -537,6 +537,9 @@ async fn submit(
             return form_error("title", "Tracklet refused this issue.");
         }
     };
+    if let Err(e) = crate::outside::mark(st, linked.ws, id).await {
+        tracing::warn!(connection = %linked.id, error = %e, "an issue from Slack was not marked");
+    }
     let meta: Value = serde_json::from_str(p["view"]["private_metadata"].as_str().unwrap_or("{}"))
         .unwrap_or_default();
     let (st, user) = (st.clone(), user.to_string());
