@@ -4960,6 +4960,62 @@
         }
       }
     },
+    "/api/web/workspaces/{ws}/review": {
+      "get": {
+        "summary": "What waits for the reader to check.",
+        "operationId": "getReview",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "team",
+            "in": "query",
+            "description": "Only what concerns this team.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "snoozed",
+            "in": "query",
+            "description": "List the issues put off too.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewQueue"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/web/workspaces/{ws}/shell": {
       "get": {
         "summary": "The counts and names the frame of the app shows.",
@@ -8886,6 +8942,166 @@
           }
         }
       },
+      "ReviewApproval": {
+        "type": "object",
+        "description": "An approval waiting, as `GET /workspaces/{id}/ai` shows it.",
+        "required": [
+          "id",
+          "why",
+          "tool",
+          "summary",
+          "effect",
+          "rows",
+          "requested_for",
+          "created_at",
+          "expires_at",
+          "hidden"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "effect": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "What it is about is not the reader's to see: the summary says so."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requested_for": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requested_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rows": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "run_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          }
+        }
+      },
+      "ReviewItem": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Decided with `POST /api/web/workspaces/{ws}/ai/approvals/{id}`.",
+            "required": [
+              "at",
+              "approval",
+              "kind"
+            ],
+            "properties": {
+              "approval": {
+                "$ref": "#/components/schemas/ReviewApproval"
+              },
+              "at": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "approval"
+                ]
+              },
+              "team_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Decided with the issue's triage route.",
+            "required": [
+              "at",
+              "team_id",
+              "waiting",
+              "kind"
+            ],
+            "properties": {
+              "at": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "triage"
+                ]
+              },
+              "team_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "waiting": {
+                "$ref": "#/components/schemas/Waiting"
+              }
+            }
+          }
+        ]
+      },
+      "ReviewQueue": {
+        "type": "object",
+        "required": [
+          "items",
+          "teams",
+          "snoozed"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewItem"
+            },
+            "description": "Oldest first."
+          },
+          "snoozed": {
+            "type": "integer",
+            "description": "How many are put off.",
+            "minimum": 0
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamCount"
+            },
+            "description": "How many wait for each team that has any, whatever `team` asks for."
+          }
+        }
+      },
       "RolledOver": {
         "type": "object",
         "required": [
@@ -9161,6 +9377,23 @@
           "sells": {
             "type": "boolean",
             "description": "Whether this server sells team plans."
+          }
+        }
+      },
+      "TeamCount": {
+        "type": "object",
+        "required": [
+          "id",
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
