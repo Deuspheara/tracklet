@@ -15,6 +15,7 @@ pub(crate) mod api;
 mod budget;
 pub mod calls;
 mod chats;
+pub(crate) mod diff;
 pub mod limits;
 mod link;
 mod link_versions;

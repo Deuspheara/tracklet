@@ -8,7 +8,7 @@ use model::*;
 use std::collections::HashMap;
 use uuid::Uuid;
 
-const PRIORITIES: [&str; 5] = ["No priority", "Urgent", "High", "Medium", "Low"];
+pub(crate) const PRIORITIES: [&str; 5] = ["No priority", "Urgent", "High", "Medium", "Low"];
 
 /// Oldest first.
 pub fn of_issue(ws: &Workspace, issue: Uuid) -> Vec<Activity> {

@@ -90,19 +90,8 @@ pub async fn decide(
             ..call.context()
         };
         preview_for(tool.as_ref(), &decider, input).await?;
-        match preview_for(tool.as_ref(), &call.context(), input).await {
-            // An edit may change what is written, not what it is written to.
-            Ok(now)
-                if verdict.input.is_some()
-                    && (now.targets != shown.targets
-                        || now.effect != shown.effect
-                        || now.rows != shown.rows) =>
-            {
-                return Err(CallError::Conflict(
-                    "the edited change touches something else than what was shown".into(),
-                ));
-            }
-            Ok(now) => Some(now),
+        match looked_at(tool.as_ref(), &call, &shown, verdict.input.as_ref()).await {
+            Ok(looked) => Some(looked),
             Err(CallError::Retry(p)) => return Err(CallError::Retry(p)),
             // A bad edit leaves the approval waiting.
             Err(e) if verdict.input.is_some() => return Err(e),
@@ -129,7 +118,7 @@ pub async fn decide(
     // Used once: whoever changes the row from pending decides.
     let status = match &now {
         None => "rejected",
-        Some(now) if now.targets != shown.targets || now.effect != shown.effect => "void",
+        Some((_, true)) => "void",
         Some(_) => "approved",
     };
     let taken = sqlx::query!(
@@ -144,7 +133,7 @@ pub async fn decide(
     if taken.rows_affected() == 0 {
         return Err(CallError::Conflict("it was decided already".into()));
     }
-    let Some(now) = now else {
+    let Some((now, _)) = now else {
         sqlx::query!(
             "UPDATE ai_tool_calls SET status = 'rejected', problem = $2, finished_at = now()
              WHERE id = $1 AND status = 'waiting'",
@@ -231,6 +220,42 @@ pub async fn decide(
         None => Some(advance(st, call.id).await?),
     };
     Ok(Decided::Taken { call: state })
+}
+
+/// The call as it is now, and whether that differs from what was `shown`. With an edit, what was
+/// shown is compared first, without it: the edit of a call that changed meanwhile is dropped.
+async fn looked_at(
+    tool: &dyn tools::Tool,
+    call: &super::Call,
+    shown: &Preview,
+    edit: Option<&J>,
+) -> Result<(Preview, bool), CallError> {
+    let now = preview_for(tool, &call.context(), &call.input).await;
+    let differs = |now: &Preview| now.targets != shown.targets || now.effect != shown.effect;
+    let Some(edit) = edit else {
+        return now.map(|now| {
+            let changed = differs(&now);
+            (now, changed)
+        });
+    };
+    match now {
+        Ok(now) if differs(&now) => return Ok((now, true)),
+        Err(CallError::Retry(p)) => return Err(CallError::Retry(p)),
+        // It cannot be done as shown; the edit may be what makes it right.
+        _ => {}
+    }
+    let edited = preview_for(tool, &call.context(), edit).await?;
+    // An edit may change what is written, not what it is written to.
+    let to = |p: &Preview| -> Vec<(String, String)> {
+        let targets = p.targets.iter();
+        targets.map(|t| (t.kind.clone(), t.id.clone())).collect()
+    };
+    if to(&edited) != to(shown) || edited.effect != shown.effect || edited.rows != shown.rows {
+        return Err(CallError::Conflict(
+            "the edited change touches something else than what was shown".into(),
+        ));
+    }
+    Ok((edited, false))
 }
 
 async fn preview_for(
