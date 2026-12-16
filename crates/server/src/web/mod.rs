@@ -49,6 +49,7 @@ mod session;
 mod shell;
 mod teams;
 mod text;
+mod usage;
 mod workspace;
 
 /// The copy of a workspace the public API reads from too.
@@ -128,6 +129,7 @@ fn api() -> OpenApiRouter<AppState> {
         .merge(billing_team::routes())
         .merge(errors::routes())
         .merge(shell::routes())
+        .merge(usage::routes())
         .merge(devices::routes())
         .merge(connected_apps::routes())
         .merge(push::routes())

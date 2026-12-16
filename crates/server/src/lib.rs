@@ -61,6 +61,7 @@ pub mod state;
 pub mod sync_http;
 pub mod telemetry;
 pub mod throttle;
+pub mod usage;
 pub mod vault;
 pub mod web;
 

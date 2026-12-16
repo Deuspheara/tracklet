@@ -4975,6 +4975,43 @@
           }
         }
       }
+    },
+    "/api/web/workspaces/{ws}/usage": {
+      "get": {
+        "summary": "The month's use of mails and agent actions, and the approvals that wait.",
+        "operationId": "getUsage",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Usage"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7629,6 +7666,27 @@
           }
         }
       },
+      "Meter": {
+        "type": "object",
+        "description": "A count over the month, and the most the plan allows.",
+        "required": [
+          "used"
+        ],
+        "properties": {
+          "limit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "`null`: no ceiling is set."
+          },
+          "used": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "MoveIssue": {
         "type": "object",
         "required": [
@@ -8875,6 +8933,34 @@
               "$ref": "#/components/schemas/Waiting"
             },
             "description": "Newest first."
+          }
+        }
+      },
+      "Usage": {
+        "type": "object",
+        "required": [
+          "period",
+          "mails",
+          "agent_actions",
+          "approvals_pending"
+        ],
+        "properties": {
+          "agent_actions": {
+            "$ref": "#/components/schemas/Meter",
+            "description": "Changes agents made in this workspace."
+          },
+          "approvals_pending": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Agent approvals waiting: all of them for an admin, your own for anyone else."
+          },
+          "mails": {
+            "$ref": "#/components/schemas/Meter",
+            "description": "Mails sent for this workspace."
+          },
+          "period": {
+            "type": "string",
+            "description": "The month counted, in UTC: `2026-12`."
           }
         }
       },
