@@ -349,3 +349,40 @@ async fn arguments_are_shown_only_to_who_sees_what_they_are_about(pool: PgPool) 
     assert_eq!(approval["hidden"], false, "{q}");
     assert!(approval.get("input").is_none(), "{q}");
 }
+
+/// A run is carried on by the worker: until it has, an approved call is not said to be done.
+#[sqlx::test(migrations = "../../migrations")]
+async fn an_approved_call_of_a_run_is_not_done_before_the_worker_does_it(pool: PgPool) {
+    let rig = rig(pool, 1).await;
+    let call = NewCall {
+        id: Uuid::now_v7(),
+        workspace: rig.ws,
+        on_behalf_of: rig.me,
+        grant: Grant {
+            read: true,
+            write: true,
+        },
+        run: Some(rig.a_run(rig.me).await),
+        token: None,
+        app_grant: None,
+        tool: LINK.into(),
+        input: json!({"issue": "ENG-1", "pull_request": "acme/app#1", "comment": "First."}),
+        model_ref: None,
+    };
+    let id = call.id;
+    let state = calls::start(&rig.srv.state, call).await.unwrap();
+    let CallState::Waiting { approval, .. } = state else {
+        panic!("{state:?}");
+    };
+    let asked = json!({"approval": approval});
+    let (s, j) = decide(&rig, &asked, json!({"approve": true})).await;
+    assert_eq!((s, j), (200, json!({"decided": "taken", "call": null})));
+    let status: String = sqlx::query_scalar("SELECT status FROM ai_tool_calls WHERE id = $1")
+        .bind(id)
+        .fetch_one(&rig.srv.state.pg)
+        .await
+        .unwrap();
+    assert_eq!(status, "allowed");
+    assert!(rig.fake.comments("acme/app", 1).is_empty());
+    assert_ne!(decide(&rig, &asked, json!({"approve": true})).await.0, 200);
+}
