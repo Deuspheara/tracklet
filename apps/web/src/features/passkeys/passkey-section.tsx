@@ -40,11 +40,15 @@ export function PasskeySection() {
   });
   if (!available || !list.data) return null;
   const { passkeys, can_add } = list.data;
-  // Every change asks for a recent sign-in, and the page may be older than the server allows.
-  const confirmed = async (change: () => void) => {
-    const now = await list.refetch();
-    if (now.data?.can_add ?? can_add) change();
-    else setWaiting(() => change);
+  // Every change asks for a recent sign-in. It is sent at once, as the person may leave the
+  // page; if the server finds the sign-in too old, they confirm and it is sent again.
+  const change = (send: (refused: (error: unknown) => void) => void) => {
+    const again = () =>
+      send((error) => {
+        if (errorStatus(error) === 403) setWaiting(() => again);
+      });
+    if (can_add) again();
+    else setWaiting(() => again);
   };
   return (
     <Section
@@ -55,7 +59,12 @@ export function PasskeySection() {
           <Button
             variant="outline"
             disabled={add.isPending}
-            onClick={() => confirmed(() => add.mutate())}
+            onClick={async () => {
+              // The page may be older than the ten minutes the server allows.
+              const now = await list.refetch();
+              if (now.data?.can_add ?? can_add) add.mutate();
+              else setWaiting(() => () => add.mutate());
+            }}
           >
             {t("passkey.add")}
           </Button>
@@ -73,7 +82,9 @@ export function PasskeySection() {
                 className="-ml-2.5 w-full max-w-72 border-transparent bg-transparent px-2.5 font-medium hover:border-strong"
                 value={key.name}
                 onSave={(name) =>
-                  confirmed(() => rename.mutate({ path: { passkey: key.id }, body: { name } }))
+                  change((onError) =>
+                    rename.mutate({ path: { passkey: key.id }, body: { name } }, { onError }),
+                  )
                 }
               />
               <p className="text-xs text-fg-tertiary">
@@ -89,7 +100,9 @@ export function PasskeySection() {
               title={t("passkey.remove.title")}
               description={t("passkey.remove.description", { name: key.name })}
               confirm={t("passkey.remove")}
-              onConfirm={() => confirmed(() => remove.mutate({ path: { passkey: key.id } }))}
+              onConfirm={() =>
+                change((onError) => remove.mutate({ path: { passkey: key.id } }, { onError }))
+              }
               trigger={(open) => (
                 <Button variant="ghost" onClick={open}>
                   {t("passkey.remove")}
