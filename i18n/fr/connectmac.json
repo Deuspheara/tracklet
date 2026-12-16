@@ -1,0 +1,14 @@
+{
+  "connectMac.title": "Se connecter à Tracklet sur ce Mac ?",
+  "connectMac.confirm": "Se connecter sur ce Mac",
+  "connectMac.connecting": "Connexion...",
+  "connectMac.cancel": "Annuler",
+  "connectMac.done.title": "Vous pouvez revenir à l’application",
+  "connectMac.done.text": "L’application Tracklet de votre Mac termine la connexion.",
+  "connectMac.done.again": "Relancer l’ouverture",
+  "connectMac.cancelled.title": "Connexion annulée",
+  "connectMac.cancelled.text": "Rien n’a été envoyé à l’application. Vous pouvez fermer cet onglet.",
+  "connectMac.cancelled.web": "Ouvrir Tracklet dans le navigateur",
+  "connectMac.broken.title": "Ce lien ne fonctionne pas",
+  "connectMac.broken.text": "Relancez la connexion depuis l’application Tracklet."
+}

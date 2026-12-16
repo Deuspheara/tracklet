@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SlugRouteRouteImport } from './routes/$slug/route'
+import { Route as ConnectMacRouteImport } from './routes/connect-mac'
 import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LinkRouteImport } from './routes/link'
 import { Route as NewWorkspaceRouteImport } from './routes/new-workspace'
@@ -75,6 +76,11 @@ const IndexRoute = IndexRouteImport.update({
 const SlugRouteRoute = SlugRouteRouteImport.update({
   id: '/$slug',
   path: '/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConnectMacRoute = ConnectMacRouteImport.update({
+  id: '/connect-mac',
+  path: '/connect-mac',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InviteRoute = InviteRouteImport.update({
@@ -360,6 +366,7 @@ const SlugTeamKeyTriageRoute = SlugTeamKeyTriageRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRouteRouteWithChildren
+  '/connect-mac': typeof ConnectMacRoute
   '/invite': typeof InviteRoute
   '/link': typeof LinkRoute
   '/new-workspace': typeof NewWorkspaceRoute
@@ -419,6 +426,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$slug': typeof SlugRouteRouteWithChildren
+  '/connect-mac': typeof ConnectMacRoute
   '/invite': typeof InviteRoute
   '/link': typeof LinkRoute
   '/new-workspace': typeof NewWorkspaceRoute
@@ -479,6 +487,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$slug': typeof SlugRouteRouteWithChildren
+  '/connect-mac': typeof ConnectMacRoute
   '/invite': typeof InviteRoute
   '/link': typeof LinkRoute
   '/new-workspace': typeof NewWorkspaceRoute
@@ -540,6 +549,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$slug'
+    | '/connect-mac'
     | '/invite'
     | '/link'
     | '/new-workspace'
@@ -599,6 +609,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/$slug'
+    | '/connect-mac'
     | '/invite'
     | '/link'
     | '/new-workspace'
@@ -658,6 +669,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/$slug'
+    | '/connect-mac'
     | '/invite'
     | '/link'
     | '/new-workspace'
@@ -718,6 +730,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SlugRouteRoute: typeof SlugRouteRouteWithChildren
+  ConnectMacRoute: typeof ConnectMacRoute
   InviteRoute: typeof InviteRoute
   LinkRoute: typeof LinkRoute
   NewWorkspaceRoute: typeof NewWorkspaceRoute
@@ -740,6 +753,13 @@ declare module '@tanstack/react-router' {
       path: '/$slug'
       fullPath: '/$slug'
       preLoaderRoute: typeof SlugRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/connect-mac': {
+      id: '/connect-mac'
+      path: '/connect-mac'
+      fullPath: '/connect-mac'
+      preLoaderRoute: typeof ConnectMacRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/invite': {
@@ -1241,6 +1261,7 @@ const SlugRouteRouteWithChildren = SlugRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SlugRouteRoute: SlugRouteRouteWithChildren,
+  ConnectMacRoute: ConnectMacRoute,
   InviteRoute: InviteRoute,
   LinkRoute: LinkRoute,
   NewWorkspaceRoute: NewWorkspaceRoute,
