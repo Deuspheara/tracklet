@@ -198,6 +198,7 @@ impl Engine {
                 tx: &mut *st,
                 ws,
                 p: &principal,
+                by_key: ctx.token.is_some() && !principal.system,
                 ts,
                 tx_id: tx.tx_id,
                 drafts: vec![],

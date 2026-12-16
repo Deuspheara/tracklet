@@ -8,12 +8,18 @@ use crate::api_issue_fields::Planning;
 use crate::api_projects::{milestone_op, resolve_labels, resolve_project};
 
 pub(crate) async fn run(st: &AppState, ctx: &sync_server::AuthCtx, ops: Vec<Op>) -> ApiResult<i64> {
+    let mut acting = ctx.clone();
+    if let Some(token) = ctx.token
+        && decided_by_a_person(st, token).await?
+    {
+        acting.token = None;
+    }
     let tx = mk_tx(ops);
     let tx_id = tx.tx_id;
     if let Some(token) = ctx.token {
         crate::change_origins::record(st, ctx.workspace_id, tx_id, token).await?;
     }
-    match st.engine.mutate(ctx, tx).await? {
+    match st.engine.mutate(&acting, tx).await? {
         ServerMsg::Ack { sync_id, .. } => {
             if ctx.token.is_some() {
                 crate::change_origins::settle(st, ctx.workspace_id, tx_id, sync_id).await?;
@@ -28,12 +34,31 @@ pub(crate) async fn run(st: &AppState, ctx: &sync_server::AuthCtx, ops: Vec<Op>)
             }
             Ok(sync_id)
         }
+        ServerMsg::Nack { error, .. } if error == sync_server::NOT_ITS_OWN => {
+            Err(ApiError::forbidden(sync_server::NOT_ITS_OWN))
+        }
         ServerMsg::Nack { error, .. } => Err(ApiError(
             axum::http::StatusCode::UNPROCESSABLE_ENTITY,
             error,
         )),
         _ => Err(ApiError::internal("unexpected reply")),
     }
+}
+
+/// Whether `token` carries out what a person decided: a gate run of a call they approved, or
+/// of one they are undoing. The engine then treats the write as theirs and not a key's.
+async fn decided_by_a_person(st: &AppState, token: Uuid) -> sqlx::Result<bool> {
+    sqlx::query_scalar!(
+        r#"SELECT EXISTS(
+             SELECT 1 FROM api_tokens t JOIN ai_tool_calls c ON c.id = t.call_id
+             WHERE t.id = $1 AND t.kind = 'run'
+               AND (c.status = 'done' OR EXISTS(
+                 SELECT 1 FROM ai_approvals a WHERE a.call_id = c.id AND a.status = 'approved'))
+           ) AS "person!""#,
+        token
+    )
+    .fetch_one(&st.pg)
+    .await
 }
 
 #[derive(Deserialize, ToSchema)]

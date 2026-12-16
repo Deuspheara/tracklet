@@ -173,7 +173,7 @@ async fn an_agents_change_is_undone_by_its_person_or_an_admin_only(pool: PgPool)
 }
 
 /// The id of a done `create_issue` call of a run of the owner.
-async fn in_a_run(rig: &Rig) -> J {
+pub(crate) async fn in_a_run(rig: &Rig) -> J {
     let call = NewCall {
         id: Uuid::now_v7(),
         workspace: rig.ws,

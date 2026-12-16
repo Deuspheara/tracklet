@@ -45,6 +45,7 @@ mod projects;
 mod push;
 pub mod records;
 mod retry;
+mod review;
 mod rich;
 mod session;
 mod shell;
@@ -142,6 +143,7 @@ fn api() -> OpenApiRouter<AppState> {
         .merge(archive::routes())
         .merge(activity::routes())
         .merge(journal::routes())
+        .merge(review::routes())
         .merge(text::routes())
         .merge(changes::routes())
         .merge(events::routes())

@@ -323,6 +323,32 @@ impl Socket {
         }
     }
 
+    /// Send `ops` as one transaction; the server's answer to it.
+    pub async fn transact(&mut self, ops: Vec<protocol::Op>) -> ServerMsg {
+        let tx = sync_server::transaction(ops);
+        let tx_id = tx.tx_id;
+        let frame = self.codec.encode(&ClientMsg::Tx(tx)).unwrap();
+        self.socket
+            .send(Message::Binary(frame.into()))
+            .await
+            .unwrap();
+        loop {
+            match self.next(Duration::from_secs(5)).await {
+                Some(m @ (ServerMsg::Ack { .. } | ServerMsg::Nack { .. })) => {
+                    let (ServerMsg::Ack { tx_id: of, .. } | ServerMsg::Nack { tx_id: of, .. }) = m
+                    else {
+                        unreachable!()
+                    };
+                    if of == tx_id {
+                        return m;
+                    }
+                }
+                Some(_) => {}
+                None => panic!("no answer to the transaction"),
+            }
+        }
+    }
+
     pub async fn rejected_within(&mut self, wait: Duration, why: RejectReason) -> bool {
         while let Some(m) = self.next(wait).await {
             if let ServerMsg::Reject { reason, .. } = m {

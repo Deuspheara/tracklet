@@ -189,7 +189,7 @@ impl Rig {
         self.call(key, "get_pull_request", input).await
     }
 
-    async fn put_settings(&self, session: &str, body: J) -> (u16, J) {
+    pub(crate) async fn put_settings(&self, session: &str, body: J) -> (u16, J) {
         let path = format!("/workspaces/{}/ai/settings", self.ws);
         self.srv
             .call(Method::PUT, &path, Some(session), Some(body))
@@ -218,7 +218,7 @@ impl Rig {
     }
 
     /// Take `email` out of the workspace's teams, or out of the workspace altogether.
-    async fn remove(&self, email: &str, from_the_workspace: bool) {
+    pub(crate) async fn remove(&self, email: &str, from_the_workspace: bool) {
         let user = self.account(email).await;
         let rows = self
             .srv

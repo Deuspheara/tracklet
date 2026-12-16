@@ -2,6 +2,8 @@
 //! stand-in for the model API that answers from a script.
 #[macro_use]
 mod common;
+#[path = "agent/decided.rs"]
+mod decided;
 #[path = "agent/stand_in.rs"]
 mod stand_in;
 
