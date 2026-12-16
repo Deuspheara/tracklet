@@ -15,23 +15,11 @@ import { type Approval, batchOffer, canBatch, reason } from "./words";
 
 type Decision = { approve: boolean; batch?: number; reason?: string; input?: Args };
 
-export function ApprovalCard({
-  approval,
-  batch,
-  onDecided,
-}: {
-  approval: Approval;
-  /** The most rows the workspace lets one batch cover. */
-  batch: number;
-  onDecided?: () => void;
-}) {
-  const { id: ws, directory } = useWorkspace();
-  const [why, setWhy] = useState("");
-  // Null while the arguments are not open.
-  const [edits, setEdits] = useState<Edits | null>(null);
-  const { input, diff } = approval;
+/** Sends a person's yes or no, and says it when the request moved on meanwhile. */
+export function useDecide(id: string, onDecided?: () => void) {
+  const { id: ws } = useWorkspace();
   const decide = useAdminAction(ws, (body: Decision) =>
-    core("POST", `/workspaces/${ws}/ai/approvals/${approval.id}`, decided, body).catch((error) => {
+    core("POST", `/workspaces/${ws}/ai/approvals/${id}`, decided, body).catch((error) => {
       // Decided elsewhere: the list is out of date. The app's toast says it, as the card goes.
       if (errorStatus(error) === 404) {
         onDecided?.();
@@ -48,6 +36,25 @@ export function ApprovalCard({
         }
       },
     });
+  return { decide, send };
+}
+
+export function ApprovalCard({
+  approval,
+  batch,
+  onDecided,
+}: {
+  approval: Approval;
+  /** The most rows the workspace lets one batch cover. */
+  batch: number;
+  onDecided?: () => void;
+}) {
+  const { directory } = useWorkspace();
+  const [why, setWhy] = useState("");
+  // Null while the arguments are not open.
+  const [edits, setEdits] = useState<Edits | null>(null);
+  const { input, diff } = approval;
+  const { decide, send } = useDecide(approval.id, onDecided);
   const forSomeone =
     approval.requested_for !== directory.me.user_id && approval.requested_name
       ? ` · ${t("agentSettings.for", { name: approval.requested_name })}`
