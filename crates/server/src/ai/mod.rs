@@ -17,6 +17,7 @@ pub mod calls;
 mod chats;
 pub mod limits;
 mod link;
+mod link_versions;
 pub mod model;
 mod privacy;
 mod read;
