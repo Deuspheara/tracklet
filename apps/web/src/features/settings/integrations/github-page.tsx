@@ -51,7 +51,11 @@ export function GithubPage({
   const teams = status?.connected ? status.teams : (app?.teams ?? []);
 
   return (
-    <SettingsPage title={t("settings.github")} description={t("integrations.github.description")}>
+    <SettingsPage
+      crumbs={[t("settings.connections")]}
+      title={t("settings.github")}
+      description={t("integrations.github.description")}
+    >
       {query.error && (
         <p role="alert" className="text-danger">
           {errorMessage(query.error)}

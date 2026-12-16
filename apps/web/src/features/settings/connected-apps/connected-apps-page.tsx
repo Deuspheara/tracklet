@@ -31,7 +31,11 @@ export function ConnectedAppsPage() {
   });
   const apps = (query.data ?? []).filter((a) => a.workspace_id === ws);
   return (
-    <SettingsPage title={t("settings.connectedApps")} description={t("connectedApps.description")}>
+    <SettingsPage
+      crumbs={[t("settings.connections")]}
+      title={t("settings.connectedApps")}
+      description={t("connectedApps.description")}
+    >
       <Section title={t("connectedApps.apps")}>
         <List
           empty={

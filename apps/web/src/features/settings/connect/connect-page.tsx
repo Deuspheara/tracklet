@@ -83,7 +83,11 @@ export function ConnectPage() {
   const shown = key ? snippet(tool, url, `${key.slice(0, 8)}…`).text : setup.text;
 
   return (
-    <SettingsPage title={t("settings.connect")} description={t("connect.description")}>
+    <SettingsPage
+      crumbs={[t("settings.connections")]}
+      title={t("settings.connect")}
+      description={t("connect.description")}
+    >
       <Section title={t("connect.step.key")}>
         <List empty="">
           {[
