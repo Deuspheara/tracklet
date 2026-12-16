@@ -75,6 +75,8 @@ impl AuthView {
             banner: None,
             sent_to: String::new(),
             link: None,
+            browser_sign_in: false,
+            verifier: None,
             server_label: None,
             resend_at: None,
             slug_touched: false,
@@ -201,6 +203,9 @@ impl AuthView {
         if step != Step::Link {
             self.link = None;
         }
+        if step != Step::Browser {
+            self.verifier = None;
+        }
         self.step = step;
         self.error = None;
         self.banner = None;
@@ -237,7 +242,7 @@ impl AuthView {
             return;
         }
         let to = match self.step {
-            Step::Email | Step::Code => Step::Landing,
+            Step::Email | Step::Code | Step::Browser => Step::Landing,
             Step::Link => Step::Email,
             Step::Welcome if self.no_workspace => Step::Join,
             Step::Workspace => Step::Welcome,
@@ -319,6 +324,7 @@ impl AuthView {
                 cx.notify();
             }
             Step::Code => self.submit_code(cx),
+            Step::Browser => cx.emit(AuthEvent::BrowserSignIn),
             Step::Link => self.confirm_link(cx),
             Step::Join => {
                 match invite_code_from(self.join_code.read(cx).text()) {

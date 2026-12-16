@@ -35,6 +35,23 @@ impl AuthView {
             )
             .on_click(cx.listener(|this, _: &ClickEvent, w, cx| this.submit(w, cx))),
         );
+        // Not while another server's address is being typed: the answer was about this one.
+        if self.browser_sign_in && !self.show_server {
+            col = col.child(div().h(px(12.))).child(
+                action_button(
+                    "landing-passkey",
+                    t(i18n::AUTH_PASSKEY_BUTTON),
+                    Look::Neutral,
+                    false,
+                    COL_W,
+                    49.,
+                    cx,
+                )
+                .on_click(
+                    cx.listener(|_, _: &ClickEvent, _w, cx| cx.emit(AuthEvent::BrowserSignIn)),
+                ),
+            );
+        }
         if self.show_server {
             col = col.child(div().h(px(12.))).child(self.render_field(
                 "server-field",

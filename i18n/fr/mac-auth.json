@@ -34,5 +34,10 @@
   "auth.banner.alreadySignedIn": "Vous êtes déjà connecté. Le lien de connexion a été ignoré.",
   "auth.banner.sessionExpired": "Votre session a expiré. Reconnectez-vous.",
   "auth.banner.loggedOut": "Vous êtes déconnecté.",
-  "auth.banner.loggedOutUnsent": "Déconnecté. Les modifications non envoyées restent sur cet ordinateur et seront synchronisées à votre prochaine connexion."
+  "auth.banner.loggedOutUnsent": "Déconnecté. Les modifications non envoyées restent sur cet ordinateur et seront synchronisées à votre prochaine connexion.",
+  "auth.passkey.button": "Se connecter avec une passkey",
+  "auth.browser.title": "Terminez la connexion dans le navigateur",
+  "auth.browser.text": "Utilisez votre passkey sur la page qui vient de s’ouvrir, puis revenez dans Tracklet.",
+  "auth.browser.again": "Rouvrir la page",
+  "auth.browser.expired": "Cette connexion n’est plus valable. Recommencez."
 }

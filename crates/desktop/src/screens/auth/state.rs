@@ -45,6 +45,8 @@ pub enum Step {
     Landing,
     Email,
     Code,
+    /// Waiting for the browser to sign the person in (passkey).
+    Browser,
     /// An emailed sign-in link was opened: confirm before using it.
     Link,
     /// Signed in without any workspace: accept an invitation or create one.
@@ -99,6 +101,13 @@ pub enum AuthEvent {
     /// Sign in with the confirmed (or pasted) link token.
     UseLink {
         token: String,
+    },
+    /// Open the browser page that signs in with a passkey (again, when already waiting).
+    BrowserSignIn,
+    /// Trade the code the browser sent back, with the secret it was asked for.
+    ExchangeGrant {
+        code: String,
+        verifier: String,
     },
     DevLogin {
         email: String,
@@ -169,6 +178,10 @@ pub struct AuthView {
     pub(crate) banner: Option<String>,
     pub(crate) sent_to: String,
     pub(crate) link: Option<LinkOffer>,
+    /// The server signs apps in through the browser (passkeys).
+    pub(crate) browser_sign_in: bool,
+    /// The secret of the browser sign-in under way.
+    pub(crate) verifier: Option<String>,
     /// Host of the server being signed in to, when it is not this machine.
     pub(crate) server_label: Option<String>,
     pub(crate) resend_at: Option<Instant>,

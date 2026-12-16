@@ -1,7 +1,8 @@
 //! Root view: owns the sign-in/connecting/ready stage machine and the auth network calls.
 //!
 //! Owns: `Root` (state + `new`), HTTP helpers for the sign-in flow, `AuthEvent` handling.
-//! Entry points: `Root::new` (called from `main`). Submodules: `session` (local data paths,
+//! Entry points: `Root::new` (called from `main`). Submodules: `browser_sign_in` (passkeys through the
+//! browser), `session` (local data paths,
 //! connect, UI snapshot), `offline` (starting while the server does not answer), `stage`
 //! (`Stage` enum and `Render`), `external` (links and notification clicks waiting for the app),
 //! `onboarding` (invitations, a second workspace), `sign_out` (ending the session), `auth`
@@ -17,6 +18,7 @@ use crate::app::Tracklet;
 pub(crate) use crate::screens::auth;
 use auth::{AuthEvent, AuthView, Step};
 
+mod browser_sign_in;
 mod external;
 mod offline;
 mod onboarding;
@@ -48,6 +50,8 @@ pub struct Root {
     links: Vec<Link>,
     /// When the server was last asked whether the session still holds.
     session_checked: Option<Instant>,
+    /// The server whose sign-in options were last asked for.
+    options_of: Option<String>,
     started: Instant,
     painted_once: std::cell::Cell<bool>,
     _subs: Vec<Subscription>,
@@ -93,6 +97,7 @@ impl Root {
             opens: Default::default(),
             links: vec![],
             session_checked: None,
+            options_of: None,
             started,
             painted_once: std::cell::Cell::new(false),
             _subs: vec![sub],
@@ -112,6 +117,7 @@ impl Root {
             .push(cx.observe(&me.auth, |this: &mut Self, _, cx| {
                 if matches!(this.stage, Stage::Login) {
                     this.offer_invite(cx);
+                    this.ask_sign_in_options(cx);
                 }
             }));
         if let Some(s) = saved.filter(|s| s.server == me.server) {
@@ -134,6 +140,9 @@ impl Root {
         } else if let Ok(email) = std::env::var("TRACKLET_EMAIL") {
             me.stage = Stage::Connecting;
             me.dev_login(email, window, cx);
+        }
+        if matches!(me.stage, Stage::Login) {
+            me.ask_sign_in_options(cx);
         }
         me
     }
@@ -242,6 +251,10 @@ impl Root {
                 .detach();
             }
             AuthEvent::DevLogin { email } => self.dev_login(email, window, cx),
+            AuthEvent::BrowserSignIn => self.open_browser_sign_in(window, cx),
+            AuthEvent::ExchangeGrant { code, verifier } => {
+                self.exchange_grant(code, verifier, window, cx)
+            }
             AuthEvent::AcceptInvite { code } => self.join_workspace(code, window, cx),
             AuthEvent::Cancel => {
                 self.cancel_new_workspace(window, cx);
