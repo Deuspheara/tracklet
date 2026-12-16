@@ -1,4 +1,5 @@
 import com.android.build.api.artifact.SingleArtifact
+import com.android.build.api.variant.BuildConfigField
 import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.util.UUID
@@ -113,16 +114,14 @@ android {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
-            buildConfigField("String", "DEFAULT_SERVER", "\"$measuredServer\"")
         }
     }
 
-    // The two builds the baseline profile plugin makes, to record the profile and to measure it:
-    // signed like a debug build and pointed at the development server, as `benchmark` is.
+    // The two builds the baseline profile plugin makes, to record the profile and to measure it,
+    // are signed like a debug build, as `benchmark` is.
     buildTypes.configureEach {
         if (name != "nonMinifiedRelease" && name != "benchmarkRelease") return@configureEach
         signingConfig = signingConfigs.getByName("debug")
-        buildConfigField("String", "DEFAULT_SERVER", "\"$measuredServer\"")
     }
 
     listOf("benchmark", "nonMinifiedRelease", "benchmarkRelease").forEach {
@@ -238,6 +237,12 @@ abstract class SentryMappingId : DefaultTask() {
 // A shrunk build carries its mapping's id, which Sentry's SDK reads from this asset and sends with
 // each report, so that Sentry finds the mapping to name its frames (docs/sentry.md).
 androidComponents {
+    // Set on the variants: the plugin's builds copy `release`, its server included, after the
+    // build types above are read, and what is measured must never talk to production.
+    onVariants { variant ->
+        if (variant.buildType !in listOf("benchmark", "nonMinifiedRelease", "benchmarkRelease")) return@onVariants
+        variant.buildConfigFields?.put("DEFAULT_SERVER", BuildConfigField("String", "\"$measuredServer\"", null))
+    }
     onVariants { variant ->
         if (!variant.isMinifyEnabled) return@onVariants
         val name = variant.name.replaceFirstChar(Char::uppercase)
