@@ -43,6 +43,8 @@ test("create an issue, change it, write in it and comment", async ({ page }) => 
   await page.keyboard.type("Written before it existed");
   await page.keyboard.press("ControlOrMeta+Enter");
   await page.getByRole("button", { name: "View issue" }).click();
+  // The closing dialog has a Description box too.
+  await expect(dialog).toBeHidden();
   await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue(title);
   await expect(page).toHaveTitle(new RegExp(`^ENG-\\d+ ${title} · Tracklet$`));
   await expect(page.getByRole("textbox", { name: "Description" })).toHaveText(
