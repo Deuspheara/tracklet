@@ -1,9 +1,13 @@
 import { useNavigate } from "@tanstack/react-router";
 import { Bell, History, PenLine, UserRound } from "lucide-react";
+import { useState } from "react";
 import { z } from "zod";
 import { ActivityFeed } from "@/features/activity/activity-feed";
 import { shortcut } from "@/features/commands/keymap";
 import { useScreenCommands } from "@/features/commands/store";
+import type { Who } from "@/features/journal/api";
+import { useJournalShown } from "@/features/journal/flag";
+import { Journal } from "@/features/journal/journal";
 import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
@@ -52,6 +56,8 @@ const LISTS: Record<
 function Page({ tab }: { tab: MyTab }) {
   const { slug, me } = useWorkspace();
   const navigate = useNavigate();
+  const journal = useJournalShown();
+  const [who, setWho] = useState<Who>("all");
   // 1 to 4 choose a tab, as on the desktop.
   useScreenCommands(
     TABS.map((item, i) => ({
@@ -75,7 +81,7 @@ function Page({ tab }: { tab: MyTab }) {
       {tab === "activity" ? (
         <>
           <TabBar tabs={tabs} />
-          <ActivityFeed />
+          {journal ? <Journal who={who} onWho={setWho} mine /> : <ActivityFeed />}
         </>
       ) : (
         <FilteredIssueList

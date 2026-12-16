@@ -7,6 +7,7 @@ import {
   FileEdit,
   FileText,
   Focus,
+  History,
   Inbox,
   Layers,
   Plus,
@@ -22,6 +23,7 @@ import { t } from "@/i18n";
 import { MoreMenu } from "./more-menu";
 import { useShell } from "./shell-state";
 import { SidebarFooter } from "./sidebar-footer";
+import { useJournalShown } from "@/features/journal/flag";
 import { SidebarLink } from "./sidebar-link";
 import { SidebarSection } from "./sidebar-section";
 import { TeamLinks } from "./team-links";
@@ -36,6 +38,7 @@ export function Sidebar({ online, foot }: { online: boolean; foot?: ReactNode })
   const mine = directory.teams.filter((t) => t.member_ids.includes(me));
   const teams = mine.length > 0 ? mine : directory.teams;
   const params = { slug };
+  const journal = useJournalShown();
   const counts = useShellData().data;
   const everywhere = { includeSearch: true };
 
@@ -76,6 +79,14 @@ export function Sidebar({ online, foot }: { online: boolean; foot?: ReactNode })
           icon={<Focus size={16} />}
           label={t("nav.myIssues")}
         />
+        {journal && (
+          <SidebarLink
+            to="/$slug/journal"
+            params={params}
+            icon={<History size={16} />}
+            label={t("journal.title")}
+          />
+        )}
         <SidebarLink
           to="/$slug/agent"
           params={params}

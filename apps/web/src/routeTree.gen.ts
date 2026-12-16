@@ -22,6 +22,7 @@ import { Route as SlugDocumentsRouteImport } from './routes/$slug/documents'
 import { Route as SlugDraftsRouteImport } from './routes/$slug/drafts'
 import { Route as SlugInboxRouteImport } from './routes/$slug/inbox'
 import { Route as SlugInitiativesRouteImport } from './routes/$slug/initiatives'
+import { Route as SlugJournalRouteImport } from './routes/$slug/journal'
 import { Route as SlugMembersRouteImport } from './routes/$slug/members'
 import { Route as SlugMyIssuesRouteImport } from './routes/$slug/my-issues'
 import { Route as SlugProjectsRouteImport } from './routes/$slug/projects'
@@ -128,6 +129,11 @@ const SlugInboxRoute = SlugInboxRouteImport.update({
 const SlugInitiativesRoute = SlugInitiativesRouteImport.update({
   id: '/initiatives',
   path: '/initiatives',
+  getParentRoute: () => SlugRouteRoute,
+} as any)
+const SlugJournalRoute = SlugJournalRouteImport.update({
+  id: '/journal',
+  path: '/journal',
   getParentRoute: () => SlugRouteRoute,
 } as any)
 const SlugMembersRoute = SlugMembersRouteImport.update({
@@ -359,6 +365,7 @@ export interface FileRoutesByFullPath {
   '/$slug/drafts': typeof SlugDraftsRoute
   '/$slug/inbox': typeof SlugInboxRoute
   '/$slug/initiatives': typeof SlugInitiativesRoute
+  '/$slug/journal': typeof SlugJournalRoute
   '/$slug/members': typeof SlugMembersRoute
   '/$slug/my-issues': typeof SlugMyIssuesRoute
   '/$slug/projects': typeof SlugProjectsRoute
@@ -416,6 +423,7 @@ export interface FileRoutesByTo {
   '/$slug/drafts': typeof SlugDraftsRoute
   '/$slug/inbox': typeof SlugInboxRoute
   '/$slug/initiatives': typeof SlugInitiativesRoute
+  '/$slug/journal': typeof SlugJournalRoute
   '/$slug/members': typeof SlugMembersRoute
   '/$slug/my-issues': typeof SlugMyIssuesRoute
   '/$slug/projects': typeof SlugProjectsRoute
@@ -474,6 +482,7 @@ export interface FileRoutesById {
   '/$slug/drafts': typeof SlugDraftsRoute
   '/$slug/inbox': typeof SlugInboxRoute
   '/$slug/initiatives': typeof SlugInitiativesRoute
+  '/$slug/journal': typeof SlugJournalRoute
   '/$slug/members': typeof SlugMembersRoute
   '/$slug/my-issues': typeof SlugMyIssuesRoute
   '/$slug/projects': typeof SlugProjectsRoute
@@ -533,6 +542,7 @@ export interface FileRouteTypes {
     | '/$slug/drafts'
     | '/$slug/inbox'
     | '/$slug/initiatives'
+    | '/$slug/journal'
     | '/$slug/members'
     | '/$slug/my-issues'
     | '/$slug/projects'
@@ -590,6 +600,7 @@ export interface FileRouteTypes {
     | '/$slug/drafts'
     | '/$slug/inbox'
     | '/$slug/initiatives'
+    | '/$slug/journal'
     | '/$slug/members'
     | '/$slug/my-issues'
     | '/$slug/projects'
@@ -647,6 +658,7 @@ export interface FileRouteTypes {
     | '/$slug/drafts'
     | '/$slug/inbox'
     | '/$slug/initiatives'
+    | '/$slug/journal'
     | '/$slug/members'
     | '/$slug/my-issues'
     | '/$slug/projects'
@@ -793,6 +805,13 @@ declare module '@tanstack/react-router' {
       path: '/initiatives'
       fullPath: '/$slug/initiatives'
       preLoaderRoute: typeof SlugInitiativesRouteImport
+      parentRoute: typeof SlugRouteRoute
+    }
+    '/$slug/journal': {
+      id: '/$slug/journal'
+      path: '/journal'
+      fullPath: '/$slug/journal'
+      preLoaderRoute: typeof SlugJournalRouteImport
       parentRoute: typeof SlugRouteRoute
     }
     '/$slug/members': {
@@ -1100,6 +1119,7 @@ interface SlugRouteRouteChildren {
   SlugDraftsRoute: typeof SlugDraftsRoute
   SlugInboxRoute: typeof SlugInboxRoute
   SlugInitiativesRoute: typeof SlugInitiativesRoute
+  SlugJournalRoute: typeof SlugJournalRoute
   SlugMembersRoute: typeof SlugMembersRoute
   SlugMyIssuesRoute: typeof SlugMyIssuesRoute
   SlugProjectsRoute: typeof SlugProjectsRoute
@@ -1150,6 +1170,7 @@ const SlugRouteRouteChildren: SlugRouteRouteChildren = {
   SlugDraftsRoute: SlugDraftsRoute,
   SlugInboxRoute: SlugInboxRoute,
   SlugInitiativesRoute: SlugInitiativesRoute,
+  SlugJournalRoute: SlugJournalRoute,
   SlugMembersRoute: SlugMembersRoute,
   SlugMyIssuesRoute: SlugMyIssuesRoute,
   SlugProjectsRoute: SlugProjectsRoute,

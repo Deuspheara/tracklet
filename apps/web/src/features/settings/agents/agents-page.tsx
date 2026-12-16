@@ -1,9 +1,11 @@
 /** Agent actions: what waits for a decision, runs, what was done (and undone), and the rules. */
 
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { errorMessage } from "@/api/errors";
 import { List, Row, Section } from "@/components/tracklet/page";
 import { Button } from "@/components/ui/button";
+import { useJournalShown } from "@/features/journal/flag";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { ago } from "@/lib/dates";
@@ -17,7 +19,8 @@ import { Runs } from "./runs";
 import { type Call, callTitle, sentence, statusWord } from "./words";
 
 export function AgentsPage() {
-  const { id: ws, directory } = useWorkspace();
+  const { id: ws, slug, directory } = useWorkspace();
+  const journal = useJournalShown();
   const query = useQuery(adminQueries.agents(ws));
   const data = query.data;
   return (
@@ -44,6 +47,18 @@ export function AgentsPage() {
           <Section
             title={t("agentSettings.changes")}
             description={t("agentSettings.changes.description")}
+            actions={
+              journal && (
+                <Link
+                  to="/$slug/journal"
+                  params={{ slug }}
+                  search={{ who: "agents" }}
+                  className="text-link underline"
+                >
+                  {t("journal.fromAgents")}
+                </Link>
+              )
+            }
           >
             <List empty={t("agentSettings.nothingYet")}>
               {data.calls.map((call) => (
