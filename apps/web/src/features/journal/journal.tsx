@@ -1,6 +1,6 @@
 /** Who did what, and Undo where the server says it can still be taken back. */
 
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { errorMessage } from "@/api/errors";
@@ -10,7 +10,11 @@ import { Avatar } from "@/components/tracklet/avatar";
 import { EmptyState } from "@/components/tracklet/empty-state";
 import { Segmented } from "@/components/tracklet/segmented";
 import { Button } from "@/components/ui/button";
+import { SessionRecap } from "@/features/agent/session-recap";
+import { signatureWords } from "@/features/agent/signed";
 import { describeChange } from "@/features/issue-detail/feed";
+import { adminQueries } from "@/features/settings/admin-api";
+import { going } from "@/features/settings/agents/words";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { ago } from "@/lib/dates";
@@ -50,6 +54,10 @@ export function Journal({
   const { id: ws } = useWorkspace();
   const query = useInfiniteQuery(journalOptions(ws, who, mine));
   const entries = query.data?.pages.flatMap((page) => page.items);
+  // The newest line of each session carries its recap.
+  const heads = new Map<string, Entry>();
+  for (const entry of entries ?? [])
+    if (entry.run_id && !heads.has(entry.run_id)) heads.set(entry.run_id, entry);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-2 px-6 py-2 max-sm:px-3">
@@ -83,7 +91,11 @@ export function Journal({
         <div className="min-h-0 flex-1 overflow-y-auto">
           <ol aria-label={t("issue.activity")} className="divide-y divide-panel">
             {entries?.map((entry) => (
-              <Line key={`${entry.kind}:${entry.id}`} entry={entry} />
+              <Line
+                key={`${entry.kind}:${entry.id}`}
+                entry={entry}
+                head={!!entry.run_id && heads.get(entry.run_id) === entry}
+              />
             ))}
           </ol>
           {query.hasNextPage && (
@@ -103,7 +115,15 @@ export function Journal({
   );
 }
 
-function Line({ entry }: { entry: Entry }) {
+/** The recap of a session, where the reader may see it: otherwise nothing. */
+function GroupRecap({ run }: { run: string }) {
+  const { id: ws } = useWorkspace();
+  const { data } = useQuery({ ...adminQueries.agentRun(ws, run), retry: false });
+  if (!data || going(data)) return null;
+  return <SessionRecap recap={data.recap} />;
+}
+
+function Line({ entry, head }: { entry: Entry; head: boolean }) {
   const { id: ws, slug } = useWorkspace();
   const client = useQueryClient();
   const undo = useMutation({
@@ -116,8 +136,10 @@ function Line({ entry }: { entry: Entry }) {
   });
   const { can, why } = entry.undo;
   const through = entry.actor.type === "agent" ? (entry.via ?? t("journal.agent")) : entry.via;
+  const signed = signatureWords(entry.signature);
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-6 py-2.5 max-sm:px-3">
+      {head && entry.run_id && <GroupRecap run={entry.run_id} />}
       <Avatar name={entry.actor.name} />
       <div className="flex min-w-0 flex-1 basis-52 flex-col">
         <Link
@@ -136,6 +158,7 @@ function Line({ entry }: { entry: Entry }) {
           {said(entry)}
           <span className="text-xs"> · {ago(entry.at)}</span>
         </p>
+        {signed && <p className="break-words text-xs text-fg-tertiary">{signed}</p>}
       </div>
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
         {why && <span className="text-xs text-fg-tertiary">{REASONS[why]}</span>}
