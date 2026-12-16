@@ -209,6 +209,11 @@ pub fn set_trap_exiting(on: bool) {
     EXITING.with(|e| e.set(on));
 }
 
+/// A closed overlay is being rendered for its exit: its enter animations must not play again.
+pub(crate) fn overlay_exiting() -> bool {
+    EXITING.with(std::cell::Cell::get)
+}
+
 /// Take focus into `el` (modal, popover) when it opens, keep Tab / Shift-Tab inside and give
 /// focus back to the invoker when Esc closes it. `key` names the trap (one per overlay kind). Call during render; the invoker is
 /// recorded at paint time (the last focused element outside the trap).

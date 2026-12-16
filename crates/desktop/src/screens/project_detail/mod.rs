@@ -133,12 +133,7 @@ impl Tracklet {
                     .flex_1()
                     .min_h_0()
                     .flex()
-                    .child(ui::motion::swap(
-                        "project-tab",
-                        tab as u8,
-                        ui::motion::Enter::rise(),
-                        div().flex_1().min_w_0().h_full().flex().child(body),
-                    ))
+                    .child(div().flex_1().min_w_0().h_full().flex().child(body))
                     .children(panel),
             )
             .into_any_element()

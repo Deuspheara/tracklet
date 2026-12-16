@@ -4,19 +4,17 @@
 //! Entry points: `Render::render` (window root), `main_pane`. Layout: title bar over sidebar frame |
 //! nav bar over main pane.
 //! Depends on: `action_wiring` (keyboard actions), `overlays_layer`, `invite_prompt` (invitation
-//! link confirmation), `page_motion` (page transitions), screens' `render_*` methods.
+//! link confirmation), screens' `render_*` methods.
 
 mod action_wiring;
 mod invite_prompt;
 mod overlays_layer;
-mod page_motion;
 
 use super::*;
 use crate::i18n;
 use crate::screens::projects::DetailTab;
 
 use overlays_layer::attach_layers;
-pub use page_motion::PageMotion;
 
 impl Tracklet {
     /// Main pane: the view, arriving with its page transition. Pages with their own header move
@@ -45,7 +43,7 @@ impl Tracklet {
             _ => None,
         };
         if let Some(page) = page {
-            return self.page_swap(page);
+            return pane(page);
         }
         let content = match self.view.clone() {
             View::Gallery => self.render_gallery(cx),
@@ -58,9 +56,28 @@ impl Tracklet {
             .flex()
             .flex_col()
             .child(self.render_list_header(cx))
-            .child(self.list_swap(content))
+            .child(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .w_full()
+                    .flex()
+                    .flex_col()
+                    .child(content),
+            )
             .into_any_element()
     }
+}
+
+/// The box a whole page or an open issue fills. No transition: the new page shows at once.
+fn pane(content: AnyElement) -> AnyElement {
+    div()
+        .flex_1()
+        .min_w_0()
+        .h_full()
+        .flex()
+        .child(content)
+        .into_any_element()
 }
 
 impl Render for Tracklet {
@@ -107,10 +124,9 @@ impl Render for Tracklet {
         let early = self.collect_early_layers(window, cx);
         // Page transitions compare what shows now with the previous frame.
         ui::motion::begin_frame();
-        self.observe_page();
         let detail = self.render_issue_detail(cx);
         let main = match detail {
-            Some(d) => self.page_swap(d),
+            Some(d) => pane(d),
             None => self.render_main_pane(cx),
         };
         let insights = self.render_insights_dock(window, cx);
