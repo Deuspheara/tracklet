@@ -60,6 +60,20 @@ export type AppChange = {
     model_id: string;
 };
 
+export type AppGrant = {
+    /**
+     * To hand to the app. Single use, for two minutes.
+     */
+    code: string;
+};
+
+export type AppGrantRequest = {
+    /**
+     * base64url, without padding, of the SHA-256 of the app's secret.
+     */
+    challenge: string;
+};
+
 /**
  * Each list newest first.
  */
@@ -75,6 +89,10 @@ export type Archive = {
 };
 
 export type AuthOptions = {
+    /**
+     * The desktop app can sign in through this page. Absent from older servers.
+     */
+    app_sign_in: boolean;
     /**
      * The development sign-in (no email) is on.
      */
@@ -2175,6 +2193,27 @@ export type RequestAccountDeletionCodeResponses = {
 };
 
 export type RequestAccountDeletionCodeResponse = RequestAccountDeletionCodeResponses[keyof RequestAccountDeletionCodeResponses];
+
+export type CreateAppGrantData = {
+    body: AppGrantRequest;
+    path?: never;
+    query?: never;
+    url: '/api/web/app-grants';
+};
+
+export type CreateAppGrantErrors = {
+    400: ErrorBody;
+    401: ErrorBody;
+    403: ErrorBody;
+};
+
+export type CreateAppGrantError = CreateAppGrantErrors[keyof CreateAppGrantErrors];
+
+export type CreateAppGrantResponses = {
+    200: AppGrant;
+};
+
+export type CreateAppGrantResponse = CreateAppGrantResponses[keyof CreateAppGrantResponses];
 
 export type DevSignInData = {
     body: EmailRequest;
