@@ -80,8 +80,9 @@ const icon = (tool: string) =>
   ICONS[tool] ?? (/^(create|post|add)_/.test(tool) ? SquarePlus : Pencil);
 
 const LINE =
-  "mx-2 my-px flex min-h-10.5 items-center gap-2 rounded-(--radius-item) pr-2 pl-2.5 hover:bg-row-hover max-sm:flex-wrap";
-const BUTTONS = "flex shrink-0 justify-end gap-1 max-sm:w-full max-sm:pb-1.5 sm:w-40";
+  "mx-2 my-px flex min-h-10.5 items-center gap-2 rounded-(--radius-item) pr-2 pl-2.5 hover:bg-row-hover";
+// On a phone a line holds the request alone: opening it shows the buttons.
+const BUTTONS = "flex w-40 shrink-0 justify-end gap-1 max-sm:hidden";
 const UNDER = "mr-2 mb-2 ml-13 max-sm:ml-2";
 
 /** The part of a line that opens it: what is asked. */
@@ -107,7 +108,7 @@ function Head({
       type="button"
       aria-expanded={open}
       onClick={onToggle}
-      className="ui-button flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-(--radius-item) py-2 text-left font-medium text-fg max-sm:basis-full"
+      className="ui-button flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-(--radius-item) py-2 text-left font-medium text-fg"
     >
       <ChevronRight
         size={16}
@@ -122,8 +123,11 @@ function Head({
       {verb && (
         <span className={`shrink-0 sm:min-w-28 ${removes ? "text-danger" : ""}`}>{verb}</span>
       )}
-      {identifier && (
-        <span className="w-16 shrink-0 font-mono text-xs font-normal text-fg-meta">
+      {/* Kept when empty on a wide screen, so that titles start in one column. */}
+      {verb && (
+        <span
+          className={`w-16 shrink-0 font-mono text-xs font-normal text-fg-meta ${identifier ? "" : "max-sm:hidden"}`}
+        >
           {identifier}
         </span>
       )}
@@ -134,6 +138,15 @@ function Head({
         </span>
       )}
     </button>
+  );
+}
+
+/** When a request lapses, in a column of its own. */
+function Expiry({ at }: { at?: number }) {
+  return (
+    <span className="mr-1 shrink-0 text-xs text-fg-tertiary max-md:hidden">
+      {at !== undefined && t("agentSettings.expires", { time: until(at) })}
+    </span>
   );
 }
 
@@ -159,7 +172,11 @@ function Same({
           onToggle={() => setOpen(!open)}
           toggle={toggle}
         />
-        {!open && (
+        {/* The first to lapse; the column holds when the group is open. */}
+        <Expiry at={open ? undefined : Math.min(...approvals.map((a) => a.expires_at))} />
+        {open ? (
+          <div className="w-40 shrink-0 max-sm:hidden" />
+        ) : (
           <div className={BUTTONS}>
             {!first.hidden && (
               <Button size="sm" variant="outline" aria-expanded={false} onClick={look}>
@@ -223,9 +240,7 @@ function ApprovalRow({ approval, batch, onDecided }: Common & { approval: Approv
           }}
           toggle={toggle}
         />
-        <span className="mr-1 shrink-0 text-xs text-fg-tertiary max-md:hidden">
-          {t("agentSettings.expires", { time: until(approval.expires_at) })}
-        </span>
+        <Expiry at={approval.expires_at} />
         {/* Once the request is open or being refused, the buttons are under the line. */}
         {open || refusing ? (
           <div className="w-40 shrink-0 max-sm:hidden" />

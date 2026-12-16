@@ -1,4 +1,5 @@
 /** A running team plan, for the workspace's admins: its seats and who holds them. */
+
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { errorMessage, errorStatus } from "@/api/errors";
@@ -17,6 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Switch } from "@/components/ui/switch";
 import { useWorkspace } from "@/features/workspace/context";
 import { locale, t } from "@/i18n";
+import { useLast } from "@/lib/use-last";
 import { refusal } from "./account";
 import { monthly } from "./price";
 import { SeatCount, seatsIn } from "./seat-count";
@@ -33,6 +35,7 @@ export function TeamPlan({ team, onChange }: { team: TeamBillingStatus; onChange
   const [search, setSearch] = useState("");
   const [typed, setTyped] = useState(String(team.seats));
   const [asked, setAsked] = useState<number | null>(null);
+  const shown = useLast(asked);
 
   // Whatever the answer, what is shown may no longer be true.
   const settled = { meta: { quiet: true }, onSettled: onChange };
@@ -198,10 +201,10 @@ export function TeamPlan({ team, onChange }: { team: TeamBillingStatus; onChange
 
       <Dialog open={asked !== null} onOpenChange={(open) => !open && setAsked(null)}>
         <DialogContent showCloseButton={false} className="gap-3 p-5 sm:max-w-md">
-          {asked !== null && (
+          {shown !== null && (
             <>
-              <DialogTitle>{t("billing.team.ask", { count: asked })}</DialogTitle>
-              <DialogDescription>{t(asking(asked), { total: monthly(asked) })}</DialogDescription>
+              <DialogTitle>{t("billing.team.ask", { count: shown })}</DialogTitle>
+              <DialogDescription>{t(asking(shown), { total: monthly(shown) })}</DialogDescription>
               <div className="mt-1 flex justify-end gap-2">
                 <Button variant="outline" onClick={() => setAsked(null)}>
                   {t("common.cancel")}
@@ -209,7 +212,7 @@ export function TeamPlan({ team, onChange }: { team: TeamBillingStatus; onChange
                 <Button
                   onClick={() => {
                     setAsked(null);
-                    change.mutate({ path, body: { seats: asked } });
+                    change.mutate({ path, body: { seats: shown } });
                   }}
                 >
                   {t("billing.team.change")}

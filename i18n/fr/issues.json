@@ -409,6 +409,11 @@
     "one": "{count} ticket sélectionné",
     "other": "{count} tickets sélectionnés"
   },
+  "menu.change": "Modifier",
+  "menu.plan": "Planifier",
+  "menu.link": "Lier",
+  "menu.follow": "Suivre",
+  "menu.copyExport": "Copier et exporter",
   "menu.nothing": "Rien à choisir",
   "menu.chosen": "choisi",
   "menu.anotherDate": "Autre date…",

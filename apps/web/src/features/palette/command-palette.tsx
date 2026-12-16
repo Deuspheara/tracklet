@@ -43,7 +43,7 @@ export function CommandPalette({
         className="top-[18vh] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-(--size-palette-w)"
       >
         <DialogTitle className="sr-only">{t("commands.menu")}</DialogTitle>
-        {open && <Palette close={() => onOpenChange(false)} />}
+        <Palette close={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   );

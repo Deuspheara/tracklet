@@ -43,7 +43,7 @@ export function Milestones({ projectId }: { projectId: string }) {
             </button>
             <EditableText
               aria-label={t("milestones.name")}
-              className="flex-1 border-transparent"
+              className="flex-1 border-transparent bg-transparent"
               value={m.name}
               onSave={(name) => send(update("milestone", m.id, { name }))}
             />

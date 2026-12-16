@@ -36,7 +36,7 @@ export function InviteDialog({
       <DialogContent className="gap-4 p-5 sm:max-w-md">
         <DialogTitle>{t("admin.invite.title")}</DialogTitle>
         <DialogDescription>{t("admin.invite.description")}</DialogDescription>
-        {open && <InviteForm onDone={() => onOpenChange(false)} />}
+        <InviteForm onDone={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   );

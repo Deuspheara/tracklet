@@ -26,6 +26,8 @@ export function TeamLinks({
   const at = useRouterState({ select: (state) => state.location });
   const here =
     at.pathname.includes(`/team/${team.key}`) ||
+    // An issue of the team: its folder stays, so the sidebar does not jump on opening one.
+    at.pathname.includes(`/issue/${team.key}-`) ||
     (at.search as { team?: unknown }).team === team.key;
   const [open, toggle] = useOpen(`team:${team.id}`, here || only || !!waiting);
   const params = { slug, key: team.key };

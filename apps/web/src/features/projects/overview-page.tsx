@@ -46,7 +46,7 @@ function Overview({ projectId }: { projectId: string }) {
         <article className="mx-auto w-full max-w-[808px] px-6 pt-8 pb-16">
           <EditableText
             aria-label={t("projects.projectName")}
-            className="h-10 w-full border-transparent px-0 text-heading font-semibold"
+            className="h-10 w-full border-transparent bg-transparent px-0 text-heading font-semibold"
             value={project.name}
             onSave={(name) => change({ name })}
           />
@@ -54,7 +54,7 @@ function Overview({ projectId }: { projectId: string }) {
             aria-label={t("projects.summary")}
             placeholder={t("projects.summaryHint")}
             required={false}
-            className="w-full border-transparent px-0"
+            className="w-full border-transparent bg-transparent px-0"
             value={project.summary}
             onSave={(summary) => change({ summary })}
           />

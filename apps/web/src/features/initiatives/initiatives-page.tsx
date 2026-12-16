@@ -46,7 +46,7 @@ export function InitiativesPage() {
           </Button>
         }
       />
-      <fieldset className="flex shrink-0 flex-wrap gap-1 border-b border-subtle px-6 py-2 max-sm:px-3">
+      <fieldset className="flex shrink-0 gap-1 overflow-x-auto border-b border-subtle px-6 py-2 max-sm:px-3">
         <legend className="sr-only">{t("field.status")}</legend>
         {[{ stored: null, label: t("initiatives.all") }, ...STATUSES].map((s) => (
           <button
@@ -54,7 +54,7 @@ export function InitiativesPage() {
             type="button"
             aria-pressed={status === s.stored}
             onClick={() => setStatus(s.stored)}
-            className="rounded-md px-2.5 py-1 text-xs font-medium text-fg-tertiary hover:text-fg aria-pressed:bg-control-active aria-pressed:text-fg"
+            className="shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium text-fg-tertiary hover:text-fg aria-pressed:bg-control-active aria-pressed:text-fg"
           >
             {s.label}
           </button>
