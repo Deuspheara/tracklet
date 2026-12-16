@@ -1619,6 +1619,54 @@ export type Reported = {
     id: string;
 };
 
+/**
+ * An approval waiting, as `GET /workspaces/{id}/ai` shows it.
+ */
+export type ReviewApproval = {
+    created_at: number;
+    effect: string;
+    expires_at: number;
+    /**
+     * What it is about is not the reader's to see: the summary says so.
+     */
+    hidden: boolean;
+    id: string;
+    requested_for: string;
+    requested_name?: string | null;
+    rows: number;
+    run_id?: string | null;
+    summary: string;
+    tool: string;
+    why: string;
+};
+
+export type ReviewItem = {
+    approval: ReviewApproval;
+    at: number;
+    kind: 'approval';
+    team_id?: string | null;
+} | {
+    at: number;
+    kind: 'triage';
+    team_id: string;
+    waiting: Waiting;
+};
+
+export type ReviewQueue = {
+    /**
+     * Oldest first.
+     */
+    items: Array<ReviewItem>;
+    /**
+     * How many are put off.
+     */
+    snoozed: number;
+    /**
+     * How many wait for each team that has any, whatever `team` asks for.
+     */
+    teams: Array<TeamCount>;
+};
+
 export type RolledOver = {
     /**
      * The cycle the issues are in now.
@@ -1753,6 +1801,11 @@ export type TeamBillingStatus = {
      * Whether this server sells team plans.
      */
     sells: boolean;
+};
+
+export type TeamCount = {
+    count: number;
+    id: string;
 };
 
 export type TriageDecision = Verdict & {
@@ -4033,6 +4086,36 @@ export type ReportContentResponses = {
 };
 
 export type ReportContentResponse = ReportContentResponses[keyof ReportContentResponses];
+
+export type GetReviewData = {
+    body?: never;
+    path: {
+        ws: string;
+    };
+    query?: {
+        /**
+         * Only what concerns this team.
+         */
+        team?: string;
+        /**
+         * List the issues put off too.
+         */
+        snoozed?: boolean;
+    };
+    url: '/api/web/workspaces/{ws}/review';
+};
+
+export type GetReviewErrors = {
+    404: ErrorBody;
+};
+
+export type GetReviewError = GetReviewErrors[keyof GetReviewErrors];
+
+export type GetReviewResponses = {
+    200: ReviewQueue;
+};
+
+export type GetReviewResponse = GetReviewResponses[keyof GetReviewResponses];
 
 export type GetShellData = {
     body?: never;

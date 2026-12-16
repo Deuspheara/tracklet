@@ -9,6 +9,9 @@
 mod shown;
 mod store;
 
+/// The most approvals the queue of things to check lists.
+const QUEUED: i64 = 200;
+
 use super::calls::{self, Decided, NewCall, Verdict};
 use super::privacy::Viewer;
 use super::runs;
@@ -63,6 +66,23 @@ pub(super) async fn person(st: &AppState, a: &Authed, ws: Uuid) -> ApiResult<i64
         .ok_or_else(|| ApiError::forbidden("members only"))
 }
 
+/// The approvals waiting that `account`, signed in as themselves, may look at in `ws`: what was
+/// asked for them, or all of them for an admin. Oldest first, each with the issue it is about
+/// when the account may read it.
+pub(crate) async fn waiting_for(
+    st: &AppState,
+    ctx: &sync_server::AuthCtx,
+    admin: bool,
+) -> ApiResult<Vec<(J, Option<Uuid>)>> {
+    let mut viewer = Viewer::new(st, ctx).await?;
+    let reader = Reader {
+        workspace: ctx.workspace_id,
+        account: ctx.user_id,
+        admin,
+    };
+    shown::approvals(st, reader, &mut viewer, QUEUED).await
+}
+
 /// What waits, what was done and what ran: a member's own, an admin's everyone's.
 async fn overview(
     State(st): State<AppState>,
@@ -78,7 +98,8 @@ async fn overview(
         account: a.account_id,
         admin,
     };
-    let approvals = shown::approvals(&st, reader, &mut viewer).await?;
+    let approvals = shown::approvals(&st, reader, &mut viewer, shown::LISTED).await?;
+    let approvals: Vec<J> = approvals.into_iter().map(|(a, _)| a).collect();
     let calls = shown::calls(&st, reader, &mut viewer).await?;
     let started = shown::runs(&st, reader, &mut viewer).await?;
     Ok(Json(json!({
@@ -108,7 +129,16 @@ struct Decision {
     approve: bool,
     #[serde(default)]
     batch: Option<u32>,
+    /// Why not; the agent is told. With a rejection only.
+    #[serde(default)]
+    reason: Option<String>,
+    /// The tool's arguments as the person changed them. With an approval only.
+    #[serde(default)]
+    input: Option<J>,
 }
+
+/// Longest reason of a rejection, in characters.
+const REASON_MAX: usize = 1000;
 
 async fn decide(
     State(st): State<AppState>,
@@ -118,9 +148,16 @@ async fn decide(
 ) -> ApiResult<Json<Decided>> {
     person(&st, &a, ws).await?;
     authz::require_scope(a.scopes, Scope::Write, "this sign-in cannot write")?;
+    let reason = body.reason.as_deref().map(str::trim);
+    let reason = reason.filter(|r| !r.is_empty() && !body.approve);
+    if reason.is_some_and(|r| r.chars().count() > REASON_MAX) {
+        return Err(ApiError::bad("say why in 1,000 characters or less"));
+    }
     let verdict = Verdict {
         approve: body.approve,
         batch: body.batch.filter(|_| body.approve),
+        reason: reason.map(str::to_string),
+        input: body.input.filter(|_| body.approve),
     };
     let decided = calls::decide(&st, ws, approval, a.account_id, verdict).await?;
     Ok(Json(decided))
