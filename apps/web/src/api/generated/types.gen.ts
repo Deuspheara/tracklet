@@ -29,6 +29,17 @@ export type Activity = {
     to?: string | null;
 };
 
+export type Actor = {
+    /**
+     * The account the change is recorded under: for an agent, the person it acted for.
+     */
+    id: string;
+    name: string;
+    type: ActorType;
+};
+
+export type ActorType = 'person' | 'agent' | 'connector' | 'tracklet';
+
 /**
  * One change an app made.
  */
@@ -155,6 +166,11 @@ export type Blocked = {
     blocked_at: number;
     name: string;
     user_id: string;
+};
+
+export type CanUndo = {
+    can: boolean;
+    why?: Why | null;
 };
 
 export type ChangeEvent = {
@@ -687,6 +703,29 @@ export type EmailRequest = {
     device?: string | null;
     email: string;
 };
+
+export type Entry = {
+    actor: Actor;
+    at: number;
+    change?: Activity | null;
+    /**
+     * The comment's first words.
+     */
+    comment?: string | null;
+    /**
+     * The change's or the comment's id; the issue's for `created`.
+     */
+    id: string;
+    issue: IssueLink;
+    kind: EntryKind;
+    undo: CanUndo;
+    /**
+     * The key or app an agent came through, told to its owner and to admins.
+     */
+    via?: string | null;
+};
+
+export type EntryKind = 'created' | 'change' | 'comment';
 
 /**
  * The body of every refused request.
@@ -1259,9 +1298,26 @@ export type NewTeam = {
 };
 
 /**
+ * Why nothing was undone, and the issue to look at.
+ */
+export type NotUndone = {
+    error: string;
+    issue: IssueLink;
+    why: Why;
+};
+
+/**
  * What deleting the account does to one workspace.
  */
 export type Outcome = 'leave' | 'handover_needed' | 'deleted_with_you';
+
+export type Page = {
+    items: Array<Entry>;
+    /**
+     * Absent on the last page.
+     */
+    next_cursor?: string | null;
+};
 
 export type Part = {
     issues: number;
@@ -1725,6 +1781,10 @@ export type TriageQueue = {
     waiting: Array<Waiting>;
 };
 
+export type Undone = {
+    issue: IssueLink;
+};
+
 export type Verdict = {
     action: 'accept';
 } | {
@@ -1744,6 +1804,11 @@ export type Waiting = {
      */
     snoozed_until?: number | null;
 };
+
+/**
+ * Why an entry cannot be taken back.
+ */
+export type Why = 'changed_since' | 'touched_by_others' | 'not_reversible' | 'no_right';
 
 export type WorkflowStatus = {
     color: string;
@@ -3641,6 +3706,69 @@ export type TriageIssueResponses = {
 };
 
 export type TriageIssueResponse = TriageIssueResponses[keyof TriageIssueResponses];
+
+export type GetJournalData = {
+    body?: never;
+    path: {
+        ws: string;
+    };
+    query?: {
+        /**
+         * The `next_cursor` of the page before.
+         */
+        cursor?: string;
+        limit?: number;
+        who?: unknown;
+        /**
+         * Only the issues you made or have.
+         */
+        mine?: boolean;
+        /**
+         * Only this issue.
+         */
+        issue?: string;
+    };
+    url: '/api/web/workspaces/{ws}/journal';
+};
+
+export type GetJournalErrors = {
+    400: ErrorBody;
+    401: ErrorBody;
+};
+
+export type GetJournalError = GetJournalErrors[keyof GetJournalErrors];
+
+export type GetJournalResponses = {
+    200: Page;
+};
+
+export type GetJournalResponse = GetJournalResponses[keyof GetJournalResponses];
+
+export type UndoJournalData = {
+    body?: never;
+    path: {
+        ws: string;
+        entry: string;
+    };
+    query?: never;
+    url: '/api/web/workspaces/{ws}/journal/{entry}/undo';
+};
+
+export type UndoJournalErrors = {
+    401: ErrorBody;
+    403: NotUndone;
+    404: ErrorBody;
+    409: NotUndone;
+    422: ErrorBody;
+};
+
+export type UndoJournalError = UndoJournalErrors[keyof UndoJournalErrors];
+
+export type UndoJournalResponses = {
+    200: Undone;
+};
+
+export type UndoJournalResponse = UndoJournalResponses[keyof UndoJournalResponses];
 
 export type LinkPreviewData = {
     body?: never;

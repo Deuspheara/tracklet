@@ -38,6 +38,7 @@ mod events;
 mod files;
 mod inbox;
 pub mod issues;
+pub(crate) mod journal;
 mod moderation;
 mod previews;
 mod projects;
@@ -138,6 +139,7 @@ fn api() -> OpenApiRouter<AppState> {
         .merge(cycles::routes())
         .merge(archive::routes())
         .merge(activity::routes())
+        .merge(journal::routes())
         .merge(text::routes())
         .merge(changes::routes())
         .merge(events::routes())

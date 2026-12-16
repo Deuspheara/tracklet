@@ -17,21 +17,21 @@ use uuid::Uuid;
 const REPO: &str = "acme/app";
 const LINK: &str = "link_pr_to_issue";
 
-struct Rig {
-    srv: Srv,
-    mail: Mailbox,
-    fake: FakeGitHub,
-    owner: String,
-    me: Uuid,
-    ws: Uuid,
-    team: String,
+pub(crate) struct Rig {
+    pub(crate) srv: Srv,
+    pub(crate) mail: Mailbox,
+    pub(crate) fake: FakeGitHub,
+    pub(crate) owner: String,
+    pub(crate) me: Uuid,
+    pub(crate) ws: Uuid,
+    pub(crate) team: String,
     /// A personal API key of the owner.
-    key: String,
-    issues: Vec<Uuid>,
+    pub(crate) key: String,
+    pub(crate) issues: Vec<Uuid>,
 }
 
 /// A workspace connected to a repository with `n` open pull requests, and `n` issues.
-async fn rig(pool: PgPool, n: i64) -> Rig {
+pub(crate) async fn rig(pool: PgPool, n: i64) -> Rig {
     let fake = FakeGitHub::start().await.unwrap();
     let settings = fake.settings();
     let (srv, mail) = server(pool, |c| c.github_app = Some(settings)).await;
@@ -108,7 +108,7 @@ impl Rig {
     }
 
     /// Invite `email` with `role`; returns their session.
-    async fn join(&self, email: &str, role: i64) -> String {
+    pub(crate) async fn join(&self, email: &str, role: i64) -> String {
         let path = format!("/workspaces/{}/invitations", self.ws);
         let body = json!({"email": email, "role": role, "team_id": self.team});
         let (s, invitation) = self
@@ -128,7 +128,7 @@ impl Rig {
         session
     }
 
-    async fn call(&self, key: &str, tool: &str, input: J) -> J {
+    pub(crate) async fn call(&self, key: &str, tool: &str, input: J) -> J {
         let body = json!({"workspace": self.ws, "input": input});
         let path = format!("/api/v1/ai/tools/{tool}");
         let (s, j) = self
@@ -140,7 +140,7 @@ impl Rig {
     }
 
     /// Link pull request `pr` to issue `issue`.
-    async fn link(&self, issue: usize, pr: i64) -> J {
+    pub(crate) async fn link(&self, issue: usize, pr: i64) -> J {
         let input =
             json!({"issue": format!("ENG-{issue}"), "pull_request": format!("{REPO}#{pr}")});
         self.call(&self.key, LINK, input).await
@@ -157,7 +157,7 @@ impl Rig {
             .await
     }
 
-    async fn undo(&self, session: &str, call: &J) -> (u16, J) {
+    pub(crate) async fn undo(&self, session: &str, call: &J) -> (u16, J) {
         let path = format!(
             "/workspaces/{}/ai/calls/{}/undo",
             self.ws,
@@ -196,7 +196,7 @@ impl Rig {
             .await
     }
 
-    async fn rule(&self, rule: &str) {
+    pub(crate) async fn rule(&self, rule: &str) {
         let body = json!({"enabled": true, "confirm_writes": false, "pull_request_access": rule});
         let (s, j) = self.put_settings(&self.owner, body).await;
         assert_eq!(s, 200, "{j}");
@@ -246,7 +246,7 @@ impl Rig {
     }
 
     /// A run of `by`, going, that was asked about ENG-1.
-    async fn a_run(&self, by: Uuid) -> Uuid {
+    pub(crate) async fn a_run(&self, by: Uuid) -> Uuid {
         let id = Uuid::now_v7();
         sqlx::query(
             "INSERT INTO ai_runs (id, workspace_id, created_by, prompt, model, status)
@@ -273,7 +273,7 @@ impl Rig {
         self.edit(issue, json!({"title": title})).await;
     }
 
-    async fn edit(&self, issue: usize, mut body: J) {
+    pub(crate) async fn edit(&self, issue: usize, mut body: J) {
         let path = format!("/api/v1/issues/{}", self.issues[issue - 1]);
         body["workspace"] = json!(self.ws);
         let (s, j) = self

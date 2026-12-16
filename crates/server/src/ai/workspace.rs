@@ -205,9 +205,9 @@ impl WorkspaceTool {
         sqlx::query!(
             "INSERT INTO api_tokens
                  (token_hash, account_id, workspace_id, kind, scopes, name, expires_at,
-                  grant_id, origin_token)
+                  grant_id, origin_token, call_id)
              SELECT $1, $2, $3, 'run', $4, 'agent run', now() + interval '5 minutes',
-                    c.grant_id, CASE WHEN c.grant_id IS NULL THEN c.token_id END
+                    c.grant_id, CASE WHEN c.grant_id IS NULL THEN c.token_id END, wanted.id
              FROM (SELECT $5::uuid AS id) wanted
              LEFT JOIN ai_tool_calls c ON c.id = wanted.id",
             hash,
@@ -396,6 +396,19 @@ impl Tool for WorkspaceTool {
     async fn undo(&self, ctx: &ActingContext, undo: &J) -> Result<(), ToolError> {
         if self.spec.undo != UndoKind::Inverse {
             return Err(ToolError::Invalid("this cannot be undone".into()));
+        }
+        // Only if nobody else has worked on it since (TRK-442).
+        if let Some(named) = undo["issue"].as_str() {
+            let (issue, identifier) = read::issue(&self.st, ctx, named).await?;
+            let touched =
+                crate::web::journal::created_then_touched(&self.st, ctx.workspace, &issue)
+                    .await
+                    .map_err(|e| unavailable(e.1))?;
+            if touched {
+                return Err(ToolError::TargetChanged(format!(
+                    "someone else has worked on {identifier} since: open it to decide"
+                )));
+            }
         }
         self.ask(ctx, "delete_issue", undo).await.map(|_| ())
     }

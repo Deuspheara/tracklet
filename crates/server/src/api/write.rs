@@ -18,6 +18,14 @@ pub(crate) async fn run(st: &AppState, ctx: &sync_server::AuthCtx, ops: Vec<Op>)
             if ctx.token.is_some() {
                 crate::change_origins::settle(st, ctx.workspace_id, tx_id, sync_id).await?;
             }
+            // The change is made: failing here would have the client make it twice.
+            if let Some(token) = ctx.token
+                && let Err(e) =
+                    crate::change_authors::of_write(st, ctx.workspace_id, tx_id, sync_id, token)
+                        .await
+            {
+                tracing::warn!(error = %e, "a change's author was not noted");
+            }
             Ok(sync_id)
         }
         ServerMsg::Nack { error, .. } => Err(ApiError(
