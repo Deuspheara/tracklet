@@ -11,6 +11,8 @@
 //! imports such a file instead of reading the source;
 //! `--erase-account <email> [--apply]` erases a person who asked for it (`erase`), saying what
 //! would go until given `--apply`;
+//! `--disable-second-factor <email>` turns two-step verification off for someone who lost both the
+//! authenticator app and the recovery codes (check who is asking first);
 //! `--erase-workspace <slug> [--apply] [--force]` deletes a workspace and everything in it
 //! (`erase_workspace`), saying what would go until given `--apply`; one with more than one person
 //! in it only with `--force`;
@@ -38,6 +40,7 @@ pub const AGENT: &str = "--agent-token";
 pub const FORMAT: &str = "--format-markdown";
 pub const IMPORT: &str = "--import";
 pub const ERASE: &str = "--erase-account";
+pub const SECOND_FACTOR_OFF: &str = "--disable-second-factor";
 pub const ERASE_WORKSPACE: &str = "--erase-workspace";
 pub const REVIEW: &str = "--review-workspace";
 pub const RESTART_SYNCS: &str = "--restart-syncs";
@@ -51,6 +54,7 @@ const USAGE: &str = "usage: server --adopt-workspace --into <slug> [--from <slug
                      \x20      server --import linear <slug> [--from <file>] [--save <file>] [--apply]\n\
                      \x20      server --import github <slug> <owner/repo> --team <KEY> [...]\n\
                      \x20      server --erase-account <email> [--apply]\n\
+                     \x20      server --disable-second-factor <email>\n\
                      \x20      server --erase-workspace <slug> [--apply] [--force]\n\
                      \x20      server --review-workspace\n\
                      \x20      server --restart-syncs\n\
@@ -94,6 +98,16 @@ pub async fn run(st: &AppState, args: &[String]) -> anyhow::Result<()> {
                 println!("{line}");
             }
         }
+        Some(SECOND_FACTOR_OFF) => {
+            let [_, email] = args else {
+                anyhow::bail!(USAGE)
+            };
+            if crate::second_factor::disable_for(st, email).await? {
+                println!("two-step verification is now off for this account");
+            } else {
+                println!("this account had no two-step verification");
+            }
+        }
         Some(ERASE_WORKSPACE) => {
             let [_, slug, flags @ ..] = args else {
                 anyhow::bail!(USAGE)
@@ -133,6 +147,11 @@ pub async fn run(st: &AppState, args: &[String]) -> anyhow::Result<()> {
                 .as_ref()
                 .ok_or_else(|| anyhow::anyhow!("set TOKEN_VAULT_KEYS_FILE first"))?;
             let done = crate::vault::reseal_all(&st.pg, keys).await?;
+            let secrets = crate::second_factor::reseal_all(&st.pg, keys).await?;
+            println!(
+                "{secrets} two-step secrets sealed under key {}",
+                keys.current()
+            );
             println!(
                 "{done} connections' tokens sealed under key {}",
                 keys.current()

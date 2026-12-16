@@ -44,5 +44,12 @@
   "mail.passkey.removed.subject": "A passkey was removed from your account",
   "mail.passkey.removed.title": "Passkey removed",
   "mail.passkey.removed.intro": "The passkey “{name}” was removed from your Tracklet account.",
-  "mail.passkey.note": "If this was not you, sign in with a mail code and check your passkeys and devices in Settings."
+  "mail.passkey.note": "If this was not you, sign in with a mail code and check your passkeys and devices in Settings.",
+  "mail.secondFactor.on.subject": "Two-step verification is on",
+  "mail.secondFactor.on.title": "Two-step verification on",
+  "mail.secondFactor.on.intro": "Signing in to your Tracklet account with an email code now also asks for a code from your authenticator app.",
+  "mail.secondFactor.off.subject": "Two-step verification is off",
+  "mail.secondFactor.off.title": "Two-step verification off",
+  "mail.secondFactor.off.intro": "Two-step verification was turned off on your Tracklet account.",
+  "mail.secondFactor.note": "If this was not you, sign in and check your security settings and devices."
 }

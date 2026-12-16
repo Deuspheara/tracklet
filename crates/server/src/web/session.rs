@@ -9,11 +9,13 @@
 mod store;
 
 use super::common::{Done, ErrorBody};
+use super::second_factor::{self, SecondFactorRequired};
 use crate::auth::{
     APP_TOKEN, BROWSER_SESSION, Proof, account_for_email, create_session, normalize_email,
 };
 use crate::throttle::ClientIp;
 use crate::{error::*, signin, state::*};
+use axum::response::{IntoResponse, Response};
 use axum::{
     Json,
     extract::{FromRequestParts, State},
@@ -259,13 +261,14 @@ pub(super) fn set_cookie(st: &AppState, token: Option<&str>) -> ApiResult<Header
 pub(super) type WithCookie<T> = (AppendHeaders<Vec<(HeaderName, HeaderValue)>>, Json<T>);
 
 /// Start a session for `email`: a token for the installed app on `device`, a cookie otherwise.
-async fn signed_in(
-    st: &AppState,
-    email: &str,
-    device: Option<String>,
-) -> ApiResult<WithCookie<SessionInfo>> {
+async fn signed_in(st: &AppState, email: &str, device: Option<String>) -> ApiResult<Response> {
     let (account, _) = account_for_email(st, email).await?;
-    opened(st, account, device, Proof::Mail).await
+    if let Some(ticket) = crate::second_factor::challenge(st, account).await? {
+        return Ok(second_factor::required(ticket));
+    }
+    Ok(opened(st, account, device, Proof::Mail)
+        .await?
+        .into_response())
 }
 
 /// Start a session of `account`, shown by `proof`.
@@ -335,14 +338,14 @@ async fn request_code(
 /// Redeem a mailed code and start a session.
 #[utoipa::path(post, path = "/auth/verify", operation_id = "verifyCode",
     request_body = CodeRequest,
-    responses((status = 200, body = SessionInfo), (status = 400, body = ErrorBody), (status = 429, body = ErrorBody)))]
+    responses((status = 200, body = SessionInfo), (status = 400, body = ErrorBody), (status = 403, body = SecondFactorRequired), (status = 429, body = ErrorBody)))]
 async fn verify_code(
     State(st): State<AppState>,
     _: FromApp,
     headers: HeaderMap,
     ClientIp(ip): ClientIp,
     Json(b): Json<CodeRequest>,
-) -> ApiResult<WithCookie<SessionInfo>> {
+) -> ApiResult<Response> {
     let device = native_device(&headers, b.device.as_deref());
     let body = signin::VerifyBody {
         token: None,
@@ -372,14 +375,14 @@ async fn peek_link(
 /// Redeem a mailed sign-in link and start a session.
 #[utoipa::path(post, path = "/auth/link", operation_id = "followLink",
     request_body = LinkRequest,
-    responses((status = 200, body = SessionInfo), (status = 400, body = ErrorBody), (status = 429, body = ErrorBody)))]
+    responses((status = 200, body = SessionInfo), (status = 400, body = ErrorBody), (status = 403, body = SecondFactorRequired), (status = 429, body = ErrorBody)))]
 async fn follow_link(
     State(st): State<AppState>,
     _: FromApp,
     headers: HeaderMap,
     ClientIp(ip): ClientIp,
     Json(b): Json<LinkRequest>,
-) -> ApiResult<WithCookie<SessionInfo>> {
+) -> ApiResult<Response> {
     let device = native_device(&headers, b.device.as_deref());
     let body = signin::VerifyBody {
         token: Some(b.token),
@@ -399,7 +402,7 @@ async fn dev_sign_in(
     _: FromApp,
     headers: HeaderMap,
     Json(b): Json<EmailRequest>,
-) -> ApiResult<WithCookie<SessionInfo>> {
+) -> ApiResult<Response> {
     let device = native_device(&headers, b.device.as_deref());
     if !st.cfg.dev_auth {
         return Err(ApiError::forbidden("dev login is disabled"));

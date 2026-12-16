@@ -1,7 +1,7 @@
 //! Passkeys (TRK-455, real Postgres): made shortly after signing in, then enough on their own;
 //! every answer is checked, and removing one ends what it opened. The device is played by a key
 //! in software.
-use crate::support;
+use crate::{second_factor, support};
 
 use aws_lc_rs::{
     digest,
@@ -11,7 +11,7 @@ use aws_lc_rs::{
 use reqwest::Method;
 use serde_cbor_2::Value;
 use serde_json::{Value as J, json};
-use server::config::ReviewConfig;
+use server::{config::ReviewConfig, vault::VaultKeys};
 use sqlx::PgPool;
 use support::*;
 
@@ -509,4 +509,22 @@ async fn restore_keys_are_made_fresh_replaced_and_dropped(pool: PgPool) {
         .unwrap();
     server::passkeys::prune(&pool).await.unwrap();
     assert_eq!(count().await.unwrap(), 0);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_restore_key_does_not_skip_the_second_step(pool: PgPool) {
+    let (srv, mail) = server(pool.clone(), |c| {
+        c.public_url = SITE.into();
+        c.android_apps = vec![("app.test".into(), vec![vec!["AB"; 32].join(":")])];
+        c.vault_keys = Some(VaultKeys::parse(second_factor::KEY).unwrap());
+    })
+    .await;
+    let ada = phone(&srv, &mail, "ada@key.test").await;
+    let mut device = android_device();
+    assert_eq!(keep_restore_key(&srv, &ada, &mut device).await, 200);
+    second_factor::turn_on(&srv, &ada).await;
+
+    let (status, refused) = restore_with(&srv, &device).await;
+    assert_eq!(status, 403, "{refused}");
+    assert!(refused["token"].is_null());
 }

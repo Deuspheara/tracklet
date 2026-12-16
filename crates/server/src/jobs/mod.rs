@@ -123,6 +123,9 @@ async fn maintenance(st: AppState) {
     if let Err(e) = crate::passkeys::prune(&st.pg).await {
         tracing::warn!(error = %e, "old passkey questions and restore keys could not be pruned");
     }
+    if let Err(e) = crate::second_factor::prune(&st.pg).await {
+        tracing::warn!(error = %e, "unfinished sign-ins could not be pruned");
+    }
     if let Err(e) = crate::signin::prune(&st.pg).await {
         tracing::warn!(?e, "pruning expired sign-in data failed");
     }

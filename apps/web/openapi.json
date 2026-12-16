@@ -273,6 +273,15 @@
               }
             }
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondFactorRequired"
+                }
+              }
+            }
+          },
           "429": {
             "content": {
               "application/json": {
@@ -493,6 +502,59 @@
               }
             }
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/auth/second-factor": {
+      "post": {
+        "operationId": "finishSignIn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecondFactorAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionInfo"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "429": {
             "content": {
               "application/json": {
@@ -560,6 +622,15 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondFactorRequired"
                 }
               }
             }
@@ -1730,6 +1801,207 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PasskeyQuestion"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/second-factor": {
+      "get": {
+        "operationId": "secondFactorStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondFactorStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/second-factor/confirm": {
+      "post": {
+        "operationId": "confirmSecondFactor",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecondFactorCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodes"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/second-factor/disable": {
+      "post": {
+        "operationId": "disableSecondFactor",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecondFactorCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/second-factor/recovery-codes": {
+      "post": {
+        "operationId": "newRecoveryCodes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecondFactorCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCodes"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/web/second-factor/setup": {
+      "post": {
+        "summary": "Ask for a new secret. Only shortly after signing in.",
+        "operationId": "setUpSecondFactor",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondFactorSetup"
                 }
               }
             }
@@ -9612,6 +9884,21 @@
           }
         }
       },
+      "RecoveryCodes": {
+        "type": "object",
+        "description": "Shown once.",
+        "required": [
+          "codes"
+        ],
+        "properties": {
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "Refusal": {
         "type": "string",
         "description": "Why a deletion was refused, and what holds now.",
@@ -9914,6 +10201,95 @@
               "null"
             ],
             "description": "Where the charge for more seats must still be confirmed; until then the number is the\nold one. Absent: the change is made."
+          }
+        }
+      },
+      "SecondFactorAnswer": {
+        "type": "object",
+        "required": [
+          "second_factor",
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Six digits of the authenticator app, or a recovery code."
+          },
+          "device": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name of an installed app's device, which is then answered with a token."
+          },
+          "second_factor": {
+            "type": "string"
+          }
+        }
+      },
+      "SecondFactorCode": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "SecondFactorRequired": {
+        "type": "object",
+        "description": "The mail was right and a second step is asked. `error` is what an app that does not know this\nanswer shows.",
+        "required": [
+          "error",
+          "second_factor"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "second_factor": {
+            "type": "string",
+            "description": "To send back with the code, within five minutes."
+          }
+        }
+      },
+      "SecondFactorSetup": {
+        "type": "object",
+        "required": [
+          "secret",
+          "uri"
+        ],
+        "properties": {
+          "secret": {
+            "type": "string",
+            "description": "To type into the authenticator app."
+          },
+          "uri": {
+            "type": "string",
+            "description": "The same as an `otpauth://` address, to show as a QR code."
+          }
+        }
+      },
+      "SecondFactorStatus": {
+        "type": "object",
+        "required": [
+          "available",
+          "enabled",
+          "recovery_codes_left"
+        ],
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "Whether this server can offer it."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "recovery_codes_left": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

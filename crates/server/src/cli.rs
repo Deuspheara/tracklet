@@ -132,6 +132,7 @@ async fn run(args: Vec<String>, reports: bool) -> anyhow::Result<()> {
             crate::operator::FORMAT,
             crate::operator::IMPORT,
             crate::operator::ERASE,
+            crate::operator::SECOND_FACTOR_OFF,
             crate::operator::ERASE_WORKSPACE,
             crate::operator::REVIEW,
             crate::operator::RESTART_SYNCS,

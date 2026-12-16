@@ -1705,6 +1705,13 @@ export type Records = {
 };
 
 /**
+ * Shown once.
+ */
+export type RecoveryCodes = {
+    codes: Array<string>;
+};
+
+/**
  * Why a deletion was refused, and what holds now.
  */
 export type Refusal = 'handover_needed' | 'preview_changed' | 'workspace_deletion_unsupported' | 'in_progress';
@@ -1816,6 +1823,54 @@ export type SeatsChange = {
      * old one. Absent: the change is made.
      */
     pay_url?: string | null;
+};
+
+export type SecondFactorAnswer = {
+    /**
+     * Six digits of the authenticator app, or a recovery code.
+     */
+    code: string;
+    /**
+     * The name of an installed app's device, which is then answered with a token.
+     */
+    device?: string | null;
+    second_factor: string;
+};
+
+export type SecondFactorCode = {
+    code: string;
+};
+
+/**
+ * The mail was right and a second step is asked. `error` is what an app that does not know this
+ * answer shows.
+ */
+export type SecondFactorRequired = {
+    error: string;
+    /**
+     * To send back with the code, within five minutes.
+     */
+    second_factor: string;
+};
+
+export type SecondFactorSetup = {
+    /**
+     * To type into the authenticator app.
+     */
+    secret: string;
+    /**
+     * The same as an `otpauth://` address, to show as a QR code.
+     */
+    uri: string;
+};
+
+export type SecondFactorStatus = {
+    /**
+     * Whether this server can offer it.
+     */
+    available: boolean;
+    enabled: boolean;
+    recovery_codes_left: number;
 };
 
 export type Segment = {
@@ -2234,6 +2289,7 @@ export type FollowLinkData = {
 
 export type FollowLinkErrors = {
     400: ErrorBody;
+    403: SecondFactorRequired;
     429: ErrorBody;
 };
 
@@ -2347,6 +2403,7 @@ export type RestoreSignInData = {
 
 export type RestoreSignInErrors = {
     400: ErrorBody;
+    403: ErrorBody;
     429: ErrorBody;
 };
 
@@ -2357,6 +2414,26 @@ export type RestoreSignInResponses = {
 };
 
 export type RestoreSignInResponse = RestoreSignInResponses[keyof RestoreSignInResponses];
+
+export type FinishSignInData = {
+    body: SecondFactorAnswer;
+    path?: never;
+    query?: never;
+    url: '/api/web/auth/second-factor';
+};
+
+export type FinishSignInErrors = {
+    400: ErrorBody;
+    429: ErrorBody;
+};
+
+export type FinishSignInError = FinishSignInErrors[keyof FinishSignInErrors];
+
+export type FinishSignInResponses = {
+    200: SessionInfo;
+};
+
+export type FinishSignInResponse = FinishSignInResponses[keyof FinishSignInResponses];
 
 export type SignOutData = {
     body?: never;
@@ -2386,6 +2463,7 @@ export type VerifyCodeData = {
 
 export type VerifyCodeErrors = {
     400: ErrorBody;
+    403: SecondFactorRequired;
     429: ErrorBody;
 };
 
@@ -2983,6 +3061,106 @@ export type RestoreKeyOptionsResponses = {
 };
 
 export type RestoreKeyOptionsResponse = RestoreKeyOptionsResponses[keyof RestoreKeyOptionsResponses];
+
+export type SecondFactorStatusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/web/second-factor';
+};
+
+export type SecondFactorStatusErrors = {
+    401: ErrorBody;
+};
+
+export type SecondFactorStatusError = SecondFactorStatusErrors[keyof SecondFactorStatusErrors];
+
+export type SecondFactorStatusResponses = {
+    200: SecondFactorStatus;
+};
+
+export type SecondFactorStatusResponse = SecondFactorStatusResponses[keyof SecondFactorStatusResponses];
+
+export type ConfirmSecondFactorData = {
+    body: SecondFactorCode;
+    path?: never;
+    query?: never;
+    url: '/api/web/second-factor/confirm';
+};
+
+export type ConfirmSecondFactorErrors = {
+    400: ErrorBody;
+    403: ErrorBody;
+    429: ErrorBody;
+};
+
+export type ConfirmSecondFactorError = ConfirmSecondFactorErrors[keyof ConfirmSecondFactorErrors];
+
+export type ConfirmSecondFactorResponses = {
+    200: RecoveryCodes;
+};
+
+export type ConfirmSecondFactorResponse = ConfirmSecondFactorResponses[keyof ConfirmSecondFactorResponses];
+
+export type DisableSecondFactorData = {
+    body: SecondFactorCode;
+    path?: never;
+    query?: never;
+    url: '/api/web/second-factor/disable';
+};
+
+export type DisableSecondFactorErrors = {
+    400: ErrorBody;
+    429: ErrorBody;
+};
+
+export type DisableSecondFactorError = DisableSecondFactorErrors[keyof DisableSecondFactorErrors];
+
+export type DisableSecondFactorResponses = {
+    200: Done;
+};
+
+export type DisableSecondFactorResponse = DisableSecondFactorResponses[keyof DisableSecondFactorResponses];
+
+export type NewRecoveryCodesData = {
+    body: SecondFactorCode;
+    path?: never;
+    query?: never;
+    url: '/api/web/second-factor/recovery-codes';
+};
+
+export type NewRecoveryCodesErrors = {
+    400: ErrorBody;
+    429: ErrorBody;
+};
+
+export type NewRecoveryCodesError = NewRecoveryCodesErrors[keyof NewRecoveryCodesErrors];
+
+export type NewRecoveryCodesResponses = {
+    200: RecoveryCodes;
+};
+
+export type NewRecoveryCodesResponse = NewRecoveryCodesResponses[keyof NewRecoveryCodesResponses];
+
+export type SetUpSecondFactorData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/web/second-factor/setup';
+};
+
+export type SetUpSecondFactorErrors = {
+    400: ErrorBody;
+    403: ErrorBody;
+};
+
+export type SetUpSecondFactorError = SetUpSecondFactorErrors[keyof SetUpSecondFactorErrors];
+
+export type SetUpSecondFactorResponses = {
+    200: SecondFactorSetup;
+};
+
+export type SetUpSecondFactorResponse = SetUpSecondFactorResponses[keyof SetUpSecondFactorResponses];
 
 export type GetSessionData = {
     body?: never;

@@ -125,23 +125,52 @@ pub fn seal(
     provider: &str,
     t: &Tokens,
 ) -> anyhow::Result<Sealed> {
-    let version = keys.current();
-    let key = keys
-        .key(version)
-        .ok_or_else(|| anyhow::anyhow!("no vault key"))?;
     let plain = PlainOut {
         a: t.access.expose(),
         r: t.refresh.as_ref().map(Secret::expose),
     };
-    let mut buffer = serde_json::to_vec(&plain)?;
+    seal_bytes(keys, connection, provider, serde_json::to_vec(&plain)?)
+}
+
+/// `plain`, sealed for the row `row` used as `what`.
+pub fn seal_bytes(
+    keys: &VaultKeys,
+    row: Uuid,
+    what: &str,
+    mut plain: Vec<u8>,
+) -> anyhow::Result<Sealed> {
+    let version = keys.current();
+    let key = keys
+        .key(version)
+        .ok_or_else(|| anyhow::anyhow!("no vault key"))?;
     let nonce = key
-        .seal_in_place_append_tag(Aad::from(aad(connection, provider, version)), &mut buffer)
+        .seal_in_place_append_tag(Aad::from(aad(row, what, version)), &mut plain)
         .map_err(|_| anyhow::anyhow!("the vault could not seal"))?;
     Ok(Sealed {
         version,
         nonce: nonce.as_ref().to_vec(),
-        sealed: buffer,
+        sealed: plain,
     })
+}
+
+/// What `seal_bytes` sealed for this row and use, or `None`.
+pub fn open_bytes(keys: &VaultKeys, row: Uuid, what: &str, s: &Sealed) -> Option<Vec<u8>> {
+    if s.sealed.len() > MAX_SEALED {
+        return None;
+    }
+    let key = keys.key(s.version)?;
+    let nonce: [u8; NONCE_LEN] = s.nonce.as_slice().try_into().ok()?;
+    let mut buffer = s.sealed.clone();
+    let length = key
+        .open_in_place(
+            Nonce::assume_unique_for_key(nonce),
+            Aad::from(aad(row, what, s.version)),
+            &mut buffer,
+        )
+        .ok()?
+        .len();
+    buffer.truncate(length);
+    Some(buffer)
 }
 
 /// The pair in `s`, or `None` when it does not open (another row, another key, changed bytes).
@@ -152,20 +181,8 @@ pub fn open(
     s: &Sealed,
     expires_at_ms: Option<i64>,
 ) -> Option<Tokens> {
-    if s.sealed.len() > MAX_SEALED {
-        return None;
-    }
-    let key = keys.key(s.version)?;
-    let nonce: [u8; NONCE_LEN] = s.nonce.as_slice().try_into().ok()?;
-    let mut buffer = s.sealed.clone();
-    let opened = key
-        .open_in_place(
-            Nonce::assume_unique_for_key(nonce),
-            Aad::from(aad(connection, provider, s.version)),
-            &mut buffer,
-        )
-        .ok()?;
-    let read: Option<PlainIn> = serde_json::from_slice(opened).ok();
+    let mut buffer = open_bytes(keys, connection, provider, s)?;
+    let read: Option<PlainIn> = serde_json::from_slice(&buffer).ok();
     buffer.fill(0);
     let read = read?;
     Some(Tokens {
