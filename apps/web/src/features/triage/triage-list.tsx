@@ -239,7 +239,7 @@ function Row({
       aria-label={`${issue.identifier} ${issue.title}`}
       data-active={active || undefined}
       onMouseMove={onHover}
-      className={`flex h-12 items-center gap-2.5 border-b border-subtle px-5 data-active:bg-row-hover ${checked ? "bg-row-selected" : ""}`}
+      className={`flex min-h-12 items-center gap-2.5 border-b border-subtle px-5 max-sm:flex-wrap max-sm:gap-x-2 max-sm:px-3 max-sm:py-2 data-active:bg-row-hover ${checked ? "bg-row-selected" : ""}`}
     >
       <PriorityPicker
         value={issue.priority}
@@ -258,7 +258,7 @@ function Row({
       <Link
         to="/$slug/issue/$identifier"
         params={{ slug, identifier: issue.identifier }}
-        className="min-w-0 flex-1 truncate font-medium text-fg"
+        className="min-w-0 flex-1 truncate font-medium text-fg max-sm:basis-[calc(100%-7rem)]"
       >
         {issue.title}
       </Link>
@@ -267,8 +267,10 @@ function Row({
           {t("triage.snoozedUntil", { date: formatDate(snoozed_until) })}
         </span>
       )}
-      <Avatar name={creator} />
-      <span className="w-16 shrink-0 text-right text-xs text-fg-tertiary">
+      <span className="max-sm:hidden">
+        <Avatar name={creator} />
+      </span>
+      <span className="w-16 shrink-0 text-right text-xs text-fg-tertiary max-sm:mr-auto max-sm:text-left">
         {ago(issue.created_at)}
       </span>
       <IconButton label={t("triage.accept")} onClick={() => onAsk("accept")}>

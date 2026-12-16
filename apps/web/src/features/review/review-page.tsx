@@ -36,39 +36,35 @@ export function ReviewPage({
     void client.invalidateQueries({ queryKey: [{ _id: "getReview", path: { ws } }] });
   return (
     <>
-      <PageHeader
-        crumbs={[t("review.title")]}
-        actions={
-          <>
-            {(snoozed || !!query.data?.snoozed) && (
-              <button
-                type="button"
-                aria-pressed={snoozed}
-                onClick={() => setSnoozed(!snoozed)}
-                className="ui-button flex h-7 items-center rounded-md border border-strong px-2.5 font-medium text-fg-tertiary aria-pressed:bg-control-active aria-pressed:text-fg"
-              >
-                {snoozed
-                  ? t("triage.hideSnoozed")
-                  : t("triage.showSnoozed", { count: query.data?.snoozed ?? 0 })}
-              </button>
-            )}
-            <select
-              aria-label={t("review.team")}
-              value={team?.key ?? ""}
-              onChange={(e) => onTeam(e.target.value || undefined)}
-              className="ui-button h-7 rounded-md border border-strong bg-control px-2 text-fg"
-            >
-              <option value="">{t("review.allTeams")}</option>
-              {[...lookups.teamsByKey.values()].map((each) => (
-                <option key={each.id} value={each.key}>
-                  {each.name}
-                  {counts.has(each.id) ? ` (${counts.get(each.id)})` : ""}
-                </option>
-              ))}
-            </select>
-          </>
-        }
-      />
+      <PageHeader crumbs={[t("review.title")]} />
+      <div className="flex flex-wrap items-center gap-2 px-5 py-2 max-sm:px-3">
+        {(snoozed || !!query.data?.snoozed) && (
+          <button
+            type="button"
+            aria-pressed={snoozed}
+            onClick={() => setSnoozed(!snoozed)}
+            className="ui-button flex h-7 items-center rounded-md border border-strong px-2.5 font-medium text-fg-tertiary aria-pressed:bg-control-active aria-pressed:text-fg"
+          >
+            {snoozed
+              ? t("triage.hideSnoozed")
+              : t("triage.showSnoozed", { count: query.data?.snoozed ?? 0 })}
+          </button>
+        )}
+        <select
+          aria-label={t("review.team")}
+          value={team?.key ?? ""}
+          onChange={(e) => onTeam(e.target.value || undefined)}
+          className="ui-button h-7 rounded-md border border-strong bg-control px-2 text-fg"
+        >
+          <option value="">{t("review.allTeams")}</option>
+          {[...lookups.teamsByKey.values()].map((each) => (
+            <option key={each.id} value={each.key}>
+              {each.name}
+              {counts.has(each.id) ? ` (${counts.get(each.id)})` : ""}
+            </option>
+          ))}
+        </select>
+      </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {query.error && (
           <EmptyState title={t("review.loadFailed")}>{errorMessage(query.error)}</EmptyState>
