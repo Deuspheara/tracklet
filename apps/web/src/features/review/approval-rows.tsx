@@ -30,7 +30,13 @@ import {
   edited,
   fixed,
 } from "@/features/settings/agents/approval-input";
-import { type Approval, batchOffer, canBatch, reason } from "@/features/settings/agents/words";
+import {
+  type Approval,
+  batchOffer,
+  canBatch,
+  reason,
+  sentence,
+} from "@/features/settings/agents/words";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { until } from "@/lib/dates";
