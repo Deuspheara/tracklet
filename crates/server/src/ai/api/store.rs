@@ -42,6 +42,7 @@ pub(super) async fn pending_approvals(
            JOIN ai_tool_calls c ON c.id = p.call_id
            LEFT JOIN accounts b ON b.id = p.requested_for
            WHERE p.workspace_id = $1 AND p.status = 'pending' AND ($2 OR p.requested_for = $3)
+             AND p.expires_at > now()
            ORDER BY p.created_at LIMIT $4"#,
         r.workspace,
         r.admin,

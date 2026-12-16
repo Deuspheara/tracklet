@@ -12,28 +12,37 @@ use serde_json::{Value as J, json};
 use uuid::Uuid;
 
 /// Rows of each list a page shows.
-const LISTED: i64 = 50;
+pub(super) const LISTED: i64 = 50;
 
 pub(super) async fn approvals(
     st: &AppState,
     reader: Reader,
     viewer: &mut Viewer<'_>,
-) -> ApiResult<Vec<J>> {
+    limit: i64,
+) -> ApiResult<Vec<(J, Option<Uuid>)>> {
     let mut waiting = vec![];
-    for p in store::pending_approvals(&st.pg, reader, LISTED).await? {
+    for p in store::pending_approvals(&st.pg, reader, limit).await? {
         let open = p.requested_for == reader.account || viewer.sees(Some(&p.preview)).await?;
         let summary = if open {
             p.preview["summary"].clone()
         } else {
             json!(HIDDEN)
         };
-        waiting.push(json!({
+        let targets = p.preview["targets"].as_array();
+        let issue = targets
+            .into_iter()
+            .flatten()
+            .find(|t| t["kind"] == "issue")
+            .and_then(|t| t["id"].as_str()?.parse().ok())
+            .filter(|_| open);
+        let shown = json!({
             "id": p.id, "why": p.why, "tool": p.tool, "run_id": p.run_id,
             "summary": summary, "effect": p.preview["effect"],
             "rows": p.preview["rows"], "requested_for": p.requested_for,
             "requested_name": p.requested_name, "hidden": !open,
             "created_at": p.created, "expires_at": p.expires,
-        }));
+        });
+        waiting.push((shown, issue));
     }
     Ok(waiting)
 }
