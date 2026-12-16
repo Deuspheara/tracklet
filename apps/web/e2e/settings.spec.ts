@@ -94,7 +94,8 @@ test("a key made for a tool works over MCP and is forgotten on leaving", async (
   expect(api.status()).toBe(200);
 
   await page.getByRole("link", { name: "API tokens" }).click();
-  await expect(page.getByText(/Agent · Claude Code/).first()).toBeVisible();
+  const keys = page.getByRole("listitem");
+  await expect(keys.filter({ hasText: "Claude Code" }).first()).toContainText("Agent");
   // A key for an automation tool may subscribe to events, which no other key may.
   const tool = unique("n8n e2e");
   await page.getByLabel("Name").fill(tool);
@@ -128,7 +129,7 @@ test("an agent is named when its key is made and renamed later", async ({ page }
   await expect(agents.getByText(name, { exact: true })).toHaveCount(0);
   // Its key is listed under the new name.
   await page.getByRole("link", { name: "API tokens" }).click();
-  await expect(page.getByText(`Agent · ${renamed}`)).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: renamed })).toContainText("Agent");
 });
 
 test("an admin sets who reaches pull requests and what bounds agents", async ({ page }) => {
