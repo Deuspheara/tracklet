@@ -94,7 +94,7 @@ pub async fn add_comment(
         let op = new_comment(&ws, &issue, id, &b.lines, b.parent_id)?;
         ws.write(vec![op]).await?;
     }
-    Ok(Json(detail(&ws, present::find(&ws, &p.issue)?)))
+    Ok(Json(detail(&ws, present::find(&ws, &p.issue)?).await))
 }
 
 /// The operation that comments on `issue` as the caller.
@@ -155,7 +155,7 @@ pub async fn edit_comment(
         }])
         .await?;
     }
-    Ok(Json(detail(&ws, present::find(&ws, &p.issue)?)))
+    Ok(Json(detail(&ws, present::find(&ws, &p.issue)?).await))
 }
 
 /// The comment named by a path, which must be on its issue.
@@ -189,7 +189,7 @@ pub async fn delete_comment(
         id: p.comment,
     }])
     .await?;
-    Ok(Json(detail(&ws, present::find(&ws, &p.issue)?)))
+    Ok(Json(detail(&ws, present::find(&ws, &p.issue)?).await))
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -234,5 +234,5 @@ pub async fn toggle_reaction(
         },
     };
     ws.write(vec![op]).await?;
-    Ok(Json(detail(&ws, present::find(&ws, &p.issue)?)))
+    Ok(Json(detail(&ws, present::find(&ws, &p.issue)?).await))
 }

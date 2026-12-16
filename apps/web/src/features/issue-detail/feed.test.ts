@@ -111,3 +111,16 @@ test("a label change says which label came and went", () => {
     "added label New and removed label Old",
   );
 });
+
+test("changes signed differently keep their own lines", () => {
+  const signed = (id: string, how: "approved" | "automatic") => ({
+    ...change(id, "a", "b"),
+    signature: { prepared_by: "assistant" as const, for_name: "Ada", validated_by: "Ada", how },
+  });
+  const feed = [signed("title", "approved"), signed("priority", "automatic")].map((event) => ({
+    kind: "event" as const,
+    at: event.created_at,
+    event,
+  }));
+  expect(mergeEvents(feed)).toHaveLength(2);
+});

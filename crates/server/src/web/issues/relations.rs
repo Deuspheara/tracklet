@@ -38,7 +38,7 @@ pub async fn add_relation(
     let other = present::find(&ws, &b.other)?.id;
     let ops = relate(&ws, b.kind, issue, other)?;
     ws.write(ops).await?;
-    Ok(Json(detail(&ws, present::find(&ws, &p.issue)?)))
+    Ok(Json(detail(&ws, present::find(&ws, &p.issue)?).await))
 }
 
 /// The operations that make `issue` the `kind` of `other`.
@@ -100,7 +100,7 @@ pub async fn remove_relation(
         id: p.relation,
     }])
     .await?;
-    Ok(Json(detail(&ws, present::find(&ws, &p.issue)?)))
+    Ok(Json(detail(&ws, present::find(&ws, &p.issue)?).await))
 }
 
 /// The row that says "`issue` is `kind` of `other`", as `(from, to, stored kind)`.

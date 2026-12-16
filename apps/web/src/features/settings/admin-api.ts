@@ -2,6 +2,8 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { core } from "@/api/core";
+import { recap } from "@/features/agent/recap";
+import { signature } from "@/features/agent/signed";
 
 const anything = z.unknown();
 
@@ -239,6 +241,7 @@ export const agents = z.object({
       on_behalf_name: z.string().nullable(),
       can_undo: z.boolean(),
       hidden: z.boolean(),
+      signature: signature.nullish(),
       created_at: z.number(),
     }),
   ),
@@ -264,6 +267,8 @@ export const agentRunDetail = z.object({
     run_minutes: z.number(),
   }),
   said: z.array(z.object({ role: z.string(), text: z.string() })),
+  /** Null to a reader who may not see the whole session. */
+  recap: recap.nullish(),
 });
 
 /** The answer to a decision: taken, or the thing changed and must be looked at again. */

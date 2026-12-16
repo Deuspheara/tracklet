@@ -10,7 +10,13 @@ use tools::Grant;
 use uuid::Uuid;
 
 /// A request of the browser app, signed in with `session`.
-async fn web(rig: &Rig, method: Method, session: &str, path: &str, body: Option<J>) -> (u16, J) {
+pub(crate) async fn web(
+    rig: &Rig,
+    method: Method,
+    session: &str,
+    path: &str,
+    body: Option<J>,
+) -> (u16, J) {
     let url = format!("{}/api/web/workspaces/{}{path}", rig.srv.base, rig.ws);
     let mut r = rig
         .srv
@@ -26,7 +32,7 @@ async fn web(rig: &Rig, method: Method, session: &str, path: &str, body: Option<
     (status, answer.json().await.unwrap_or(J::Null))
 }
 
-async fn journal(rig: &Rig, session: &str, query: &str) -> Vec<J> {
+pub(crate) async fn journal(rig: &Rig, session: &str, query: &str) -> Vec<J> {
     let path = format!("/journal?{query}");
     let (s, page) = web(rig, Method::GET, session, &path, None).await;
     assert_eq!(s, 200, "{page}");
@@ -34,7 +40,7 @@ async fn journal(rig: &Rig, session: &str, query: &str) -> Vec<J> {
 }
 
 /// The entry of `kind` whose change is of `field`.
-fn entry<'a>(items: &'a [J], kind: &str, field: Option<&str>) -> &'a J {
+pub(crate) fn entry<'a>(items: &'a [J], kind: &str, field: Option<&str>) -> &'a J {
     items
         .iter()
         .find(|e| e["kind"] == kind && field.is_none_or(|f| e["change"]["field"] == f))

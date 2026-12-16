@@ -1,6 +1,7 @@
 /** The activity of an issue in time order: its creation, recorded changes and comments. Pure. */
 
 import type { Activity, DescriptionVersion, IssueComment, IssueDetail } from "@/api/generated";
+import { signatureWords } from "@/features/agent/signed";
 import { t } from "@/i18n";
 import { PRIORITIES } from "@/lib/priority";
 
@@ -49,7 +50,8 @@ const TOGETHER_MS = 5000;
 /** What a forge did is told in long lines, each of which keeps its own. */
 const fromForge = ({ field }: Activity) => field === "github" || field === "external";
 
-/** Joins the changes one person made within five seconds, as the desktop does. */
+/** Joins the changes one person made within five seconds, as the desktop does, when they are
+ * signed alike: one line says one signature. */
 export function mergeEvents(feed: FeedItem[]): FeedLine[] {
   const lines: FeedLine[] = [];
   for (const item of feed) {
@@ -65,6 +67,7 @@ export function mergeEvents(feed: FeedItem[]): FeedLine[] {
       before.actor_id === item.event.actor_id &&
       !fromForge(before) &&
       !fromForge(item.event) &&
+      signatureWords(before.signature) === signatureWords(item.event.signature) &&
       item.at - last.at <= TOGETHER_MS
     ) {
       last.events.push(item.event);
