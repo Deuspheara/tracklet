@@ -68,7 +68,7 @@ pub(super) async fn person(st: &AppState, a: &Authed, ws: Uuid) -> ApiResult<i64
 
 /// The approvals waiting that `account`, signed in as themselves, may look at in `ws`: what was
 /// asked for them, or all of them for an admin. Oldest first, each with the issue it is about
-/// when the account may read it.
+/// when the account may read it, and with the arguments of those it may see in full.
 pub(crate) async fn waiting_for(
     st: &AppState,
     ctx: &sync_server::AuthCtx,
@@ -80,7 +80,16 @@ pub(crate) async fn waiting_for(
         account: ctx.user_id,
         admin,
     };
-    shown::approvals(st, reader, &mut viewer, QUEUED).await
+    let waiting = shown::approvals(st, reader, &mut viewer, QUEUED).await?;
+    Ok(waiting
+        .into_iter()
+        .map(|mut a| {
+            if let Some(input) = a.input {
+                a.approval["input"] = input;
+            }
+            (a.approval, a.issue)
+        })
+        .collect())
 }
 
 /// What waits, what was done and what ran: a member's own, an admin's everyone's.
@@ -99,7 +108,7 @@ async fn overview(
         admin,
     };
     let approvals = shown::approvals(&st, reader, &mut viewer, shown::LISTED).await?;
-    let approvals: Vec<J> = approvals.into_iter().map(|(a, _)| a).collect();
+    let approvals: Vec<J> = approvals.into_iter().map(|a| a.approval).collect();
     let calls = shown::calls(&st, reader, &mut viewer).await?;
     let started = shown::runs(&st, reader, &mut viewer).await?;
     Ok(Json(json!({

@@ -14,6 +14,7 @@ use axum::{Json, extract::Query};
 use model::*;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use sync_server::Scope;
 use utoipa::{IntoParams, ToSchema};
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
@@ -44,6 +45,11 @@ pub struct ReviewApproval {
     pub expires_at: i64,
     /// What it is about is not the reader's to see: the summary says so.
     pub hidden: bool,
+    /// The tool's arguments, to change before approving (`input` of the approval's decision).
+    /// Absent when what they are about is not the reader's to see, or the sign-in cannot write.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schema(value_type = Option<Object>)]
+    pub input: Option<serde_json::Value>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -53,7 +59,7 @@ pub enum ReviewItem {
     Approval {
         at: i64,
         team_id: Option<Uuid>,
-        approval: ReviewApproval,
+        approval: Box<ReviewApproval>,
     },
     /// Decided with the issue's triage route.
     Triage {
@@ -160,18 +166,21 @@ async fn approvals(ws: &Workspace) -> ApiResult<Vec<ReviewItem>> {
     let st = ws.state();
     let ctx = st.ctx_for(&ws.auth, ws.id()).await?;
     let waiting = crate::ai::api::waiting_for(st, &ctx, authz::is_admin(ws.role())).await?;
+    // Arguments are for whoever can decide with them.
+    let decides = !ws.auth.is_api_token() && ws.auth.scopes.has(Scope::Write);
     waiting
         .into_iter()
         .map(|(shown, issue)| {
-            let approval: ReviewApproval =
+            let mut approval: ReviewApproval =
                 serde_json::from_value(shown).map_err(ApiError::internal)?;
+            approval.input = approval.input.filter(|_| decides);
             let team_id = issue
                 .and_then(|id| ws.row(ModelKind::Issue, id))
                 .and_then(|i| i.id_field("team_id"));
             Ok(ReviewItem::Approval {
                 at: approval.created_at,
                 team_id,
-                approval,
+                approval: Box::new(approval),
             })
         })
         .collect()

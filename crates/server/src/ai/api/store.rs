@@ -18,6 +18,7 @@ pub(super) struct Approval {
     pub(super) id: Uuid,
     pub(super) why: String,
     pub(super) preview: J,
+    pub(super) input: J,
     pub(super) tool: String,
     pub(super) run_id: Option<Uuid>,
     pub(super) requested_for: Uuid,
@@ -34,7 +35,7 @@ pub(super) async fn pending_approvals(
 ) -> sqlx::Result<Vec<Approval>> {
     sqlx::query_as!(
         Approval,
-        r#"SELECT p.id, p.why, p.preview, c.tool, c.run_id, p.requested_for,
+        r#"SELECT p.id, p.why, p.preview, c.input, c.tool, c.run_id, p.requested_for,
                   b.name AS "requested_name?",
                   (extract(epoch FROM p.created_at) * 1000)::bigint AS "created!",
                   (extract(epoch FROM p.expires_at) * 1000)::bigint AS "expires!"

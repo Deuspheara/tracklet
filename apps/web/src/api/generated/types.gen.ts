@@ -1631,6 +1631,13 @@ export type ReviewApproval = {
      */
     hidden: boolean;
     id: string;
+    /**
+     * The tool's arguments, to change before approving (`input` of the approval's decision).
+     * Absent when what they are about is not the reader's to see, or the sign-in cannot write.
+     */
+    input?: {
+        [key: string]: unknown;
+    } | null;
     requested_for: string;
     requested_name?: string | null;
     rows: number;

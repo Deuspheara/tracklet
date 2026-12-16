@@ -8977,6 +8977,13 @@
             "type": "string",
             "format": "uuid"
           },
+          "input": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The tool's arguments, to change before approving (`input` of the approval's decision).\nAbsent when what they are about is not the reader's to see, or the sign-in cannot write."
+          },
           "requested_for": {
             "type": "string",
             "format": "uuid"
