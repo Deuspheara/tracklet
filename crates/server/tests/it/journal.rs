@@ -152,6 +152,26 @@ async fn nothing_is_taken_back_over_someone_elses_work(pool: PgPool) {
     assert_eq!(issue(&rig).await["issue"]["title"], "Renamed by the agent");
 }
 
+#[sqlx::test(migrations = "../../migrations")]
+async fn an_agents_change_is_undone_by_its_person_or_an_admin_only(pool: PgPool) {
+    let rig = rig(pool, 1).await;
+    rig.edit(1, json!({"title": "Renamed by the agent"})).await;
+    let bob = rig.join("bob@example.test", ROLE_MEMBER).await;
+    let cleo = rig.join("cleo@example.test", ROLE_ADMIN).await;
+
+    let all = journal(&rig, &bob, "").await;
+    let renamed = entry(&all, "change", Some("title"));
+    assert_eq!(renamed["undo"]["can"], false, "{renamed}");
+    assert_eq!(renamed["undo"]["why"], "no_right", "{renamed}");
+    let (s, j) = take_back(&rig, &bob, renamed).await;
+    assert_eq!((s, j["why"].as_str()), (403, Some("no_right")), "{j}");
+    assert_eq!(issue(&rig).await["issue"]["title"], "Renamed by the agent");
+
+    let (s, j) = take_back(&rig, &cleo, renamed).await;
+    assert_eq!(s, 200, "{j}");
+    assert_ne!(issue(&rig).await["issue"]["title"], "Renamed by the agent");
+}
+
 /// The id of a done `create_issue` call of a run of the owner.
 async fn in_a_run(rig: &Rig) -> J {
     let call = NewCall {
