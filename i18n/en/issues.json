@@ -409,6 +409,11 @@
     "one": "{count} issues selected",
     "other": "{count} issues selected"
   },
+  "menu.change": "Change",
+  "menu.plan": "Plan",
+  "menu.link": "Link",
+  "menu.follow": "Follow",
+  "menu.copyExport": "Copy and export",
   "menu.nothing": "Nothing to choose",
   "menu.chosen": "chosen",
   "menu.anotherDate": "Another date…",

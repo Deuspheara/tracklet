@@ -232,6 +232,7 @@ test("an issue is worked on from the keyboard, the command menu and the right bu
   await page.goto(`/demo/team/ENG?filter=${words}`);
   const row = page.getByRole("link", { name: title });
   await row.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Change" }).hover();
   await page.getByRole("menuitem", { name: "Priority", exact: true }).hover();
   await page.getByRole("menuitem", { name: "High" }).click();
   await expect.poll(async () => (await now()).priority).toBe(2);
