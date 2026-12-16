@@ -51,7 +51,7 @@ export function DashboardsPage() {
           {sorted.map((dashboard) => {
             const charts = readableTiles(storedTiles(dashboard.tiles)).length;
             return (
-              <li key={dashboard.id} className="h-11 border-b border-subtle hover:bg-row-hover">
+              <li key={dashboard.id} className="h-11 border-b border-subtle row-band">
                 <Link
                   to="/$slug/dashboard/$id"
                   params={{ slug, id: dashboard.id }}

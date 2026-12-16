@@ -61,7 +61,10 @@ export function ProjectsSection({
         {projects
           .filter((p) => linked.has(p.id))
           .map((p) => (
-            <li key={p.id} className="group flex items-center rounded-md hover:bg-row-hover">
+            <li
+              key={p.id}
+              className="group flex items-center rounded-(--radius-item) hover:bg-row-hover"
+            >
               <Link
                 to="/$slug/project/$id/overview"
                 params={{ slug, id: p.id }}

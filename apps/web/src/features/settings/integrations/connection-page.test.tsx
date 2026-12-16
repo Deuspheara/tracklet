@@ -90,33 +90,64 @@ function server(answer: unknown) {
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const what = `${init?.method} ${new URL(url).pathname}`;
     asked.push({ what, body: init?.body ? JSON.parse(String(init.body)) : undefined });
-    const body = init?.method === "GET" ? answer : { url: "https://x.test/" };
+    const got = what.endsWith("/webhooks")
+      ? { configured: true, webhooks: [] }
+      : what.includes("connected-apps")
+        ? []
+        : answer;
+    const body = init?.method === "GET" ? got : { url: "https://x.test/" };
     return new Response(JSON.stringify(body), { status: 200 });
   });
   return asked;
 }
 
-const inWorkspace = (children: ReactNode) =>
-  render(<InWorkspace client={testClient()}>{children}</InWorkspace>);
+const inWorkspace = (children: ReactNode, role?: number) =>
+  render(
+    <InWorkspace client={testClient()} role={role}>
+      {children}
+    </InWorkspace>,
+  );
 
 describe("ConnectionsPage", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("lists every connector the server describes", async () => {
+  it("offers every connector the server describes, and never the test one", async () => {
     server({
       background: true,
       connectors: [
         { connector: github, configured: false, connections: 0, revoked: 0 },
+        {
+          connector: { ...standin, id: "other", name: "Other" },
+          configured: true,
+          connections: 1,
+          revoked: 0,
+        },
         { connector: standin, configured: true, connections: 1, revoked: 0 },
       ],
     });
     inWorkspace(<ConnectionsPage />);
-    const link = await screen.findByRole("link", { name: /Stand-in/ });
-    expect(link).toHaveAttribute("href", "/acme/settings/connections/standin");
-    expect(link).toHaveTextContent("Connected");
-    expect(screen.getByRole("link", { name: /GitHub/ })).toHaveTextContent(
-      "Not set up on this server",
-    );
+    const manage = await screen.findByRole("link", { name: "Manage Other" });
+    expect(manage).toHaveAttribute("href", "/acme/settings/connections/other");
+    expect(screen.queryByRole("link", { name: /Stand-in/ })).toBeNull();
+    expect(screen.getByRole("link", { name: "Connect GitHub" })).toBeVisible();
+  });
+
+  it("says when an account needs connecting again", async () => {
+    server({
+      background: true,
+      connectors: [{ connector: github, configured: true, connections: 1, revoked: 1 }],
+    });
+    inWorkspace(<ConnectionsPage />);
+    expect(await screen.findByText("Reconnect needed")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Manage GitHub" })).toBeVisible();
+  });
+
+  it("gives a member the agents and none of the tools an admin sets up", async () => {
+    const asked = server({ background: true, connectors: [] });
+    inWorkspace(<ConnectionsPage />, 1);
+    expect(screen.getByRole("link", { name: /Your agents/ })).toBeVisible();
+    expect(screen.queryByRole("link", { name: /Webhooks/ })).toBeNull();
+    expect(asked.some((a) => a.what.endsWith("/webhooks"))).toBe(false);
   });
 });
 

@@ -217,10 +217,12 @@ async fn mail_sign_in(
         lang,
     );
     let mailer = st.mailer.clone();
+    let pg = st.pg.clone();
     tokio::spawn(async move {
-        if let Err(e) = mailer.send(&email, message).await {
+        match mailer.send(&email, message).await {
+            Ok(()) => crate::mail_count::record(&pg, None, crate::mail_count::Kind::SignIn).await,
             // The address is left out of the log.
-            tracing::error!(error = %e, "sign-in mail could not be sent");
+            Err(e) => tracing::error!(error = %e, "sign-in mail could not be sent"),
         }
     });
     Ok(())
@@ -396,9 +398,11 @@ pub(crate) async fn request_erase_code(
     let message = mail::erase_message(&st.cfg.public_url, &code, EXPIRY_MINUTES, lang);
     let mailer = st.mailer.clone();
     let to = email.to_string();
+    let pg = st.pg.clone();
     tokio::spawn(async move {
-        if let Err(e) = mailer.send(&to, message).await {
-            tracing::error!(error = %e, "account deletion mail could not be sent");
+        match mailer.send(&to, message).await {
+            Ok(()) => crate::mail_count::record(&pg, None, crate::mail_count::Kind::Erase).await,
+            Err(e) => tracing::error!(error = %e, "account deletion mail could not be sent"),
         }
     });
     Ok(())

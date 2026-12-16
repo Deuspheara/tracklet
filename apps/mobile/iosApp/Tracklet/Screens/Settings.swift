@@ -126,52 +126,54 @@ private struct MainPage: View {
                     }
                 }
             }
-            Section {
+            Section(String(localized: "phone.settings.preferences")) {
                 Button {
                     model.go(page: .notifications)
                 } label: {
-                    deeper(String(localized: "phone.settings.notifications"), value: mailed)
+                    deeper(String(localized: "phone.settings.notifications"), value: mailed, icon: "bell.fill", color: .red)
                 }
                 if let plan = state.plan {
                     Button {
                         model.go(page: .subscription)
                     } label: {
-                        deeper(String(localized: "phone.settings.subscription"), value: tierName(plan.tier))
+                        deeper(String(localized: "phone.settings.subscription"), value: tierName(plan.tier), icon: "creditcard.fill", color: .green)
                     }
                 }
-                Picker(String(localized: "phone.settings.display"), selection: theme) {
+                Picker(selection: theme) {
                     Text(String(localized: "phone.settings.themeAuto")).tag(ThemeChoice.system)
                     Text(String(localized: "phone.settings.themeLight")).tag(ThemeChoice.light)
                     Text(String(localized: "phone.settings.themeDark")).tag(ThemeChoice.dark)
+                } label: {
+                    tiled(String(localized: "phone.settings.display"), "circle.lefthalf.filled", .indigo)
                 }
                 Button {
                     model.go(page: .devices)
                 } label: {
-                    deeper(String(localized: "phone.settings.devices"))
+                    deeper(String(localized: "phone.settings.devices"), icon: "iphone", color: .blue)
                 }
                 Button {
                     model.go(page: .blocked)
                 } label: {
-                    deeper(String(localized: "phone.blocked.title"))
+                    deeper(String(localized: "phone.blocked.title"), icon: "hand.raised.fill", color: .orange)
                 }
             }
-            Section {
+            Section(String(localized: "phone.settings.about")) {
                 if let address = signed.webAddress, let url = URL(string: address) {
-                    Link(String(localized: "phone.settings.openBrowser"), destination: url).tint(.primary)
+                    Link(destination: url) { tiled(String(localized: "phone.settings.openBrowser"), "safari.fill", .blue) }.tint(.primary)
                 }
                 if let url = URL(string: signed.supportAddress) {
-                    Link(String(localized: "phone.settings.help"), destination: url).tint(.primary)
+                    Link(destination: url) { tiled(String(localized: "phone.settings.help"), "questionmark", .teal) }.tint(.primary)
                 }
                 if let url = URL(string: signed.privacyAddress) {
-                    Link(String(localized: "phone.settings.privacy"), destination: url).tint(.primary)
+                    Link(destination: url) { tiled(String(localized: "phone.settings.privacy"), "lock.fill", .gray) }.tint(.primary)
                 }
                 if let url = URL(string: signed.termsAddress) {
-                    Link(String(localized: "phone.settings.terms"), destination: url).tint(.primary)
+                    Link(destination: url) { tiled(String(localized: "phone.settings.terms"), "doc.text.fill", .gray) }.tint(.primary)
                 }
                 Button {
                     model.go(page: .licences)
                 } label: {
-                    deeper(String(localized: "phone.settings.licences"))
+                    deeper(String(localized: "phone.settings.licences"), icon: "book.closed.fill", color: .gray)
                 }
             }
             if let on = state.crashReports?.boolValue {
@@ -239,10 +241,27 @@ private struct MainPage: View {
         Binding(get: { state.theme }, set: { model.display(theme: $0) })
     }
 
-    private func deeper(_ title: String, value: String = "") -> some View {
+    /// A row's title behind its symbol on a coloured tile.
+    private func tiled(_ title: String, _ icon: String, _ color: Color) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(width: 29, height: 29)
+                .background(color.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .accessibilityHidden(true)
+            Text(title).foregroundStyle(.primary)
+        }
+    }
+
+    private func deeper(_ title: String, value: String = "", icon: String? = nil, color: Color = .gray) -> some View {
         HStack {
             Paired {
-                Text(title).foregroundStyle(.primary)
+                if let icon {
+                    tiled(title, icon, color)
+                } else {
+                    Text(title).foregroundStyle(.primary)
+                }
             } second: {
                 if !value.isEmpty { Text(value).foregroundStyle(.secondary) }
             }

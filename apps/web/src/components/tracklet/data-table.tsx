@@ -92,10 +92,7 @@ export function DataTable<T extends RowData>({
               </tr>
             )}
             {rows.map((row) => (
-              <tr
-                key={row.id}
-                className="h-(--size-row-h) border-b border-subtle hover:bg-row-hover"
-              >
+              <tr key={row.id} className="h-(--size-row-h) border-b border-subtle row-cells">
                 {row.getAllCells().map((cell) => (
                   // A narrow window scrolls the table sideways; its rows stay one line high.
                   <td key={cell.id} className="px-3 whitespace-nowrap first:pl-(--size-row-pad-l)">

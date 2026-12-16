@@ -6,7 +6,9 @@
 //! Owns: `WorkspaceTool`, `all`. Tables: `ai_tool_calls.attempted_at`, short-lived
 //! `api_tokens` of kind `run`.
 //! Not allowed: acting twice for one call; a key that outlives its call.
+use super::diff;
 use super::read::{self, unavailable};
+use crate::api::view;
 use crate::state::{AppState, hash_token, new_token};
 use async_trait::async_trait;
 use axum::{
@@ -14,6 +16,7 @@ use axum::{
     body::Body,
     http::{Request, header},
 };
+use model::Row;
 use serde_json::{Map, Value as J, json};
 use std::sync::{Arc, OnceLock};
 use tools::{ActingContext, Effect, Outcome, Preview, Target, Tool, ToolError, ToolSpec, UndoKind};
@@ -190,6 +193,38 @@ fn fitted(mut value: J) -> J {
 }
 
 impl WorkspaceTool {
+    /// The fingerprint of `row` for this call.
+    async fn seen(&self, ctx: &ActingContext, row: &Row, input: &J) -> Result<String, ToolError> {
+        let v = view(&self.st, &read::auth(ctx))
+            .await
+            .map_err(|e| unavailable(e.1))?;
+        Ok(diff::fingerprint(&v, row, self.spec.name, input))
+    }
+
+    /// Refuse to act if the issue is no longer as `expected` shows it. A call shown before
+    /// issues had a fingerprint has none to compare.
+    async fn unchanged(
+        &self,
+        ctx: &ActingContext,
+        input: &J,
+        expected: &[Target],
+    ) -> Result<(), ToolError> {
+        let shown = expected.iter().find(|t| t.kind == "issue");
+        let (Some(shown), Some(named)) = (shown, input["issue"].as_str()) else {
+            return Ok(());
+        };
+        let Some(version) = &shown.version else {
+            return Ok(());
+        };
+        let (row, identifier) = read::issue(&self.st, ctx, named).await?;
+        if row.id.to_string() == shown.id && *version == self.seen(ctx, &row, input).await? {
+            return Ok(());
+        }
+        Err(ToolError::TargetChanged(format!(
+            "{identifier} changed since it was shown"
+        )))
+    }
+
     /// Ask this server's tools endpoint, with a key made for this call and removed after it.
     async fn ask(&self, ctx: &ActingContext, name: &str, input: &J) -> Result<J, ToolError> {
         let token = new_token("tlr");
@@ -205,9 +240,9 @@ impl WorkspaceTool {
         sqlx::query!(
             "INSERT INTO api_tokens
                  (token_hash, account_id, workspace_id, kind, scopes, name, expires_at,
-                  grant_id, origin_token)
+                  grant_id, origin_token, call_id)
              SELECT $1, $2, $3, 'run', $4, 'agent run', now() + interval '5 minutes',
-                    c.grant_id, CASE WHEN c.grant_id IS NULL THEN c.token_id END
+                    c.grant_id, CASE WHEN c.grant_id IS NULL THEN c.token_id END, wanted.id
              FROM (SELECT $5::uuid AS id) wanted
              LEFT JOIN ai_tool_calls c ON c.id = wanted.id",
             hash,
@@ -336,7 +371,7 @@ impl Tool for WorkspaceTool {
             targets.push(Target {
                 kind: "issue".into(),
                 id: row.id.to_string(),
-                version: None,
+                version: Some(self.seen(ctx, &row, input).await?),
             });
             if let Some(map) = details.as_object_mut() {
                 map.remove("issue");
@@ -359,7 +394,7 @@ impl Tool for WorkspaceTool {
         &self,
         ctx: &ActingContext,
         input: &J,
-        _: &[Target],
+        expected: &[Target],
     ) -> Result<Outcome, ToolError> {
         if !matches!(self.kind, Kind::Read) {
             // Marked before acting: after a crash it is not tried again.
@@ -375,6 +410,18 @@ impl Tool for WorkspaceTool {
                 return Err(ToolError::Invalid(
                     "it was cut off and may have been done: look before asking again".into(),
                 ));
+            }
+            // Looked at again just before acting. Marked first, so that a call that was done
+            // and tried again is told so, not that its issue changed.
+            if let Err(e) = self.unchanged(ctx, input, expected).await {
+                sqlx::query!(
+                    "UPDATE ai_tool_calls SET attempted_at = NULL WHERE id = $1",
+                    ctx.call
+                )
+                .execute(&self.st.pg)
+                .await
+                .map_err(unavailable)?;
+                return Err(e);
             }
         }
         let answer = self.ask(ctx, self.spec.name, input).await?;
@@ -396,6 +443,19 @@ impl Tool for WorkspaceTool {
     async fn undo(&self, ctx: &ActingContext, undo: &J) -> Result<(), ToolError> {
         if self.spec.undo != UndoKind::Inverse {
             return Err(ToolError::Invalid("this cannot be undone".into()));
+        }
+        // Only if nobody else has worked on it since (TRK-442).
+        if let Some(named) = undo["issue"].as_str() {
+            let (issue, identifier) = read::issue(&self.st, ctx, named).await?;
+            let touched =
+                crate::web::journal::created_then_touched(&self.st, ctx.workspace, &issue)
+                    .await
+                    .map_err(|e| unavailable(e.1))?;
+            if touched {
+                return Err(ToolError::TargetChanged(format!(
+                    "someone else has worked on {identifier} since: open it to decide"
+                )));
+            }
         }
         self.ask(ctx, "delete_issue", undo).await.map(|_| ())
     }

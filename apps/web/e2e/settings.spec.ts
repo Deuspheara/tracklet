@@ -94,17 +94,22 @@ test("a key made for a tool works over MCP and is forgotten on leaving", async (
   expect(api.status()).toBe(200);
 
   await page.getByRole("link", { name: "API tokens" }).click();
-  await expect(page.getByText(/Agent · Claude Code/).first()).toBeVisible();
+  const keys = page.getByRole("listitem");
+  await expect(
+    keys.filter({ hasText: "Claude Code" }).first().getByText("Agent", { exact: true }),
+  ).toBeVisible();
   // A key for an automation tool may subscribe to events, which no other key may.
-  await page.getByLabel("Name").fill("n8n e2e");
+  const tool = unique("n8n e2e");
+  await page.getByLabel("Name").fill(tool);
   await page.getByRole("button", { name: "Create key" }).click();
   const made = page.getByRole("figure", { name: "Automation key" });
   await expect(made).toBeVisible();
   await page.getByRole("button", { name: "Copy automation key" }).click();
   // The new key is listed with the scopes it may use.
-  const row = page.getByRole("listitem").filter({ hasText: "n8n e2e" });
+  const row = page.getByRole("listitem").filter({ hasText: tool });
   await expect(row).toContainText("read write comment webhooks");
-  await page.getByRole("link", { name: "Connect agents" }).click();
+  await page.getByRole("link", { name: "Connections", exact: true }).click();
+  await page.getByRole("link", { name: /Your agents/ }).click();
   await expect(page.getByRole("button", { name: "Create key" })).toBeVisible();
 });
 
@@ -126,7 +131,7 @@ test("an agent is named when its key is made and renamed later", async ({ page }
   await expect(agents.getByText(name, { exact: true })).toHaveCount(0);
   // Its key is listed under the new name.
   await page.getByRole("link", { name: "API tokens" }).click();
-  await expect(page.getByText(`Agent · ${renamed}`)).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: renamed })).toContainText("Agent");
 });
 
 test("an admin sets who reaches pull requests and what bounds agents", async ({ page }) => {

@@ -281,5 +281,21 @@
   "mac.integrations.renameHint": "Its comments, history and delegated issues show the new name, past ones included. Its keys keep working.",
   "mac.integrations.connectedAppsIntro": "Apps you allowed to use this workspace as you. An app is connected from the app itself: you sign in and agree in your browser. Disconnect one and it stops at once.",
   "mac.integrations.branchExample": "ada/{lower}-12-fix-login, or “{key}-12: fix login”",
-  "mac.integrations.countChosenOne": "{count} chosen"
+  "mac.integrations.countChosenOne": "{count} chosen",
+  "mac.integrations.hubIntro": "Your tools and your agents, in one place.",
+  "mac.integrations.hubTools": "Tools",
+  "mac.integrations.hubAgents": "Agents",
+  "mac.integrations.hubApps": "Authorized apps",
+  "mac.integrations.hubGithub": "Links your pull requests to issues",
+  "mac.integrations.hubGitlab": "Links your merge requests to issues",
+  "mac.integrations.hubSentry": "Links your Sentry errors to issues",
+  "mac.integrations.hubSlack": "Creates issues from your messages",
+  "mac.integrations.hubTeams": "Sends your teams’ news to Teams",
+  "mac.integrations.hubWebhooks": "Tells another service when an issue changes",
+  "mac.integrations.hubYourAgents": "Your agents",
+  "mac.integrations.hubAgentNames": "Claude Code, Codex, Cursor",
+  "mac.integrations.hubConnect": "Connect",
+  "mac.integrations.hubManage": "Manage",
+  "mac.integrations.hubView": "View",
+  "mac.integrations.hubAdd": "Add"
 }

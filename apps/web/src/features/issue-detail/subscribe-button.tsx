@@ -1,9 +1,7 @@
-/** The bell of an issue's page: follow it, or stop (TRK-194). */
+/** The button of an issue's page: follow it, or stop (TRK-194). */
 
-import { Bell, BellRing } from "lucide-react";
 import { useState } from "react";
 import type { IssueDetail } from "@/api/generated";
-import { IconButton } from "@/components/tracklet/icon-button";
 import { useSetSubscription } from "@/features/issues/subscription";
 import { t } from "@/i18n";
 
@@ -14,15 +12,16 @@ export function SubscribeButton({ detail }: { detail: IssueDetail }) {
   const [chosen, setChosen] = useState<{ was: boolean; on: boolean } | null>(null);
   const on = chosen && chosen.was === said ? chosen.on : said;
   return (
-    <IconButton
-      label={on ? t("issue.unsubscribe") : t("issue.subscribe")}
+    <button
+      type="button"
       aria-pressed={on}
+      className="rounded-full px-2 py-1 text-fg-tertiary hover:bg-row-hover hover:text-fg"
       onClick={() => {
         setChosen({ was: said, on: !on });
         set([detail.issue], !on).catch(() => setChosen(null));
       }}
     >
-      {on ? <BellRing size={15} className="text-brand" /> : <Bell size={15} />}
-    </IconButton>
+      {on ? t("issue.unsubscribe") : t("issue.subscribe")}
+    </button>
   );
 }

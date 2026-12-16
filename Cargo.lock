@@ -12106,6 +12106,7 @@ dependencies = [
  "connectors",
  "futures",
  "model",
+ "protocol",
  "reqwest",
  "serde",
  "serde_json",

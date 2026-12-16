@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT p.id, p.why, p.preview, c.tool, c.run_id, p.requested_for,\n                  b.name AS \"requested_name?\",\n                  (extract(epoch FROM p.created_at) * 1000)::bigint AS \"created!\",\n                  (extract(epoch FROM p.expires_at) * 1000)::bigint AS \"expires!\"\n           FROM ai_approvals p\n           JOIN ai_tool_calls c ON c.id = p.call_id\n           LEFT JOIN accounts b ON b.id = p.requested_for\n           WHERE p.workspace_id = $1 AND p.status = 'pending' AND ($2 OR p.requested_for = $3)\n           ORDER BY p.created_at LIMIT $4",
+  "query": "SELECT p.id, p.why, p.preview, c.input, c.tool, c.run_id, p.requested_for,\n                  b.name AS \"requested_name?\",\n                  (extract(epoch FROM p.created_at) * 1000)::bigint AS \"created!\",\n                  (extract(epoch FROM p.expires_at) * 1000)::bigint AS \"expires!\"\n           FROM ai_approvals p\n           JOIN ai_tool_calls c ON c.id = p.call_id\n           LEFT JOIN accounts b ON b.id = p.requested_for\n           WHERE p.workspace_id = $1 AND p.status = 'pending' AND ($2 OR p.requested_for = $3)\n             AND p.expires_at > now()\n           ORDER BY p.created_at LIMIT $4",
   "describe": {
     "columns": [
       {
@@ -38,6 +38,17 @@
       },
       {
         "ordinal": 3,
+        "name": "input",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "ai_tool_calls",
+            "name": "input"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
         "name": "tool",
         "type_info": "Text",
         "origin": {
@@ -48,7 +59,7 @@
         }
       },
       {
-        "ordinal": 4,
+        "ordinal": 5,
         "name": "run_id",
         "type_info": "Uuid",
         "origin": {
@@ -59,7 +70,7 @@
         }
       },
       {
-        "ordinal": 5,
+        "ordinal": 6,
         "name": "requested_for",
         "type_info": "Uuid",
         "origin": {
@@ -70,7 +81,7 @@
         }
       },
       {
-        "ordinal": 6,
+        "ordinal": 7,
         "name": "requested_name?",
         "type_info": "Text",
         "origin": {
@@ -81,13 +92,13 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 8,
         "name": "created!",
         "type_info": "Int8",
         "origin": "Expression"
       },
       {
-        "ordinal": 8,
+        "ordinal": 9,
         "name": "expires!",
         "type_info": "Int8",
         "origin": "Expression"
@@ -106,6 +117,7 @@
       false,
       false,
       false,
+      false,
       true,
       false,
       false,
@@ -113,5 +125,5 @@
       null
     ]
   },
-  "hash": "af5e915443c4970d802507511d14b89130aab84d53f25cc38d56f3426087f823"
+  "hash": "cf67b8e8b7bcfb9dd1e9c4c41c1a6ca5f282f7af7a18b280a270d8a9bcf8beee"
 }

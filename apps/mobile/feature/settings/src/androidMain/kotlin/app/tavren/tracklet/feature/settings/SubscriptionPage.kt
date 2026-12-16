@@ -28,16 +28,21 @@ internal fun SubscriptionPage(state: SettingsState) {
     } ?: fileSize(plan.storageUsed)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomClearance())) {
         item(key = "plan") {
-            ValueRow(stringResource(R.string.phone_settings_plan), plan.tier.label(), null, null)
+            ValueRow(stringResource(R.string.phone_settings_plan), plan.tier.label(), null, onClick = null)
         }
         item(key = "left") {
-            ValueRow(stringResource(R.string.phone_settings_creditsLeft), "${plan.creditsLeft}", null, null)
+            ValueRow(stringResource(R.string.phone_settings_creditsLeft), "${plan.creditsLeft}", null, onClick = null)
         }
         item(key = "monthly") {
-            ValueRow(stringResource(R.string.phone_settings_creditsMonthly), "${plan.monthlyCredits}", null, null)
+            ValueRow(
+                stringResource(R.string.phone_settings_creditsMonthly),
+                "${plan.monthlyCredits}",
+                null,
+                onClick = null
+            )
         }
         item(key = "storage") {
-            ValueRow(stringResource(R.string.phone_settings_storage), stored, null, null)
+            ValueRow(stringResource(R.string.phone_settings_storage), stored, null, onClick = null)
         }
     }
 }

@@ -84,7 +84,7 @@ function Shown({ view, saved }: { view: ViewRecord; saved: Filter }) {
                 <DropdownMenu>
                   <DropdownMenuTrigger
                     aria-label={t("views.actions")}
-                    className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
+                    className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover hover:text-fg"
                   >
                     <MoreHorizontal size={16} />
                   </DropdownMenuTrigger>

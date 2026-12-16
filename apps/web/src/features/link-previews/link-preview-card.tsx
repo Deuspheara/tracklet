@@ -43,7 +43,7 @@ export function LinkPreviewCard({ url }: { url: string }) {
       target="_blank"
       rel="noopener noreferrer"
       data-provider={preview.provider}
-      className="group flex h-14 max-w-[480px] items-center gap-3 overflow-hidden rounded-lg border border-subtle bg-raised pr-3 hover:bg-row-hover focus-visible:outline-2 focus-visible:outline-brand"
+      className="group flex h-14 max-w-[480px] items-center gap-3 overflow-hidden rounded-(--radius-card) border border-subtle bg-raised pr-3 hover:bg-row-hover focus-visible:outline-2 focus-visible:outline-brand"
     >
       {thumbnail ? (
         <img

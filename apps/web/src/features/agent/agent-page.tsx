@@ -27,7 +27,7 @@ const STARTS = [
 ];
 
 const ACTION =
-  "flex h-7 items-center gap-1.5 rounded-full px-3 font-medium text-fg-tertiary text-xs hover:bg-row-hover hover:text-fg";
+  "ui-button flex h-7 items-center gap-1.5 rounded-full px-3 font-medium text-fg-tertiary text-xs hover:bg-row-hover hover:text-fg";
 
 export function AgentPage({ chat }: { chat?: string }) {
   const { slug, id: ws } = useWorkspace();
@@ -135,7 +135,7 @@ export function AgentPage({ chat }: { chat?: string }) {
                               setDraft(each.prompt);
                               box.current?.focus();
                             }}
-                            className="h-8 rounded-full bg-control px-3.5 font-medium text-fg-secondary text-xs hover:bg-control-hover hover:text-fg"
+                            className="ui-button h-8 rounded-full bg-control px-3.5 font-medium text-fg-secondary text-xs hover:bg-control-hover hover:text-fg"
                           >
                             {each.label}
                           </button>

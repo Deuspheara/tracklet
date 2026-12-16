@@ -46,7 +46,7 @@ export function DescriptionSection({
         what="description"
         label={t("issue.description")}
         placeholder={t("issue.addDescription")}
-        className="min-h-16"
+        className="min-h-6"
         onFiles={onFiles}
       />
       <LinkPreviews lines={description.lines} />

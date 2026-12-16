@@ -156,7 +156,11 @@ pub async fn check(st: &AppState, started: Instant) -> anyhow::Result<usize> {
             .or(st.cfg.support_email.as_ref());
         if let Some(to) = to {
             let mail = crate::mail::operator_message(&st.cfg.public_url, &words);
-            if let Err(e) = st.mailer.send(to, mail).await {
+            let sent = st.mailer.send(to, mail).await;
+            if sent.is_ok() {
+                crate::mail_count::record(&st.pg, None, crate::mail_count::Kind::Operator).await;
+            }
+            if let Err(e) = sent {
                 tracing::warn!(error = %e, "the operator could not be mailed");
                 sqlx::query!(
                     "UPDATE operator_alerts SET sent_at = NULL WHERE kind = $1",

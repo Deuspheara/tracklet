@@ -118,7 +118,7 @@ export function Timeline({ projects }: { projects: Project[] }) {
               <Link
                 to="/$slug/project/$id/overview"
                 params={{ slug, id: project.id }}
-                className="flex h-full items-center gap-2 px-4 hover:bg-row-hover"
+                className="flex h-full items-center gap-2 px-4 row-band"
               >
                 <ProjectIcon project={project} size={14} />
                 <span className="truncate font-medium text-fg">{project.name}</span>

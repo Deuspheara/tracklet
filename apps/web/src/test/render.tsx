@@ -9,7 +9,15 @@ export const testClient = () =>
   });
 
 /** What a screen inside the fixture workspace needs around it. */
-export function InWorkspace({ client, children }: { client: QueryClient; children: ReactNode }) {
+export function InWorkspace({
+  client,
+  role = directory.me.role,
+  children,
+}: {
+  client: QueryClient;
+  role?: number;
+  children: ReactNode;
+}) {
   const workspace = { id: ids.ws, slug: "acme", name: "Acme" };
   const session = {
     account: { id: ids.me, email: "ada@acme.test", name: "Ada" },
@@ -17,7 +25,11 @@ export function InWorkspace({ client, children }: { client: QueryClient; childre
   };
   return (
     <QueryClientProvider client={client}>
-      <WorkspaceProvider current={workspace} directory={directory} session={session}>
+      <WorkspaceProvider
+        current={workspace}
+        directory={{ ...directory, me: { ...directory.me, role } }}
+        session={session}
+      >
         {children}
       </WorkspaceProvider>
     </QueryClientProvider>

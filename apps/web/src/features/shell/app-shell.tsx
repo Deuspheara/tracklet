@@ -109,7 +109,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
         <main
-          className={`flex min-w-0 flex-1 flex-col overflow-hidden bg-canvas md:my-2 md:mr-2 md:rounded-lg md:border md:border-panel ${(sidebarOpen && !overlaid) || railed ? "" : "md:ml-2"}`}
+          className={`flex min-w-0 flex-1 flex-col overflow-hidden bg-canvas md:my-2 md:mr-2 md:rounded-(--radius-card) md:border md:border-subtle ${(sidebarOpen && !overlaid) || railed ? "" : "md:ml-2"}`}
         >
           {children}
           {!settings && (narrow || railed) && <PlanInvitation place="foot" />}

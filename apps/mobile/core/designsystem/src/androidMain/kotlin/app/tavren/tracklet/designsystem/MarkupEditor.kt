@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -56,7 +57,9 @@ fun MarkupEditor(
     fieldModifier: Modifier = Modifier,
     formatting: Boolean = true,
     /** For a field at the foot of a screen: who is formatKinds stands over it. */
-    choicesAbove: Boolean = false
+    choicesAbove: Boolean = false,
+    /** For a one-line pill: its line stands in the middle of the height the pill keeps. */
+    centered: Boolean = false
 ) {
     val typed = rememberTyped(text, onChange)
     val choices: @Composable () -> Unit = {
@@ -77,7 +80,7 @@ fun MarkupEditor(
             cursorBrush = SolidColor(Tracklet.colors.accent),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             decorationBox = { field ->
-                Box {
+                Box(contentAlignment = if (centered) Alignment.CenterStart else Alignment.TopStart) {
                     if (typed.value.text.isEmpty()) {
                         Text(
                             placeholder,

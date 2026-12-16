@@ -79,7 +79,7 @@ export function ConnectionRow({
             type="button"
             aria-expanded={listed}
             onClick={() => setListed(!listed)}
-            className="-ml-1 flex items-center gap-1 rounded-md px-1 text-xs text-fg-tertiary hover:bg-row-hover hover:text-fg"
+            className="-ml-1 flex items-center gap-1 rounded-full px-1 text-xs text-fg-tertiary hover:bg-row-hover hover:text-fg"
           >
             <ChevronRight size={12} className={cn(listed && "rotate-90")} aria-hidden />
             {many}
@@ -90,7 +90,7 @@ export function ConnectionRow({
             type="button"
             aria-expanded={seeSkipped}
             onClick={() => setSeeSkipped(!seeSkipped)}
-            className="-ml-1 flex items-center gap-1 rounded-md px-1 text-xs text-warn hover:bg-row-hover"
+            className="-ml-1 flex items-center gap-1 rounded-full px-1 text-xs text-warn hover:bg-row-hover"
           >
             <ChevronRight size={12} className={cn(seeSkipped && "rotate-90")} aria-hidden />
             {t("integrations.row.skipped", { count: skipped.length })}
@@ -156,7 +156,7 @@ export function ConnectionRow({
                   href={shown.url.replace("{}", resource)}
                   target="_blank"
                   rel="noreferrer"
-                  className="block rounded-md px-1 py-1 font-mono text-xs text-fg-secondary hover:bg-row-hover"
+                  className="block rounded-full px-1 py-1 font-mono text-xs text-fg-secondary hover:bg-row-hover"
                 >
                   {shown.labels?.[resource] ? `#${shown.labels[resource]}` : resource}
                 </a>

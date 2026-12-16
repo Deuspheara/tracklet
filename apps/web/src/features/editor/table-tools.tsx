@@ -31,7 +31,7 @@ export function TableTools({ editor }: { editor: Editor }) {
           // The cursor stays in the table.
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => run(editor.chain().focus()).run()}
-          className="rounded px-2 py-1 text-xs text-fg-secondary hover:bg-popover-hover hover:text-fg"
+          className="rounded-full px-2 py-1 text-xs text-fg-secondary hover:bg-popover-hover hover:text-fg"
         >
           {label}
         </button>

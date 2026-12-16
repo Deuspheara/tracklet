@@ -22,10 +22,12 @@ import { Route as SlugDocumentsRouteImport } from './routes/$slug/documents'
 import { Route as SlugDraftsRouteImport } from './routes/$slug/drafts'
 import { Route as SlugInboxRouteImport } from './routes/$slug/inbox'
 import { Route as SlugInitiativesRouteImport } from './routes/$slug/initiatives'
+import { Route as SlugJournalRouteImport } from './routes/$slug/journal'
 import { Route as SlugMembersRouteImport } from './routes/$slug/members'
 import { Route as SlugMyIssuesRouteImport } from './routes/$slug/my-issues'
 import { Route as SlugProjectsRouteImport } from './routes/$slug/projects'
 import { Route as SlugPulseRouteImport } from './routes/$slug/pulse'
+import { Route as SlugReviewRouteImport } from './routes/$slug/review'
 import { Route as SlugSearchRouteImport } from './routes/$slug/search'
 import { Route as SlugViewsRouteImport } from './routes/$slug/views'
 import { Route as OauthConsentRouteImport } from './routes/oauth.consent'
@@ -38,6 +40,7 @@ import { Route as SlugIssueIdentifierRouteImport } from './routes/$slug/issue.$i
 import { Route as SlugProjectIdRouteImport } from './routes/$slug/project.$id'
 import { Route as SlugSettingsIndexRouteImport } from './routes/$slug/settings.index'
 import { Route as SlugSettingsAgentsRouteImport } from './routes/$slug/settings.agents'
+import { Route as SlugSettingsAutomationsRouteImport } from './routes/$slug/settings.automations'
 import { Route as SlugSettingsBillingRouteImport } from './routes/$slug/settings.billing'
 import { Route as SlugSettingsConnectRouteImport } from './routes/$slug/settings.connect'
 import { Route as SlugSettingsConnectedAppsRouteImport } from './routes/$slug/settings.connected-apps'
@@ -129,6 +132,11 @@ const SlugInitiativesRoute = SlugInitiativesRouteImport.update({
   path: '/initiatives',
   getParentRoute: () => SlugRouteRoute,
 } as any)
+const SlugJournalRoute = SlugJournalRouteImport.update({
+  id: '/journal',
+  path: '/journal',
+  getParentRoute: () => SlugRouteRoute,
+} as any)
 const SlugMembersRoute = SlugMembersRouteImport.update({
   id: '/members',
   path: '/members',
@@ -147,6 +155,11 @@ const SlugProjectsRoute = SlugProjectsRouteImport.update({
 const SlugPulseRoute = SlugPulseRouteImport.update({
   id: '/pulse',
   path: '/pulse',
+  getParentRoute: () => SlugRouteRoute,
+} as any)
+const SlugReviewRoute = SlugReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
   getParentRoute: () => SlugRouteRoute,
 } as any)
 const SlugSearchRoute = SlugSearchRouteImport.update({
@@ -207,6 +220,11 @@ const SlugSettingsIndexRoute = SlugSettingsIndexRouteImport.update({
 const SlugSettingsAgentsRoute = SlugSettingsAgentsRouteImport.update({
   id: '/settings/agents',
   path: '/settings/agents',
+  getParentRoute: () => SlugRouteRoute,
+} as any)
+const SlugSettingsAutomationsRoute = SlugSettingsAutomationsRouteImport.update({
+  id: '/settings/automations',
+  path: '/settings/automations',
   getParentRoute: () => SlugRouteRoute,
 } as any)
 const SlugSettingsBillingRoute = SlugSettingsBillingRouteImport.update({
@@ -353,10 +371,12 @@ export interface FileRoutesByFullPath {
   '/$slug/drafts': typeof SlugDraftsRoute
   '/$slug/inbox': typeof SlugInboxRoute
   '/$slug/initiatives': typeof SlugInitiativesRoute
+  '/$slug/journal': typeof SlugJournalRoute
   '/$slug/members': typeof SlugMembersRoute
   '/$slug/my-issues': typeof SlugMyIssuesRoute
   '/$slug/projects': typeof SlugProjectsRoute
   '/$slug/pulse': typeof SlugPulseRoute
+  '/$slug/review': typeof SlugReviewRoute
   '/$slug/search': typeof SlugSearchRoute
   '/$slug/views': typeof SlugViewsRoute
   '/oauth/consent': typeof OauthConsentRoute
@@ -368,6 +388,7 @@ export interface FileRoutesByFullPath {
   '/$slug/issue/$identifier': typeof SlugIssueIdentifierRoute
   '/$slug/project/$id': typeof SlugProjectIdRoute
   '/$slug/settings/agents': typeof SlugSettingsAgentsRoute
+  '/$slug/settings/automations': typeof SlugSettingsAutomationsRoute
   '/$slug/settings/billing': typeof SlugSettingsBillingRoute
   '/$slug/settings/connect': typeof SlugSettingsConnectRoute
   '/$slug/settings/connected-apps': typeof SlugSettingsConnectedAppsRoute
@@ -409,10 +430,12 @@ export interface FileRoutesByTo {
   '/$slug/drafts': typeof SlugDraftsRoute
   '/$slug/inbox': typeof SlugInboxRoute
   '/$slug/initiatives': typeof SlugInitiativesRoute
+  '/$slug/journal': typeof SlugJournalRoute
   '/$slug/members': typeof SlugMembersRoute
   '/$slug/my-issues': typeof SlugMyIssuesRoute
   '/$slug/projects': typeof SlugProjectsRoute
   '/$slug/pulse': typeof SlugPulseRoute
+  '/$slug/review': typeof SlugReviewRoute
   '/$slug/search': typeof SlugSearchRoute
   '/$slug/views': typeof SlugViewsRoute
   '/oauth/consent': typeof OauthConsentRoute
@@ -424,6 +447,7 @@ export interface FileRoutesByTo {
   '/$slug/issue/$identifier': typeof SlugIssueIdentifierRoute
   '/$slug/project/$id': typeof SlugProjectIdRoute
   '/$slug/settings/agents': typeof SlugSettingsAgentsRoute
+  '/$slug/settings/automations': typeof SlugSettingsAutomationsRoute
   '/$slug/settings/billing': typeof SlugSettingsBillingRoute
   '/$slug/settings/connect': typeof SlugSettingsConnectRoute
   '/$slug/settings/connected-apps': typeof SlugSettingsConnectedAppsRoute
@@ -466,10 +490,12 @@ export interface FileRoutesById {
   '/$slug/drafts': typeof SlugDraftsRoute
   '/$slug/inbox': typeof SlugInboxRoute
   '/$slug/initiatives': typeof SlugInitiativesRoute
+  '/$slug/journal': typeof SlugJournalRoute
   '/$slug/members': typeof SlugMembersRoute
   '/$slug/my-issues': typeof SlugMyIssuesRoute
   '/$slug/projects': typeof SlugProjectsRoute
   '/$slug/pulse': typeof SlugPulseRoute
+  '/$slug/review': typeof SlugReviewRoute
   '/$slug/search': typeof SlugSearchRoute
   '/$slug/views': typeof SlugViewsRoute
   '/oauth/consent': typeof OauthConsentRoute
@@ -481,6 +507,7 @@ export interface FileRoutesById {
   '/$slug/issue/$identifier': typeof SlugIssueIdentifierRoute
   '/$slug/project/$id': typeof SlugProjectIdRoute
   '/$slug/settings/agents': typeof SlugSettingsAgentsRoute
+  '/$slug/settings/automations': typeof SlugSettingsAutomationsRoute
   '/$slug/settings/billing': typeof SlugSettingsBillingRoute
   '/$slug/settings/connect': typeof SlugSettingsConnectRoute
   '/$slug/settings/connected-apps': typeof SlugSettingsConnectedAppsRoute
@@ -524,10 +551,12 @@ export interface FileRouteTypes {
     | '/$slug/drafts'
     | '/$slug/inbox'
     | '/$slug/initiatives'
+    | '/$slug/journal'
     | '/$slug/members'
     | '/$slug/my-issues'
     | '/$slug/projects'
     | '/$slug/pulse'
+    | '/$slug/review'
     | '/$slug/search'
     | '/$slug/views'
     | '/oauth/consent'
@@ -539,6 +568,7 @@ export interface FileRouteTypes {
     | '/$slug/issue/$identifier'
     | '/$slug/project/$id'
     | '/$slug/settings/agents'
+    | '/$slug/settings/automations'
     | '/$slug/settings/billing'
     | '/$slug/settings/connect'
     | '/$slug/settings/connected-apps'
@@ -580,10 +610,12 @@ export interface FileRouteTypes {
     | '/$slug/drafts'
     | '/$slug/inbox'
     | '/$slug/initiatives'
+    | '/$slug/journal'
     | '/$slug/members'
     | '/$slug/my-issues'
     | '/$slug/projects'
     | '/$slug/pulse'
+    | '/$slug/review'
     | '/$slug/search'
     | '/$slug/views'
     | '/oauth/consent'
@@ -595,6 +627,7 @@ export interface FileRouteTypes {
     | '/$slug/issue/$identifier'
     | '/$slug/project/$id'
     | '/$slug/settings/agents'
+    | '/$slug/settings/automations'
     | '/$slug/settings/billing'
     | '/$slug/settings/connect'
     | '/$slug/settings/connected-apps'
@@ -636,10 +669,12 @@ export interface FileRouteTypes {
     | '/$slug/drafts'
     | '/$slug/inbox'
     | '/$slug/initiatives'
+    | '/$slug/journal'
     | '/$slug/members'
     | '/$slug/my-issues'
     | '/$slug/projects'
     | '/$slug/pulse'
+    | '/$slug/review'
     | '/$slug/search'
     | '/$slug/views'
     | '/oauth/consent'
@@ -651,6 +686,7 @@ export interface FileRouteTypes {
     | '/$slug/issue/$identifier'
     | '/$slug/project/$id'
     | '/$slug/settings/agents'
+    | '/$slug/settings/automations'
     | '/$slug/settings/billing'
     | '/$slug/settings/connect'
     | '/$slug/settings/connected-apps'
@@ -783,6 +819,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SlugInitiativesRouteImport
       parentRoute: typeof SlugRouteRoute
     }
+    '/$slug/journal': {
+      id: '/$slug/journal'
+      path: '/journal'
+      fullPath: '/$slug/journal'
+      preLoaderRoute: typeof SlugJournalRouteImport
+      parentRoute: typeof SlugRouteRoute
+    }
     '/$slug/members': {
       id: '/$slug/members'
       path: '/members'
@@ -809,6 +852,13 @@ declare module '@tanstack/react-router' {
       path: '/pulse'
       fullPath: '/$slug/pulse'
       preLoaderRoute: typeof SlugPulseRouteImport
+      parentRoute: typeof SlugRouteRoute
+    }
+    '/$slug/review': {
+      id: '/$slug/review'
+      path: '/review'
+      fullPath: '/$slug/review'
+      preLoaderRoute: typeof SlugReviewRouteImport
       parentRoute: typeof SlugRouteRoute
     }
     '/$slug/search': {
@@ -893,6 +943,13 @@ declare module '@tanstack/react-router' {
       path: '/settings/agents'
       fullPath: '/$slug/settings/agents'
       preLoaderRoute: typeof SlugSettingsAgentsRouteImport
+      parentRoute: typeof SlugRouteRoute
+    }
+    '/$slug/settings/automations': {
+      id: '/$slug/settings/automations'
+      path: '/settings/automations'
+      fullPath: '/$slug/settings/automations'
+      preLoaderRoute: typeof SlugSettingsAutomationsRouteImport
       parentRoute: typeof SlugRouteRoute
     }
     '/$slug/settings/billing': {
@@ -1081,10 +1138,12 @@ interface SlugRouteRouteChildren {
   SlugDraftsRoute: typeof SlugDraftsRoute
   SlugInboxRoute: typeof SlugInboxRoute
   SlugInitiativesRoute: typeof SlugInitiativesRoute
+  SlugJournalRoute: typeof SlugJournalRoute
   SlugMembersRoute: typeof SlugMembersRoute
   SlugMyIssuesRoute: typeof SlugMyIssuesRoute
   SlugProjectsRoute: typeof SlugProjectsRoute
   SlugPulseRoute: typeof SlugPulseRoute
+  SlugReviewRoute: typeof SlugReviewRoute
   SlugSearchRoute: typeof SlugSearchRoute
   SlugViewsRoute: typeof SlugViewsRoute
   SlugCycleIdRoute: typeof SlugCycleIdRoute
@@ -1094,6 +1153,7 @@ interface SlugRouteRouteChildren {
   SlugIssueIdentifierRoute: typeof SlugIssueIdentifierRoute
   SlugProjectIdRoute: typeof SlugProjectIdRoute
   SlugSettingsAgentsRoute: typeof SlugSettingsAgentsRoute
+  SlugSettingsAutomationsRoute: typeof SlugSettingsAutomationsRoute
   SlugSettingsBillingRoute: typeof SlugSettingsBillingRoute
   SlugSettingsConnectRoute: typeof SlugSettingsConnectRoute
   SlugSettingsConnectedAppsRoute: typeof SlugSettingsConnectedAppsRoute
@@ -1130,10 +1190,12 @@ const SlugRouteRouteChildren: SlugRouteRouteChildren = {
   SlugDraftsRoute: SlugDraftsRoute,
   SlugInboxRoute: SlugInboxRoute,
   SlugInitiativesRoute: SlugInitiativesRoute,
+  SlugJournalRoute: SlugJournalRoute,
   SlugMembersRoute: SlugMembersRoute,
   SlugMyIssuesRoute: SlugMyIssuesRoute,
   SlugProjectsRoute: SlugProjectsRoute,
   SlugPulseRoute: SlugPulseRoute,
+  SlugReviewRoute: SlugReviewRoute,
   SlugSearchRoute: SlugSearchRoute,
   SlugViewsRoute: SlugViewsRoute,
   SlugCycleIdRoute: SlugCycleIdRoute,
@@ -1143,6 +1205,7 @@ const SlugRouteRouteChildren: SlugRouteRouteChildren = {
   SlugIssueIdentifierRoute: SlugIssueIdentifierRoute,
   SlugProjectIdRoute: SlugProjectIdRoute,
   SlugSettingsAgentsRoute: SlugSettingsAgentsRoute,
+  SlugSettingsAutomationsRoute: SlugSettingsAutomationsRoute,
   SlugSettingsBillingRoute: SlugSettingsBillingRoute,
   SlugSettingsConnectRoute: SlugSettingsConnectRoute,
   SlugSettingsConnectedAppsRoute: SlugSettingsConnectedAppsRoute,

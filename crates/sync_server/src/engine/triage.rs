@@ -60,6 +60,7 @@ impl Work<'_> {
 
     /// Issue `id` was given a status: it no longer waits.
     pub(super) async fn leave_triage(&mut self, id: Uuid) -> Result<(), Reject> {
+        self.not_its_own(id).await?;
         self.delete(ModelKind::IssueTriage, issue_triage_id(id), false)
             .await
     }

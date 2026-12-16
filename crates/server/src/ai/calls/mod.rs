@@ -59,12 +59,24 @@ pub enum CallState {
     Refused {
         problem: String,
     },
-    Rejected,
+    Rejected {
+        /// What the person said, if anything.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        reason: Option<String>,
+    },
     Expired,
     Failed {
         problem: String,
     },
     Undone,
+}
+
+/// What a run is told of a call a person rejected.
+pub(super) fn declined(reason: Option<String>) -> String {
+    match reason {
+        Some(why) => format!("The person declined this action: {why}"),
+        None => "The person declined this action.".into(),
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -342,7 +354,11 @@ pub async fn advance(st: &AppState, id: Uuid) -> Result<CallState, CallError> {
                 });
             }
             "refused" => return Ok(CallState::Refused { problem: problem() }),
-            "rejected" => return Ok(CallState::Rejected),
+            "rejected" => {
+                return Ok(CallState::Rejected {
+                    reason: call.problem,
+                });
+            }
             "expired" => return Ok(CallState::Expired),
             "undone" => return Ok(CallState::Undone),
             _ => return Ok(CallState::Failed { problem: problem() }),

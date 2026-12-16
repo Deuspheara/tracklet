@@ -15,7 +15,6 @@ import { LinkedDocuments } from "@/features/documents/linked-documents";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
 import { t } from "@/i18n";
-import { AttachmentsSection } from "./attachments-section";
 import { chipColor, chipLabel, gitIcon, gitShort, gitState, orderLinks } from "./git-state";
 import { IssueReference } from "./issue-reference";
 import { RELATIONS } from "./relations";
@@ -40,7 +39,7 @@ export function RelatedSections({
   detail: IssueDetail;
   actions: ReturnType<typeof useIssueActions>;
 }) {
-  const { issue, relations, attachments, code_links, branches } = detail;
+  const { issue, relations, code_links, branches } = detail;
   return (
     <>
       <SubIssuesSection detail={detail} onPlace={actions.placeSubIssue} />
@@ -59,7 +58,6 @@ export function RelatedSections({
           ))}
         </Section>
       )}
-      <AttachmentsSection issueId={issue.id} files={attachments} />
       <LinkedDocuments quiet about={{ issue_id: issue.id, team_id: issue.team_id }} />
       {(code_links.length > 0 || branches.length > 0) && (
         <Section title={t("issue.code")}>
@@ -75,7 +73,7 @@ export function RelatedSections({
                 href={/^https?:/.test(link.url) ? link.url : undefined}
                 target="_blank"
                 rel="noreferrer"
-                className="flex h-(--size-sub-row-h) items-center gap-2.5 rounded-md px-2 hover:bg-row-hover"
+                className="flex h-(--size-sub-row-h) items-center gap-2.5 rounded-full px-2 hover:bg-row-hover"
               >
                 <Icon size={14} className={cn("shrink-0", color)} aria-hidden />
                 <span
@@ -110,7 +108,7 @@ function BranchRow({ branch }: { branch: IssueBranch }) {
       {...(href ? { href, target: "_blank", rel: "noreferrer" } : {})}
       aria-label={t("issue.worksOn", { who, branch: branch.branch, state: chipLabel(branch.chip) })}
       className={cn(
-        "flex h-(--size-sub-row-h) items-center gap-2.5 rounded-md px-2",
+        "flex h-(--size-sub-row-h) items-center gap-2.5 rounded-full px-2",
         href && "hover:bg-row-hover",
       )}
     >
