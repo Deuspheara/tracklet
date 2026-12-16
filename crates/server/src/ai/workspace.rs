@@ -119,6 +119,11 @@ fn specs() -> &'static [(ToolSpec, Kind)] {
     })
 }
 
+/// Whether `name` is one of these tools and changes something.
+pub(super) fn writes(name: &str) -> bool {
+    matches!(kind(name), Some(Kind::Write(_) | Kind::Remove(_)))
+}
+
 fn name_is(kind: Kind, words: &str) -> bool {
     matches!(kind, Kind::Write(w) if w == words)
 }
@@ -331,10 +336,6 @@ fn refused(message: &str) -> ToolError {
 impl Tool for WorkspaceTool {
     fn spec(&self) -> &ToolSpec {
         self.spec
-    }
-
-    fn reads(&self) -> bool {
-        matches!(self.kind, Kind::Read)
     }
 
     async fn preview(&self, ctx: &ActingContext, input: &J) -> Result<Preview, ToolError> {

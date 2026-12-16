@@ -121,10 +121,6 @@ pub enum ToolError {
 #[async_trait]
 pub trait Tool: Send + Sync {
     fn spec(&self) -> &ToolSpec;
-    /// Whether it never changes anything a session is accountable for.
-    fn reads(&self) -> bool {
-        false
-    }
     /// What the call would do. Changes nothing; checks the person's rights.
     async fn preview(&self, ctx: &ActingContext, input: &Value) -> Result<Preview, ToolError>;
     /// Do it. Fails with `TargetChanged` if a target is no longer as in `expected`. Running it
