@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT p.id, p.why, p.preview, c.tool, c.run_id, p.requested_for,\n                  b.name AS \"requested_name?\",\n                  (extract(epoch FROM p.created_at) * 1000)::bigint AS \"created!\",\n                  (extract(epoch FROM p.expires_at) * 1000)::bigint AS \"expires!\"\n           FROM ai_approvals p\n           JOIN ai_tool_calls c ON c.id = p.call_id\n           LEFT JOIN accounts b ON b.id = p.requested_for\n           WHERE p.workspace_id = $1 AND p.status = 'pending' AND ($2 OR p.requested_for = $3)\n           ORDER BY p.created_at LIMIT $4",
+  "query": "SELECT p.id, p.why, p.preview, c.tool, c.run_id, p.requested_for,\n                  b.name AS \"requested_name?\",\n                  (extract(epoch FROM p.created_at) * 1000)::bigint AS \"created!\",\n                  (extract(epoch FROM p.expires_at) * 1000)::bigint AS \"expires!\"\n           FROM ai_approvals p\n           JOIN ai_tool_calls c ON c.id = p.call_id\n           LEFT JOIN accounts b ON b.id = p.requested_for\n           WHERE p.workspace_id = $1 AND p.status = 'pending' AND ($2 OR p.requested_for = $3)\n             AND p.expires_at > now()\n           ORDER BY p.created_at LIMIT $4",
   "describe": {
     "columns": [
       {
@@ -113,5 +113,5 @@
       null
     ]
   },
-  "hash": "af5e915443c4970d802507511d14b89130aab84d53f25cc38d56f3426087f823"
+  "hash": "9cfa919003b5ade69145a1e0a3576491ead046522de19a689e5e907b857b9607"
 }

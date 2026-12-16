@@ -13,7 +13,7 @@ use crate::state::AppState;
 use serde::Serialize;
 use serde_json::{Value as J, json};
 use sqlx::PgConnection;
-use tools::{ActingContext, Effect, Grant, Preview, ToolError};
+use tools::{ActingContext, Effect, Grant, Preview, ToolError, input_hash};
 use uuid::Uuid;
 
 /// What a person decided.
@@ -21,6 +21,10 @@ pub struct Verdict {
     pub approve: bool,
     /// Also allow up to this many more rows of the same tool in the run.
     pub batch: Option<u32>,
+    /// Why not, which the agent is told; with a rejection only.
+    pub reason: Option<String>,
+    /// The input the person changed before approving; it must touch what was shown.
+    pub input: Option<J>,
 }
 
 /// What came of deciding.
@@ -75,6 +79,7 @@ pub async fn decide(
     let tool = registry.get(&call.tool).ok_or(CallError::Missing("tool"))?;
     // Rejecting needs no right to act; approving does, for the one approving and for the one
     // acted for.
+    let input = verdict.input.as_ref().unwrap_or(&call.input);
     let now = if verdict.approve {
         let decider = ActingContext {
             on_behalf_of: by,
@@ -84,10 +89,23 @@ pub async fn decide(
             },
             ..call.context()
         };
-        preview_for(tool.as_ref(), &decider, &call.input).await?;
-        match preview_for(tool.as_ref(), &call.context(), &call.input).await {
+        preview_for(tool.as_ref(), &decider, input).await?;
+        match preview_for(tool.as_ref(), &call.context(), input).await {
+            // An edit may change what is written, not what it is written to.
+            Ok(now)
+                if verdict.input.is_some()
+                    && (now.targets != shown.targets
+                        || now.effect != shown.effect
+                        || now.rows != shown.rows) =>
+            {
+                return Err(CallError::Conflict(
+                    "the edited change touches something else than what was shown".into(),
+                ));
+            }
             Ok(now) => Some(now),
             Err(CallError::Retry(p)) => return Err(CallError::Retry(p)),
+            // A bad edit leaves the approval waiting.
+            Err(e) if verdict.input.is_some() => return Err(e),
             Err(e) => {
                 sqlx::query!(
                     "UPDATE ai_approvals SET status = 'void', decided_at = now() WHERE id = $1",
@@ -128,9 +146,10 @@ pub async fn decide(
     }
     let Some(now) = now else {
         sqlx::query!(
-            "UPDATE ai_tool_calls SET status = 'rejected', finished_at = now()
+            "UPDATE ai_tool_calls SET status = 'rejected', problem = $2, finished_at = now()
              WHERE id = $1 AND status = 'waiting'",
-            call.id
+            call.id,
+            verdict.reason
         )
         .execute(&mut *tx)
         .await?;
@@ -139,7 +158,9 @@ pub async fn decide(
         }
         tx.commit().await?;
         return Ok(Decided::Taken {
-            call: Some(CallState::Rejected),
+            call: Some(CallState::Rejected {
+                reason: verdict.reason,
+            }),
         });
     };
     if status == "void" {
@@ -175,6 +196,17 @@ pub async fn decide(
             "UPDATE ai_approvals SET batch_rows = $2 WHERE id = $1",
             id,
             i32::try_from(rows.min(cap)).unwrap_or(0)
+        )
+        .execute(&mut *tx)
+        .await?;
+    }
+    if let Some(edited) = &verdict.input {
+        sqlx::query!(
+            "UPDATE ai_tool_calls SET input = $2, input_hash = $3
+             WHERE id = $1 AND status = 'waiting'",
+            call.id,
+            edited,
+            input_hash(&call.tool, edited)
         )
         .execute(&mut *tx)
         .await?;

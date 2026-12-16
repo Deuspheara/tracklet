@@ -61,7 +61,10 @@ pub struct TeamPath {
 }
 
 /// The issues in `team`'s queue, each with until when it is put off, if that is still ahead.
-fn queued(ws: &Workspace, team: Uuid) -> impl Iterator<Item = (&Row, Option<i64>)> {
+pub(in crate::web) fn queued(
+    ws: &Workspace,
+    team: Uuid,
+) -> impl Iterator<Item = (&Row, Option<i64>)> {
     let now = ws.now_ms();
     ws.rows_of(ModelKind::IssueTriage, "team_id", team)
         .filter_map(move |mark| {

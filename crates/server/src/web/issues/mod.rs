@@ -34,6 +34,7 @@ mod subscription;
 mod triage;
 
 pub use triage::waiting_counts;
+pub(in crate::web) use triage::{Waiting, queued};
 
 /// The issues a saved view shows `auth` in workspace `ws`, exactly as the web list selects them:
 /// its `stored` filter, with the display options kept in it, and its `team` if it has one. Newest
