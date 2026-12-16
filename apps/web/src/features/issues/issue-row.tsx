@@ -117,7 +117,7 @@ export function IssueRow({
       className={`group relative flex h-full cursor-pointer items-center pr-(--size-row-pad-r) pl-(--size-row-pad-l) row-band max-sm:pl-3`}
     >
       <label
-        className={`absolute top-0 left-0.5 flex h-full w-6 cursor-pointer items-center justify-center group-hover:opacity-100 max-sm:hidden ${checked || selecting ? "" : "opacity-0 focus-within:opacity-100"}`}
+        className={`absolute top-0 left-3.5 flex h-full w-6 cursor-pointer items-center justify-center group-hover:opacity-100 max-sm:hidden ${checked || selecting ? "" : "opacity-0 focus-within:opacity-100"}`}
       >
         <input
           type="checkbox"
