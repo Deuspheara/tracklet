@@ -49,7 +49,7 @@ export function Sidebar({ online, foot }: { online: boolean; foot?: ReactNode })
             params={params}
             aria-label={t("nav.search")}
             title={t("nav.searchShortcut")}
-            className="flex size-7 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover hover:text-fg"
+            className="flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-popover-hover hover:text-fg"
           >
             <Search size={16} />
           </Link>

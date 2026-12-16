@@ -290,6 +290,17 @@ select.field-select {
   }
 }
 
+/* The controls are 28px for a pointer; a finger gets 36px. */
+@media (pointer: coarse) {
+  .ui-button {
+    min-height: 36px;
+    min-width: 36px;
+  }
+  .ui-field {
+    min-height: 36px;
+  }
+}
+
 /*
  * Tablets: a finger in place of a mouse (features/shell/form.ts). Every rule here starts with
  * `[data-form="tablet"]`, so phones and desktops never match one. The look stays dense; only what
