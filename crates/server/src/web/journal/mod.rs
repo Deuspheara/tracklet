@@ -44,6 +44,7 @@ struct Asked {
     /// The `next_cursor` of the page before.
     cursor: Option<String>,
     limit: Option<usize>,
+    #[param(inline)]
     who: Option<Who>,
     /// Only the issues you made or have.
     #[serde(default)]

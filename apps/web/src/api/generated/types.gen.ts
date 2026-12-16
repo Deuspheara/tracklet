@@ -3718,7 +3718,7 @@ export type GetJournalData = {
          */
         cursor?: string;
         limit?: number;
-        who?: unknown;
+        who?: 'all' | 'people' | 'agents';
         /**
          * Only the issues you made or have.
          */
