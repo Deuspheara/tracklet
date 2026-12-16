@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -190,7 +191,9 @@ private fun Sheet(
                         }
                     }
                     if (state.written) {
-                        WordButton(SharedWords.composeDiscardDraft, { on(NewIssueEvent.Discard) }, quiet = true)
+                        Box(Modifier.offset(x = -Space.lg)) {
+                            WordButton(SharedWords.composeDiscardDraft, { on(NewIssueEvent.Discard) }, quiet = true)
+                        }
                     }
                     if (short) PropertyRow(state, on)
                 }
@@ -291,7 +294,10 @@ private fun SubIssueFields(titles: List<String>, on: (NewIssueEvent) -> Unit) {
             )
         }
     }
-    WordButton(SharedWords.composeAddSubIssue, { on(NewIssueEvent.SubIssueAdded) }, quiet = true)
+    // A word button's own margin would set it in from the fields above.
+    Box(Modifier.offset(x = -Space.lg)) {
+        WordButton(SharedWords.composeAddSubIssue, { on(NewIssueEvent.SubIssueAdded) }, quiet = true)
+    }
 }
 
 /** A part of the draft with the button that takes it out. */

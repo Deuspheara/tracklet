@@ -46,6 +46,7 @@ import app.tavren.tracklet.model.WorkspaceRef
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
@@ -170,7 +171,7 @@ internal class FakeIssues : IssueRepository {
     }
 
     override suspend fun searchKept(words: String): List<Issue> = found
-    override fun known(ids: List<String>): Flow<Map<String, Issue>> = error("not used")
+    override fun known(ids: List<String>): Flow<Map<String, Issue>> = flowOf(emptyMap())
     override suspend fun create(draft: NewIssue): String {
         created += draft
         return "new"
