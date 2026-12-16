@@ -9345,6 +9345,7 @@ name = "server"
 version = "0.2.0-beta.9"
 dependencies = [
  "anyhow",
+ "argon2",
  "async-trait",
  "aws-lc-rs",
  "axum",

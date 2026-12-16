@@ -51,5 +51,12 @@
   "mail.secondFactor.off.subject": "Two-step verification is off",
   "mail.secondFactor.off.title": "Two-step verification off",
   "mail.secondFactor.off.intro": "Two-step verification was turned off on your Tracklet account.",
-  "mail.secondFactor.note": "If this was not you, sign in and check your security settings and devices."
+  "mail.secondFactor.note": "If this was not you, sign in and check your security settings and devices.",
+  "mail.password.set.subject": "A password was set",
+  "mail.password.set.title": "Password set",
+  "mail.password.set.intro": "A password was set on your Tracklet account. You can still sign in with an email code.",
+  "mail.password.removed.subject": "Your password was removed",
+  "mail.password.removed.title": "Password removed",
+  "mail.password.removed.intro": "The password of your Tracklet account was removed.",
+  "mail.password.note": "If this was not you, sign in with an email code and check your security settings and devices."
 }

@@ -51,5 +51,12 @@
   "mail.secondFactor.off.subject": "La double vérification est désactivée",
   "mail.secondFactor.off.title": "Double vérification désactivée",
   "mail.secondFactor.off.intro": "La double vérification a été désactivée sur votre compte Tracklet.",
-  "mail.secondFactor.note": "Si ce n’était pas vous, connectez-vous et vérifiez vos réglages de sécurité et vos appareils."
+  "mail.secondFactor.note": "Si ce n’était pas vous, connectez-vous et vérifiez vos réglages de sécurité et vos appareils.",
+  "mail.password.set.subject": "Un mot de passe a été défini",
+  "mail.password.set.title": "Mot de passe défini",
+  "mail.password.set.intro": "Un mot de passe a été défini sur votre compte Tracklet. La connexion par code e-mail reste possible.",
+  "mail.password.removed.subject": "Votre mot de passe a été supprimé",
+  "mail.password.removed.title": "Mot de passe supprimé",
+  "mail.password.removed.intro": "Le mot de passe de votre compte Tracklet a été supprimé.",
+  "mail.password.note": "Si ce n’était pas vous, connectez-vous avec un code e-mail et vérifiez vos réglages de sécurité et vos appareils."
 }

@@ -1319,6 +1319,10 @@ export type NewPasskey = {
     question: string;
 };
 
+export type NewPassword = {
+    password: string;
+};
+
 export type NewRelation = {
     /**
      * What the issue of the path is to the other one.
@@ -1439,6 +1443,19 @@ export type Passkeys = {
      */
     can_add: boolean;
     passkeys: Array<Passkey>;
+};
+
+export type PasswordSignIn = {
+    /**
+     * The name of an installed app's device, which is then answered with a token.
+     */
+    device?: string | null;
+    email: string;
+    password: string;
+};
+
+export type PasswordStatus = {
+    set: boolean;
 };
 
 export type PaymentPage = {
@@ -2354,6 +2371,27 @@ export type SignInWithPasskeyResponses = {
 
 export type SignInWithPasskeyResponse = SignInWithPasskeyResponses[keyof SignInWithPasskeyResponses];
 
+export type SignInWithPasswordData = {
+    body: PasswordSignIn;
+    path?: never;
+    query?: never;
+    url: '/api/web/auth/password';
+};
+
+export type SignInWithPasswordErrors = {
+    400: ErrorBody;
+    403: SecondFactorRequired;
+    429: ErrorBody;
+};
+
+export type SignInWithPasswordError = SignInWithPasswordErrors[keyof SignInWithPasswordErrors];
+
+export type SignInWithPasswordResponses = {
+    200: SessionInfo;
+};
+
+export type SignInWithPasswordResponse = SignInWithPasswordResponses[keyof SignInWithPasswordResponses];
+
 export type PeekLinkData = {
     body: LinkRequest;
     path?: never;
@@ -2963,6 +3001,65 @@ export type RenamePasskeyResponses = {
 };
 
 export type RenamePasskeyResponse = RenamePasskeyResponses[keyof RenamePasskeyResponses];
+
+export type PasswordStatusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/web/password';
+};
+
+export type PasswordStatusErrors = {
+    401: ErrorBody;
+};
+
+export type PasswordStatusError = PasswordStatusErrors[keyof PasswordStatusErrors];
+
+export type PasswordStatusResponses = {
+    200: PasswordStatus;
+};
+
+export type PasswordStatusResponse = PasswordStatusResponses[keyof PasswordStatusResponses];
+
+export type SetPasswordData = {
+    body: NewPassword;
+    path?: never;
+    query?: never;
+    url: '/api/web/password';
+};
+
+export type SetPasswordErrors = {
+    400: ErrorBody;
+    403: ErrorBody;
+    429: ErrorBody;
+};
+
+export type SetPasswordError = SetPasswordErrors[keyof SetPasswordErrors];
+
+export type SetPasswordResponses = {
+    200: Done;
+};
+
+export type SetPasswordResponse = SetPasswordResponses[keyof SetPasswordResponses];
+
+export type RemovePasswordData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/web/password/remove';
+};
+
+export type RemovePasswordErrors = {
+    403: ErrorBody;
+};
+
+export type RemovePasswordError = RemovePasswordErrors[keyof RemovePasswordErrors];
+
+export type RemovePasswordResponses = {
+    200: Done;
+};
+
+export type RemovePasswordResponse = RemovePasswordResponses[keyof RemovePasswordResponses];
 
 export type ForgetPushData = {
     body?: never;
