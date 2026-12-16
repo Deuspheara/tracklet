@@ -12,6 +12,7 @@ pub enum Kind {
     Notification,
     Operator,
     Report,
+    Security,
 }
 
 impl Kind {
@@ -23,6 +24,7 @@ impl Kind {
             Kind::Notification => "notification",
             Kind::Operator => "operator",
             Kind::Report => "report",
+            Kind::Security => "security",
         }
     }
 }

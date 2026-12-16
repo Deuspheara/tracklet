@@ -37,5 +37,12 @@
   "mail.invite.button": "Accept invitation",
   "mail.server": "Server: {url}",
   "mail.sentBy": "Sent by the Tracklet server at {url}",
-  "mail.buttonFallback": "Button not working? Open this address:"
+  "mail.buttonFallback": "Button not working? Open this address:",
+  "mail.passkey.added.subject": "A passkey was added to your account",
+  "mail.passkey.added.title": "Passkey added",
+  "mail.passkey.added.intro": "The passkey “{name}” was added to your Tracklet account.",
+  "mail.passkey.removed.subject": "A passkey was removed from your account",
+  "mail.passkey.removed.title": "Passkey removed",
+  "mail.passkey.removed.intro": "The passkey “{name}” was removed from your Tracklet account.",
+  "mail.passkey.note": "If this was not you, sign in with a mail code and check your passkeys and devices in Settings."
 }
