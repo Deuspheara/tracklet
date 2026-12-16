@@ -77,10 +77,13 @@ test("the Mac app gets a code only after a click, through a passkey sign-in", as
 
   await page.reload();
   await page.getByRole("button", { name: "Sign in on this Mac" }).click();
-  await expect(page.getByRole("link", { name: "Open the app again" })).toHaveAttribute(
-    "href",
-    /^tracklet:\/\/signin\/.+/,
-  );
+  const again = page.getByRole("button", { name: "Open the app again" });
+  await expect(again).toBeVisible();
   await shot("done");
   expect(grants.map((r) => r.postDataJSON())).toEqual([{ challenge: CHALLENGE }]);
+
+  // Asking again takes a new code.
+  await again.click();
+  await expect.poll(() => grants.length).toBe(2);
+  await expect(again).toBeEnabled();
 });

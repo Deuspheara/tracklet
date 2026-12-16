@@ -14,19 +14,31 @@ const AWAY = "mt-3 font-medium text-fg-tertiary hover:text-fg";
 export function ConnectMacPage({ challenge }: { challenge: string }) {
   const session = useQuery(sessionQuery());
   const [cancelled, setCancelled] = useState(false);
+  // Stays once a code was handed over, so that asking for another does not go back a step.
+  const [handed, setHanded] = useState(false);
   const connect = useMutation({
     ...createAppGrantMutation(),
     meta: { quiet: true },
-    onSuccess: ({ code }) => window.location.assign(appAddress(code)),
+    onSuccess: ({ code }) => {
+      setHanded(true);
+      window.location.assign(appAddress(code));
+    },
   });
 
-  if (connect.data) {
+  if (handed) {
     return (
       <AuthCard title={t("connectMac.done.title")}>
         <p className="text-fg-tertiary">{t("connectMac.done.text")}</p>
-        <a href={appAddress(connect.data.code)} className="mt-3 text-link underline">
+        <Problem>{connect.error ? errorMessage(connect.error) : undefined}</Problem>
+        {/* A new code each time: none is left in the page, and a spent one opens nothing. */}
+        <button
+          type="button"
+          className="mt-3 text-link underline"
+          disabled={connect.isPending}
+          onClick={() => connect.mutate({ body: { challenge } })}
+        >
           {t("connectMac.done.again")}
-        </a>
+        </button>
       </AuthCard>
     );
   }
