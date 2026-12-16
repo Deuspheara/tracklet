@@ -39,11 +39,57 @@ export function buildFeed(detail: IssueDetail): FeedItem[] {
   ];
 }
 
+/** A line of the feed: recorded changes made together read as one. */
+export type FeedLine =
+  | Exclude<FeedItem, { kind: "event" }>
+  | { kind: "events"; at: number; events: Activity[] };
+
+const TOGETHER_MS = 5000;
+
+/** What a forge did is told in long lines, each of which keeps its own. */
+const fromForge = ({ field }: Activity) => field === "github" || field === "external";
+
+/** Joins the changes one person made within five seconds, as the desktop does. */
+export function mergeEvents(feed: FeedItem[]): FeedLine[] {
+  const lines: FeedLine[] = [];
+  for (const item of feed) {
+    if (item.kind !== "event") {
+      lines.push(item);
+      continue;
+    }
+    const last = lines.at(-1);
+    const before = last?.kind === "events" ? last.events.at(-1) : undefined;
+    if (
+      last?.kind === "events" &&
+      before &&
+      before.actor_id === item.event.actor_id &&
+      !fromForge(before) &&
+      !fromForge(item.event) &&
+      item.at - last.at <= TOGETHER_MS
+    ) {
+      last.events.push(item.event);
+      last.at = item.at;
+    } else lines.push({ kind: "events", at: item.at, events: [item.event] });
+  }
+  return lines;
+}
+
+/** The labels a change put on and took off; both sides are lists of names. */
+export function labelChanges({ from, to }: Activity): { added: boolean; name: string }[] {
+  const was = from ? from.split(", ") : [];
+  const now = to ? to.split(", ") : [];
+  return [
+    ...now.filter((n) => !was.includes(n)).map((name) => ({ added: true, name })),
+    ...was.filter((n) => !now.includes(n)).map((name) => ({ added: false, name })),
+  ];
+}
+
 /** The server names a recorded priority in English. */
 const SENT_PRIORITIES = ["No priority", "Urgent", "High", "Medium", "Low"];
 
 /** What a recorded change did, after the name of who did it. */
-export function describeChange({ field, from, to, actor_name }: Activity): string {
+export function describeChange(event: Activity): string {
+  const { field, from, to, actor_name } = event;
   const named: Record<string, string> = {
     state_id: t("feed.what.status"),
     project_id: t("feed.what.project"),
@@ -71,7 +117,15 @@ export function describeChange({ field, from, to, actor_name }: Activity): strin
     return to === actor_name ? t("feed.selfAssigned") : t("feed.assigned", { to });
   }
   if (field === "title") return t("feed.renamed", { to: to ?? "" });
-  if (field === "label_ids") return to ? t("feed.labels", { to }) : t("feed.noLabels");
+  if (field === "label_ids") {
+    const said = labelChanges(event).map(
+      ({ added, name }) => `${t(added ? "feed.addedLabel" : "feed.removedLabel")} ${name}`,
+    );
+    if (said.length) return said.join(` ${t("feed.and")} `);
+    return to ? t("feed.labels", { to }) : t("feed.noLabels");
+  }
+  if (field === "project_id")
+    return to ? t("feed.addedToProject", { name: to }) : t("feed.removedFromProject");
   if (!to) return t("feed.removed", { what });
   return from
     ? t("feed.changed", { what, from: said(from), to: said(to) })

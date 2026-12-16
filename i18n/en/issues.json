@@ -1,5 +1,11 @@
 {
   "feed.showChanges": "{edit}, {added} added and {removed} removed: show the changes",
+  "feed.addedLabel": "added label",
+  "feed.removedLabel": "removed label",
+  "feed.addedToProject": "added to project {name}",
+  "feed.removedFromProject": "removed from project",
+  "feed.and": "and",
+  "comment.attach": "Attach to the comment",
   "feed.created": "created the issue",
   "issue.activity": "Activity",
   "comment.leave": "Leave a comment...",

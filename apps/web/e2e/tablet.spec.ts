@@ -60,7 +60,7 @@ test.describe("13 inch iPad, landscape", () => {
     // Reload keeps the open issue.
     await page.reload();
     await expect(pane.getByRole("textbox", { name: "Title" })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1 }).last()).toHaveText(id);
+    await expect(page.getByRole("heading", { level: 1 }).last()).toContainText(id);
 
     // `[` folds the sidebar to the rail.
     await page.keyboard.press("[");

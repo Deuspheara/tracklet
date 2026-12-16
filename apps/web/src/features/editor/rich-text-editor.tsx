@@ -6,7 +6,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { CodeBlock } from "@tiptap/extension-code-block";
 import { EditorContent, ReactNodeViewRenderer, useEditor } from "@tiptap/react";
-import { useEffect, useEffectEvent, useRef } from "react";
+import { type RefObject, useEffect, useEffectEvent, useImperativeHandle, useRef } from "react";
 import type { Line } from "@/api/generated";
 import { fileHref, parseFileLink } from "@/features/files/links";
 import { useWorkspace } from "@/features/workspace/context";
@@ -39,6 +39,8 @@ export interface RichTextEditorProps {
   onSubmit?: () => void;
   /** Attaches pasted, dropped and chosen files; without it the text takes none. */
   onFiles?: Writing["onFiles"];
+  /** Filled with what attaches files at the cursor, for a button outside the text. */
+  addFiles?: RefObject<((files: File[]) => void) | null>;
   /** The words now selected, and how many characters come before them; empty when none are. */
   onSelect?: (words: string, offset: number) => void;
 }
@@ -56,6 +58,7 @@ export function RichTextEditor({
   onBlur,
   onSubmit,
   onFiles,
+  addFiles,
   onSelect,
 }: RichTextEditorProps) {
   const workspace = useWorkspace();
@@ -125,6 +128,10 @@ export function RichTextEditor({
       const text = editor.state.doc;
       onSelect?.(text.textBetween(from, to, "\n"), text.textBetween(0, from, "\n").length);
     },
+  });
+
+  useImperativeHandle(addFiles, () => (files: File[]) => {
+    if (editor) void attach(editor, writing(), files);
   });
 
   const loaded = useEffectEvent(() => {

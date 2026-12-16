@@ -3,8 +3,11 @@
 import { ChevronDown, ChevronUp, Plus } from "lucide-react";
 import type { DragEvent } from "react";
 import type { IssueDetail } from "@/api/generated";
+import { Avatar } from "@/components/tracklet/avatar";
 import { IconButton } from "@/components/tracklet/icon-button";
+import { Dot, Pill } from "@/components/tracklet/pill";
 import { useShell } from "@/features/shell/shell-state";
+import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { IssueReference } from "./issue-reference";
 import { Section } from "./section";
@@ -32,18 +35,29 @@ export function SubIssuesSection({
     if (before !== undefined) onPlace(moved, before);
   };
 
+  const add = () => createIssue({ teamId: issue.team_id, parentId: issue.id });
+
+  // With no part yet there is one button, as on the Mac.
+  if (children.length === 0)
+    return (
+      <section aria-label={t("issue.subIssues")} className="mt-3.5 border-b border-subtle pb-3.5">
+        <button
+          type="button"
+          onClick={add}
+          className="ui-button flex h-7 items-center gap-2 rounded-full px-2.5 text-fg-secondary hover:bg-popover-hover"
+        >
+          <Plus size={14} aria-hidden />
+          {t("new.addSubs")}
+        </button>
+      </section>
+    );
+
   return (
     <Section
-      title={
-        done.total
-          ? t("issue.subIssuesCount", { done: done.done, total: done.total })
-          : t("issue.subIssues")
-      }
+      title={t("issue.subIssues")}
+      count={done.total ? done : undefined}
       action={
-        <IconButton
-          label={t("issue.addSub")}
-          onClick={() => createIssue({ teamId: issue.team_id, parentId: issue.id })}
-        >
+        <IconButton label={t("issue.addSub")} onClick={add}>
           <Plus size={14} />
         </IconButton>
       }
@@ -59,6 +73,8 @@ export function SubIssuesSection({
         >
           <IssueReference
             issue={child}
+            plain
+            trail={<Trail child={child} />}
             controls={
               children.length > 1 && (
                 <>
@@ -83,5 +99,26 @@ export function SubIssuesSection({
         </div>
       ))}
     </Section>
+  );
+}
+
+/** The labels and the assignee at the end of a part's row. */
+function Trail({ child }: { child: IssueDetail["children"][number] }) {
+  const { lookups } = useWorkspace();
+  const who = child.assignee_id ? lookups.users.get(child.assignee_id) : undefined;
+  return (
+    <>
+      {child.label_ids.slice(0, 3).map((id) => {
+        const label = lookups.labels.get(id);
+        return (
+          label && (
+            <span key={id} className="flex max-sm:hidden">
+              <Pill lead={<Dot color={label.color} />}>{label.name}</Pill>
+            </span>
+          )
+        );
+      })}
+      {who && <Avatar name={who.name} agent={who.is_agent} size={20} />}
+    </>
   );
 }

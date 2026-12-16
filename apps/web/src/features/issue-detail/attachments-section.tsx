@@ -9,18 +9,18 @@ import { fileHref } from "@/features/files/links";
 import { useWorkspace } from "@/features/workspace/context";
 import { locale, t } from "@/i18n";
 import { ADMIN, mayDelete } from "@/lib/roles";
-import { Section } from "./section";
 
-const size = (bytes: number) =>
-  bytes < 1024 * 1024
-    ? t("file.kb", { size: Math.max(1, Math.round(bytes / 1024)) })
-    : t("file.mb", {
-        size: (bytes / 1024 / 1024).toLocaleString(locale(), {
-          minimumFractionDigits: 1,
-          maximumFractionDigits: 1,
-          useGrouping: false,
-        }),
-      });
+/** "51.52 KB", with two decimals as on the Mac. */
+const size = (bytes: number) => {
+  const mega = bytes >= 1024 * 1024;
+  return t(mega ? "file.mb" : "file.kb", {
+    size: (bytes / (mega ? 1024 * 1024 : 1024)).toLocaleString(locale(), {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+      useGrouping: false,
+    }),
+  });
+};
 
 export function AttachmentsSection({
   issueId,
@@ -43,18 +43,23 @@ export function AttachmentsSection({
   // Without a file there is only the paperclip under the description.
   if (files.length === 0) return null;
   return (
-    <Section title={t("file.attachments")}>
+    <section aria-label={t("file.attachments")} className="-mx-2 mt-1">
       {files.map((file) => (
-        <div key={file.id} className="group flex items-center rounded-md hover:bg-row-hover">
+        <div
+          key={file.id}
+          className="group mx-2 mb-2 flex items-center rounded-lg border border-subtle bg-raised"
+        >
           <a
             href={fileHref(ws, file.id)}
             target="_blank"
             rel="noreferrer"
-            className="flex h-(--size-sub-row-h) min-w-0 flex-1 items-center gap-2.5 px-2"
+            className="flex min-w-0 flex-1 items-center gap-3 px-4 py-2"
           >
             <Paperclip size={14} className="text-fg-tertiary" />
-            <span className="truncate text-fg">{file.filename}</span>
-            <span className="ml-auto shrink-0 text-xs text-fg-tertiary">{size(file.size)}</span>
+            <span className="flex min-w-0 flex-col">
+              <span className="truncate text-fg">{file.filename}</span>
+              <span className="text-xs text-fg-tertiary">{size(file.size)}</span>
+            </span>
           </a>
           {removable(file.id) && (
             <ConfirmButton
@@ -63,7 +68,7 @@ export function AttachmentsSection({
               confirm={t("common.remove")}
               onConfirm={() => send(remove("attachment", file.id))}
               trigger={(open) => (
-                <div className="mr-1 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+                <div className="mr-2">
                   <IconButton
                     label={t("common.removeName", { name: file.filename })}
                     onClick={open}
@@ -76,6 +81,6 @@ export function AttachmentsSection({
           )}
         </div>
       ))}
-    </Section>
+    </section>
   );
 }

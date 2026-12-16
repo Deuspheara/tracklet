@@ -1,5 +1,11 @@
 {
   "feed.showChanges": "{edit}, {added} ajoutés et {removed} supprimés : afficher les changements",
+  "feed.addedLabel": "a ajouté l’étiquette",
+  "feed.removedLabel": "a retiré l’étiquette",
+  "feed.addedToProject": "a ajouté au projet {name}",
+  "feed.removedFromProject": "a retiré du projet",
+  "feed.and": "et",
+  "comment.attach": "Joindre au commentaire",
   "feed.created": "a créé le ticket",
   "issue.activity": "Activité",
   "comment.leave": "Laisser un commentaire...",
