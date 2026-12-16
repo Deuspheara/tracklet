@@ -5,6 +5,7 @@ import { EditableText } from "@/components/tracklet/form";
 import { List, Section, Setting } from "@/components/tracklet/page";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { AvatarPicker } from "@/features/avatars/picker";
+import { PasskeySection } from "@/features/passkeys/passkey-section";
 import { useSignOut } from "@/features/session/session";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
@@ -50,6 +51,7 @@ export function ProfilePage() {
           ]}
         </List>
       </Section>
+      <PasskeySection />
       <Section title={t("profile.browser")}>
         <div>
           <Button variant="outline" onClick={() => signOut()}>

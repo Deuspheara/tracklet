@@ -8,6 +8,7 @@ import { HelpDialog } from "@/features/help/help-dialog";
 import { IssueCommandHost } from "@/features/issue-commands/command-host";
 import { CreateIssueDialog } from "@/features/issues/create/create-issue-dialog";
 import { CommandPalette } from "@/features/palette/command-palette";
+import { PasskeyOffer } from "@/features/passkeys/offer-dialog";
 import { PlanInvitation } from "@/features/settings/billing/offer";
 import { SettingsNav } from "@/features/settings/nav";
 import { useWorkspace } from "@/features/workspace/context";
@@ -117,6 +118,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       <CommandKeys shell={shell} />
       <IssueCommandHost />
+      <PasskeyOffer />
       <CreateIssueDialog draft={draft} onClose={() => setDraft(null)} />
       <CommandPalette open={palette} onOpenChange={setPalette} />
       <HelpDialog open={help} onClose={() => setHelp(false)} />

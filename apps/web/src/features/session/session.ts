@@ -1,7 +1,11 @@
 /** Who is signed in. */
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { getSessionOptions, signOutMutation } from "@/api/generated/@tanstack/react-query.gen";
+import {
+  authOptionsQueryKey,
+  getSessionOptions,
+  signOutMutation,
+} from "@/api/generated/@tanstack/react-query.gen";
 import { announceSignOut, forgetPerson } from "./forget";
 
 export const sessionQuery = () => queryOptions({ ...getSessionOptions(), staleTime: 5 * 60_000 });
@@ -17,8 +21,13 @@ export function useLeave() {
     forgetPerson(options);
     announceSignOut();
     await navigate({ to: "/sign-in" });
-    // Nothing of the signed-out person stays in memory.
-    client.clear();
+    // Nothing of the signed-out person stays in memory. How the server lets people in is no one's,
+    // and the sign-in page is already showing it.
+    const theirs = authOptionsQueryKey()[0]._id;
+    client.removeQueries({
+      predicate: (query) => (query.queryKey[0] as { _id?: string })._id !== theirs,
+    });
+    client.getMutationCache().clear();
   };
 }
 

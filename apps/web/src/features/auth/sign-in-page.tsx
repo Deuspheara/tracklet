@@ -11,6 +11,9 @@ import {
   requestCodeMutation,
   verifyCodeMutation,
 } from "@/api/generated/@tanstack/react-query.gen";
+import { offerPasskey } from "@/features/passkeys/offer";
+import { PasskeySignIn } from "@/features/passkeys/sign-in-button";
+import { passkeysSupported } from "@/features/passkeys/webauthn";
 import { sessionQuery } from "@/features/session/session";
 import { t } from "@/i18n";
 import { AUTH_BUTTON, AUTH_FIELD, AuthCard, Problem } from "./auth-card";
@@ -75,6 +78,7 @@ function EmailStep({
       <button type="submit" disabled={send.isPending} className={AUTH_BUTTON}>
         {send.isPending ? t("auth.email.sending") : t("auth.email.submit")}
       </button>
+      {options.data?.passkeys && passkeysSupported() && <PasskeySignIn onSignedIn={onSignedIn} />}
       {options.data?.dev_sign_in && (
         <button
           type="button"
@@ -107,7 +111,15 @@ function CodeStep({
       noValidate
       className="flex w-full flex-col items-center gap-3"
       onSubmit={form.handleSubmit(({ code }) =>
-        verify.mutate({ body: { email, code } }, { onSuccess: onSignedIn }),
+        verify.mutate(
+          { body: { email, code } },
+          {
+            onSuccess: (session) => {
+              offerPasskey();
+              onSignedIn(session);
+            },
+          },
+        ),
       )}
     >
       <p className="mb-3 text-fg-tertiary">{t("auth.code.sent", { email })}</p>
