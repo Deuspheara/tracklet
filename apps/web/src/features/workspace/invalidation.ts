@@ -19,6 +19,7 @@ export type ReadId =
   | "getArchive"
   | "getActivity"
   | "getJournal"
+  | "getReview"
   | "getInsights"
   | "getProgress"
   | "listRecords";
@@ -32,6 +33,7 @@ const ISSUE_READS: ReadId[] = [
   "getArchive",
   "getActivity",
   "getJournal",
+  "getReview",
   "getInsights",
   "getProgress",
   "getInbox",
@@ -83,8 +85,8 @@ const SHOWN_BY: Record<string, ReadId[]> = {
   cycle_note: ["listCycles"],
   document: ["getInbox"],
   team_estimate: ["getDirectory"],
-  team_triage: ["listIssues", "listTriage", "getInsights", "getShell"],
-  issue_triage: ["listIssues", "getIssue", "listTriage", "getInsights", "getShell"],
+  team_triage: ["listIssues", "listTriage", "getReview", "getInsights", "getShell"],
+  issue_triage: ["listIssues", "getIssue", "listTriage", "getReview", "getInsights", "getShell"],
   saved_draft: ["getShell"],
   view: ["getShell"],
 };

@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import {
   Bot,
   Box,
+  CheckCheck,
   FileEdit,
   FileText,
   Focus,
@@ -19,6 +20,7 @@ import type { ReactNode } from "react";
 import { IconButton } from "@/components/tracklet/icon-button";
 import { FavoriteLinks } from "@/features/favorites/favorite-links";
 import { useJournalShown } from "@/features/journal/flag";
+import { useReviewShown } from "@/features/review/flag";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { MoreMenu } from "./more-menu";
@@ -39,6 +41,7 @@ export function Sidebar({ online, foot }: { online: boolean; foot?: ReactNode })
   const teams = mine.length > 0 ? mine : directory.teams;
   const params = { slug };
   const journal = useJournalShown();
+  const review = useReviewShown();
   const counts = useShellData().data;
   const everywhere = { includeSearch: true };
 
@@ -79,6 +82,14 @@ export function Sidebar({ online, foot }: { online: boolean; foot?: ReactNode })
           icon={<Focus size={16} />}
           label={t("nav.myIssues")}
         />
+        {review && (
+          <SidebarLink
+            to="/$slug/review"
+            params={params}
+            icon={<CheckCheck size={16} />}
+            label={t("review.title")}
+          />
+        )}
         {journal && (
           <SidebarLink
             to="/$slug/journal"

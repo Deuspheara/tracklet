@@ -53,6 +53,8 @@
   "refused.ownParent": "Un ticket ne peut pas être son propre parent.",
   "refused.selfRelated": "Un ticket ne peut pas être lié à lui-même.",
   "refused.alreadyRelated": "Ces tickets sont déjà liés.",
+  "refused.editElsewhere": "Cette modification toucherait autre chose que ce qui était affiché. La demande reste en attente.",
+  "refused.alreadyDecided": "Déjà traité. La liste a été actualisée.",
   "refused.adminsOnly": "Seuls les administrateurs peuvent le faire.",
   "refused.noModelKey": "ce serveur n’a pas de clé pour le modèle d’IA.",
   "refused.noBackground": "ce serveur n’exécute pas de tâches de fond."
