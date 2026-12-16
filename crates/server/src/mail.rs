@@ -7,6 +7,7 @@
 //! `Mailer::send`. Not allowed: database access.
 use crate::config::{SmtpConfig, SmtpTls};
 use crate::i18n::{self, Lang, fill};
+pub use crate::mail_error::SendError;
 use crate::mail_html::{Entry, Layout, render};
 use crate::signin::Requester;
 use lettre::message::{Mailbox, MultiPart};
@@ -102,7 +103,9 @@ impl Mailer {
         let message = builder
             .subject(mail.subject)
             .multipart(MultiPart::alternative_plain_html(mail.body, mail.html))?;
-        self.within(self.transport.send(message)).await??;
+        self.within(self.transport.send(message))
+            .await?
+            .map_err(SendError::from)?;
         Ok(())
     }
 

@@ -70,3 +70,27 @@ async fn a_silent_mail_server_ends_the_send_with_an_error() {
         );
     }
 }
+
+/// A server's reply can repeat the address it refuses.
+#[tokio::test]
+async fn a_refusal_is_reported_by_its_code_only() {
+    for (greeting, said) in [
+        ("554", "refused (SMTP 554)"),
+        ("421", "refused for now (SMTP 421)"),
+    ] {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let line = format!("{greeting} no thanks, ada@test.invalid\r\n");
+            socket.write_all(line.as_bytes()).await.unwrap();
+            tokio::time::sleep(Duration::from_secs(5)).await;
+        });
+        let mailer = mailer(port);
+        let send = mailer.send("ada@test.invalid", test_message("https://t.invalid"));
+        let error = send.await.expect_err(greeting);
+        let logged = format!("{error} {error:?}");
+        assert!(error.to_string().contains(said), "{logged}");
+        assert!(!logged.contains("ada@"), "{logged}");
+    }
+}

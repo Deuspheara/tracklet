@@ -3,9 +3,16 @@
 //!
 //! Owns: how often and how far apart a code mail is tried. A retry can mail the same code and
 //! link twice, when the server took the mail and failed to say so; redeeming one spends both.
-//! Pending tries live in memory: a restart drops them.
+//!
+//! Limits: a pending try keeps the whole message (address, code, link) in memory, through pauses
+//! of 7.5 minutes in all (up to 11.5 with slow tries). A server stop or restart drops it, and
+//! nothing is recorded: the mail is neither sent, counted nor logged as failed.
 use super::store;
-use crate::{AppState, mail::Mail, mail_count};
+use crate::{
+    AppState,
+    mail::{Mail, SendError},
+    mail_count,
+};
 use std::time::Duration;
 
 /// Waits between tries. With a minute per try at most (`Mailer`), the last one has ended
@@ -64,7 +71,7 @@ where
             Err(e) => e,
         };
         let refused = error
-            .downcast_ref::<lettre::transport::smtp::Error>()
+            .downcast_ref::<SendError>()
             .is_some_and(|e| e.is_permanent());
         let Some(pause) = pauses.next().filter(|_| !refused) else {
             return Err(error);
