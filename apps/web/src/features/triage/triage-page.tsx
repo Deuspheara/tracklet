@@ -328,7 +328,7 @@ function Row({
       <DropdownMenu open={snoozing} onOpenChange={onSnoozing}>
         <DropdownMenuTrigger
           aria-label={t("triage.snooze")}
-          className="flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-popover-hover hover:text-fg"
+          className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-popover-hover hover:text-fg"
         >
           <Clock size={14} />
         </DropdownMenuTrigger>

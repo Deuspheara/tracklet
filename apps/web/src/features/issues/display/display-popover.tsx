@@ -25,7 +25,7 @@ import { useListDisplay } from "./use-display";
 
 /** A round button of a list's bar. */
 export const TOOL =
-  "flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover hover:text-fg aria-expanded:bg-control-active aria-expanded:text-fg aria-pressed:bg-control-active aria-pressed:text-fg";
+  "ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover hover:text-fg aria-expanded:bg-control-active aria-expanded:text-fg aria-pressed:bg-control-active aria-pressed:text-fg";
 
 const SWITCHES = [
   ["show_sub_issues", t("display.showSub")],
@@ -133,7 +133,7 @@ export function DisplayPopover({
               type="button"
               aria-pressed={display.props[prop]}
               onClick={() => change({ props: { ...display.props, [prop]: !display.props[prop] } })}
-              className="rounded-full border border-subtle px-2.5 py-0.5 text-xs text-fg-tertiary aria-pressed:border-strong aria-pressed:bg-control-active aria-pressed:text-fg"
+              className="ui-button rounded-full border border-subtle px-2.5 py-0.5 text-xs text-fg-tertiary aria-pressed:border-strong aria-pressed:bg-control-active aria-pressed:text-fg"
             >
               {label}
             </button>

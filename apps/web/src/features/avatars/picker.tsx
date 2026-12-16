@@ -101,7 +101,7 @@ function Swatches({
           onClick={() => onChange(color)}
           style={{ background: color }}
           className={cn(
-            "size-[22px] rounded-full outline-offset-2 hover:scale-110",
+            "ui-button size-[22px] rounded-full outline-offset-2 hover:scale-110",
             "aria-pressed:outline-2 aria-pressed:outline-fg",
           )}
         />
@@ -144,7 +144,7 @@ export function AvatarPicker({ user }: { user: Person }) {
     <Popover>
       <PopoverTrigger
         aria-label={t("chrome.avatar.change")}
-        className="flex rounded-full hover:ring-2 hover:ring-brand/40"
+        className="ui-button flex rounded-full hover:ring-2 hover:ring-brand/40"
       >
         <Avatar name={user.name} size={32} user={user} choice={choice} color={color} />
       </PopoverTrigger>

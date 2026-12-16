@@ -88,14 +88,20 @@ export function TokensPage() {
           {tokens.map((token) => (
             <Row key={token.id}>
               <div className="mr-auto min-w-0">
-                <p className="truncate font-medium text-fg">
-                  {token.name || t("integrations.tokens.unnamed")}
+                <p className="flex items-center gap-2">
+                  <span className="truncate font-medium text-fg">
+                    {token.name || t("integrations.tokens.unnamed")}
+                  </span>
+                  <span className="shrink-0 rounded-full border border-strong px-2 text-xs text-fg-secondary">
+                    {token.kind === "agent"
+                      ? t("integrations.tokens.agent")
+                      : t("integrations.tokens.personal")}
+                  </span>
                 </p>
                 <p className="text-xs text-fg-tertiary">
-                  {token.kind === "agent"
-                    ? t("integrations.tokens.agent")
-                    : t("integrations.tokens.personal")}{" "}
-                  · {token.agent_name ?? token.owner} · {token.scopes} ·{" "}
+                  {token.agent_name ?? token.owner} · {token.scopes}
+                </p>
+                <p className="text-xs text-fg-tertiary">
                   {t("integrations.tokens.made", { date: formatDate(token.created_at) })} ·{" "}
                   {token.last_used_at
                     ? t("integrations.tokens.used", { time: ago(token.last_used_at) })

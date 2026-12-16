@@ -24,7 +24,7 @@ export function Reactions({
           aria-pressed={r.mine}
           aria-label={`${r.emoji} ${r.count}`}
           onClick={() => onToggle(r.emoji)}
-          className="flex h-6 items-center gap-1 rounded-full border border-subtle px-2 text-xs text-fg-secondary aria-pressed:border-brand aria-pressed:bg-brand-soft"
+          className="ui-button flex h-6 items-center gap-1 rounded-full border border-subtle px-2 text-xs text-fg-secondary aria-pressed:border-brand aria-pressed:bg-brand-soft"
         >
           <span>{r.emoji}</span>
           {r.count}
@@ -33,7 +33,7 @@ export function Reactions({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           aria-label={t("issue.addReaction")}
-          className="flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-popover-hover hover:text-fg"
+          className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-popover-hover hover:text-fg"
         >
           <SmilePlus size={16} />
         </PopoverTrigger>

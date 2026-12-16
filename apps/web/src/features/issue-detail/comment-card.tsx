@@ -35,7 +35,7 @@ export function CommentThread({
   // Folded for this look at the page, as on the desktop.
   const [folded, setFolded] = useState(false);
   return (
-    <article className="rounded-lg border border-subtle bg-raised">
+    <article className="rounded-(--radius-card) border border-subtle bg-raised">
       <Comment
         comment={comment}
         actions={actions}
@@ -112,7 +112,7 @@ function Comment({
             <DropdownMenu>
               <DropdownMenuTrigger
                 aria-label={t("comment.actions")}
-                className="flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-popover-hover"
+                className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-popover-hover"
               >
                 <MoreHorizontal size={14} />
               </DropdownMenuTrigger>

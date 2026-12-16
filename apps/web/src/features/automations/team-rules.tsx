@@ -12,9 +12,18 @@ const after = (days: number) =>
 
 export function TeamRules({ teamId, editable }: { teamId: string; editable: boolean }) {
   const by = { field: "team_id", value: teamId } as const;
-  const automation = useRecords("team_automation", by).data?.[0];
-  const rule = useRecords("cycle_rule", by).data?.[0];
-  const autoAdd = useRecords("cycle_auto_add", by).data?.[0];
+  const automations = useRecords("team_automation", by);
+  const rules = useRecords("cycle_rule", by);
+  const autoAdds = useRecords("cycle_auto_add", by);
+  const automation = automations.data?.[0];
+  const rule = rules.data?.[0];
+  const autoAdd = autoAdds.data?.[0];
+  // A write sends the whole record: nothing is changed before the stored one has been read.
+  const open = {
+    closing: editable && automations.isSuccess,
+    cycles: editable && rules.isSuccess,
+    joining: editable && autoAdds.isSuccess,
+  };
   const { send } = useWrite();
 
   const closing = {
@@ -30,11 +39,11 @@ export function TeamRules({ teamId, editable }: { teamId: string; editable: bool
   const setCycles = (next: Partial<typeof cycles>) =>
     send(put("cycle_rule", { team_id: teamId, ...cycles, ...next }));
   const joining = { started: autoAdd?.started ?? false, completed: autoAdd?.completed ?? false };
-  const joins = (which: keyof typeof joining, title: string, label: string) => (
+  const joins = (which: keyof typeof joining, title: string) => (
     <Setting key={which} title={title}>
       <Switch
-        aria-label={label}
-        disabled={!editable}
+        aria-label={title}
+        disabled={!open.joining}
         checked={joining[which]}
         onCheckedChange={(on) =>
           send(put("cycle_auto_add", { team_id: teamId, ...joining, [which]: on }))
@@ -44,13 +53,14 @@ export function TeamRules({ teamId, editable }: { teamId: string; editable: bool
   );
   const choose = (
     label: string,
+    enabled: boolean,
     value: number,
     options: { value: number; label: string }[],
     onChange: (value: number) => void,
   ) => (
     <Select
       aria-label={label}
-      disabled={!editable}
+      disabled={!enabled}
       value={value}
       onChange={(e) => onChange(Number(e.target.value))}
     >
@@ -69,7 +79,8 @@ export function TeamRules({ teamId, editable }: { teamId: string; editable: bool
           {[
             <Setting key="close" title={t("automations.close")}>
               {choose(
-                t("admin.workflow.closeStale"),
+                t("automations.close"),
+                open.closing,
                 closing.close_after_days,
                 DAYS.map((value) => ({ value, label: after(value) })),
                 (close_after_days) =>
@@ -78,7 +89,8 @@ export function TeamRules({ teamId, editable }: { teamId: string; editable: bool
             </Setting>,
             <Setting key="archive" title={t("automations.archive")}>
               {choose(
-                t("admin.workflow.archive"),
+                t("automations.archive"),
+                open.closing,
                 closing.archive_after_days,
                 DAYS.map((value) => ({ value, label: after(value) })),
                 (archive_after_days) =>
@@ -93,7 +105,8 @@ export function TeamRules({ teamId, editable }: { teamId: string; editable: bool
           {[
             <Setting key="length" title={t("automations.createCycles")}>
               {choose(
-                t("admin.workflow.cycleLength"),
+                t("automations.createCycles"),
+                open.cycles,
                 cycles.cadence_weeks,
                 [0, 1, 2, 3, 4, 6].map((value) => ({
                   value,
@@ -107,14 +120,14 @@ export function TeamRules({ teamId, editable }: { teamId: string; editable: bool
             </Setting>,
             <Setting key="roll" title={t("automations.rollover")}>
               <Switch
-                aria-label={t("admin.workflow.rollover.label")}
-                disabled={!editable}
+                aria-label={t("automations.rollover")}
+                disabled={!open.cycles}
                 checked={cycles.rollover}
                 onCheckedChange={(rollover) => setCycles({ rollover })}
               />
             </Setting>,
-            joins("started", t("automations.addStarted"), t("admin.workflow.addStarted")),
-            joins("completed", t("automations.addCompleted"), t("admin.workflow.addCompleted")),
+            joins("started", t("automations.addStarted")),
+            joins("completed", t("automations.addCompleted")),
           ]}
         </List>
       </Section>

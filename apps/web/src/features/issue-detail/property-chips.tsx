@@ -165,7 +165,7 @@ function Chip({
     <button
       type="button"
       {...props}
-      className={`inline-flex h-7 max-w-56 min-w-0 items-center gap-1.5 rounded-full border border-subtle px-2.5 text-xs hover:bg-popover-hover ${empty ? "text-fg-tertiary" : "text-fg-secondary"}`}
+      className={`ui-button inline-flex h-7 max-w-56 min-w-0 items-center gap-1.5 rounded-full border border-subtle px-2.5 text-xs hover:bg-popover-hover ${empty ? "text-fg-tertiary" : "text-fg-secondary"}`}
     >
       <span className="flex shrink-0 items-center gap-0.5">{lead}</span>
       <span className="truncate">{children}</span>

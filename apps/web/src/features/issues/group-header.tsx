@@ -24,7 +24,7 @@ export function GroupHeader({
   const tint = group.key.startsWith("status:") ? statusColor(group.kind ?? 1) : undefined;
   const band = (
     <div
-      className={`flex h-full items-center pr-[calc(var(--size-row-pad-r)-8px)] ${depth ? "border-b border-subtle pl-3" : "rounded-[10px] bg-group"}`}
+      className={`flex h-full items-center pr-[calc(var(--size-row-pad-r)-8px)] ${depth ? "border-b border-subtle pl-3" : "rounded-(--radius-item) bg-group"}`}
       style={
         tint && !depth
           ? {

@@ -10,10 +10,24 @@ import { t } from "@/i18n";
 import { IconButton } from "./icon-button";
 
 export const FIELD =
-  "ui-field h-7 min-w-0 rounded-[10px] border border-strong bg-control px-2.5 text-fg outline-none placeholder:text-fg-quaternary focus:border-brand disabled:opacity-60";
+  "ui-field h-7 min-w-0 rounded-(--radius-item) border border-strong bg-control px-2.5 text-fg outline-none placeholder:text-fg-quaternary focus:border-brand disabled:opacity-60";
 
 export function TextInput({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(FIELD, className)} {...props} />;
+}
+
+/** The browser's own file picker, its button drawn like the others. */
+export function FileInput({ className, ...props }: ComponentProps<"input">) {
+  return (
+    <input
+      type="file"
+      className={cn(
+        "text-fg-secondary file:mr-3 file:h-7 file:cursor-pointer file:rounded-(--radius-item) file:border file:border-strong file:bg-control file:px-2.5 file:text-fg disabled:opacity-60 pointer-coarse:file:h-9",
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 /** The browser's own list: it works with every keyboard, screen reader and phone. */

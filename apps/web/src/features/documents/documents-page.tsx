@@ -49,7 +49,7 @@ export function DocumentsPage({ teamKey }: { teamKey?: string }) {
               <DropdownMenu>
                 <DropdownMenuTrigger
                   aria-label={t("documents.fromTemplate")}
-                  className="flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-popover-hover hover:text-fg"
+                  className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-popover-hover hover:text-fg"
                 >
                   <ChevronDown size={14} />
                 </DropdownMenuTrigger>
@@ -108,7 +108,7 @@ export function DocumentList({ label, documents }: { label: string; documents: D
             <Link
               to="/$slug/document/$id"
               params={{ slug, id: d.id }}
-              className="flex h-11 items-center gap-3 border-b border-subtle px-6 hover:bg-row-hover"
+              className="mx-2 flex h-11 items-center gap-3 rounded-(--radius-item) px-4 hover:bg-row-hover"
             >
               <FileText size={15} className="shrink-0 text-fg-tertiary" />
               <span className="truncate font-medium text-fg">{titleOf(d)}</span>
