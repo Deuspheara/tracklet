@@ -36,7 +36,7 @@ export function TeamPage({ teamKey, scope }: { teamKey: string; scope: TeamScope
             params={{ slug, key: team.key }}
             aria-label={t("team.archive")}
             title={t("team.archive")}
-            className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-popover-hover hover:text-fg"
+            className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover hover:text-fg"
           >
             <Archive size={15} />
           </Link>

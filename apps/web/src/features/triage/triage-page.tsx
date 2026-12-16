@@ -283,8 +283,9 @@ function Row({
     <li
       aria-label={`${issue.identifier} ${issue.title}`}
       data-active={active || undefined}
+      data-checked={checked || undefined}
       onMouseMove={onHover}
-      className={`flex h-12 items-center gap-2.5 border-b border-subtle px-5 data-active:bg-row-hover ${checked ? "bg-row-selected" : ""}`}
+      className={`flex h-12 items-center gap-2.5 border-b border-subtle px-5 row-band`}
     >
       <PriorityPicker
         value={issue.priority}
@@ -293,7 +294,7 @@ function Row({
           <button
             type="button"
             aria-label={t("field.priorityValue", { value: PRIORITIES[issue.priority] ?? "" })}
-            className="flex size-6 items-center justify-center rounded-sm hover:bg-popover-hover"
+            className="flex size-6 items-center justify-center rounded-full hover:bg-row-hover"
           >
             <PriorityIcon priority={issue.priority} />
           </button>
@@ -328,7 +329,7 @@ function Row({
       <DropdownMenu open={snoozing} onOpenChange={onSnoozing}>
         <DropdownMenuTrigger
           aria-label={t("triage.snooze")}
-          className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-popover-hover hover:text-fg"
+          className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover hover:text-fg"
         >
           <Clock size={14} />
         </DropdownMenuTrigger>

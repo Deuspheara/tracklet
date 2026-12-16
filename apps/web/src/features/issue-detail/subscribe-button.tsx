@@ -15,7 +15,7 @@ export function SubscribeButton({ detail }: { detail: IssueDetail }) {
     <button
       type="button"
       aria-pressed={on}
-      className="rounded-md px-2 py-1 text-fg-tertiary hover:bg-popover-hover hover:text-fg"
+      className="rounded-full px-2 py-1 text-fg-tertiary hover:bg-row-hover hover:text-fg"
       onClick={() => {
         setChosen({ was: said, on: !on });
         set([detail.issue], !on).catch(() => setChosen(null));

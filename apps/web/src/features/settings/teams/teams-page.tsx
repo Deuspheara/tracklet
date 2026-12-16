@@ -27,7 +27,7 @@ export function TeamsPage() {
               <Link
                 to="/$slug/settings/teams/$key"
                 params={{ slug, key: team.key }}
-                className="flex min-h-12 items-center gap-3 px-4 py-2 hover:bg-row-hover"
+                className="flex min-h-12 items-center gap-3 px-4 py-2 row-band"
               >
                 <TeamMark name={team.name} color={teamColor(team)} />
                 <span className="font-medium text-fg">{team.name}</span>

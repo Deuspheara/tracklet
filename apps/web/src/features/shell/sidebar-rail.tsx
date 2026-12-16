@@ -26,7 +26,7 @@ import { useShell } from "./shell-state";
 import { useShellData } from "./use-shell-data";
 
 const SPOT =
-  "relative flex size-11 shrink-0 items-center justify-center rounded-lg text-fg-tertiary hover:bg-row-hover hover:text-fg";
+  "relative flex size-11 shrink-0 items-center justify-center rounded-(--radius-item) text-fg-tertiary hover:bg-row-hover hover:text-fg";
 
 export function SidebarRail() {
   const { slug, directory, me } = useWorkspace();

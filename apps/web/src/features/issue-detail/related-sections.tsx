@@ -73,7 +73,7 @@ export function RelatedSections({
                 href={/^https?:/.test(link.url) ? link.url : undefined}
                 target="_blank"
                 rel="noreferrer"
-                className="flex h-(--size-sub-row-h) items-center gap-2.5 rounded-md px-2 hover:bg-row-hover"
+                className="flex h-(--size-sub-row-h) items-center gap-2.5 rounded-full px-2 hover:bg-row-hover"
               >
                 <Icon size={14} className={cn("shrink-0", color)} aria-hidden />
                 <span
@@ -108,7 +108,7 @@ function BranchRow({ branch }: { branch: IssueBranch }) {
       {...(href ? { href, target: "_blank", rel: "noreferrer" } : {})}
       aria-label={t("issue.worksOn", { who, branch: branch.branch, state: chipLabel(branch.chip) })}
       className={cn(
-        "flex h-(--size-sub-row-h) items-center gap-2.5 rounded-md px-2",
+        "flex h-(--size-sub-row-h) items-center gap-2.5 rounded-full px-2",
         href && "hover:bg-row-hover",
       )}
     >

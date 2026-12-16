@@ -37,7 +37,7 @@ export function Milestones({ projectId }: { projectId: string }) {
                   }),
                 )
               }
-              className="flex size-6 items-center justify-center rounded-md text-fg-tertiary hover:bg-popover-hover aria-pressed:text-brand"
+              className="flex size-6 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover aria-pressed:text-brand"
             >
               <Diamond size={14} fill={m.completed_at === null ? "none" : "currentColor"} />
             </button>

@@ -15,7 +15,7 @@ export function Value({
     <button
       type="button"
       {...props}
-      className={`-mx-2 flex min-h-8 items-center gap-2.5 rounded-md px-2 text-left font-medium hover:bg-popover-hover ${empty ? "text-fg-tertiary" : "text-fg"}`}
+      className={`-mx-2 flex min-h-8 items-center gap-2.5 rounded-full px-2 text-left font-medium hover:bg-row-hover ${empty ? "text-fg-tertiary" : "text-fg"}`}
     >
       {icon}
       <span className="truncate">{children}</span>

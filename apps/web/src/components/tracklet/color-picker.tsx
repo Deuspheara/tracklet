@@ -17,7 +17,7 @@ export function ColorPicker({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         aria-label={label}
-        className="flex size-7 shrink-0 items-center justify-center rounded-md hover:bg-popover-hover"
+        className="flex size-7 shrink-0 items-center justify-center rounded-full hover:bg-popover-hover"
       >
         <Dot color={value} size={12} />
       </PopoverTrigger>
@@ -32,7 +32,7 @@ export function ColorPicker({
               onChange(color);
               setOpen(false);
             }}
-            className="flex size-6 items-center justify-center rounded-md hover:bg-popover-hover aria-pressed:ring-1 aria-pressed:ring-brand"
+            className="flex size-6 items-center justify-center rounded-full hover:bg-popover-hover aria-pressed:ring-1 aria-pressed:ring-brand"
           >
             <Dot color={color} size={14} />
           </button>

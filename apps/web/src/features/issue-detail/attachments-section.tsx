@@ -47,7 +47,7 @@ export function AttachmentsSection({
       {files.map((file) => (
         <div
           key={file.id}
-          className="group mx-2 mb-2 flex items-center rounded-lg border border-subtle bg-raised"
+          className="group mx-2 mb-2 flex items-center rounded-(--radius-card) border border-subtle bg-raised hover:bg-row-hover"
         >
           <a
             href={fileHref(ws, file.id)}

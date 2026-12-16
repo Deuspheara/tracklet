@@ -42,7 +42,7 @@ export function HistoryDialog({
                     type="button"
                     aria-current={v === shown || undefined}
                     onClick={() => setChosen(v.id)}
-                    className="flex w-full flex-col rounded-md px-2 py-1.5 text-left hover:bg-popover-hover aria-[current]:bg-control-active"
+                    className="flex w-full flex-col rounded-(--radius-item) px-2 py-1.5 text-left hover:bg-popover-hover aria-[current]:bg-control-active"
                   >
                     <span className="text-fg">{ago(v.created_at)}</span>
                     <span className="text-xs text-fg-tertiary">

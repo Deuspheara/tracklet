@@ -40,7 +40,7 @@ export function EstimateProperty({
             type="button"
             aria-pressed={choice === value}
             onClick={() => onChange(choice)}
-            className="h-7 min-w-9 rounded-md border border-subtle px-2 text-fg-secondary hover:bg-popover-hover aria-pressed:border-brand aria-pressed:bg-brand-soft"
+            className="h-7 min-w-9 rounded-full border border-subtle px-2 text-fg-secondary hover:bg-popover-hover aria-pressed:border-brand aria-pressed:bg-brand-soft"
           >
             {choice === null ? t("issue.noneOption") : estimateShort(choice, scale)}
           </button>

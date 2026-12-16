@@ -36,7 +36,7 @@ export function TeamLinks({
         type="button"
         aria-expanded={open}
         onClick={toggle}
-        className="mx-3.5 mb-px flex h-(--size-sidebar-item-h) items-center gap-2 rounded-(--radius-item) pl-1.5 text-fg-secondary hover:bg-row-hover"
+        className="transition-none mx-3.5 mb-px flex h-(--size-sidebar-item-h) items-center gap-2 rounded-(--radius-item) pl-1.5 text-fg-secondary hover:bg-row-hover"
       >
         <TeamMark name={team.name} color={teamColor(team)} size={16} />
         <span className="truncate">{team.name}</span>

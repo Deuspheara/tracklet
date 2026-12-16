@@ -39,7 +39,7 @@ export function MoreMenu() {
   ] as const;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="mx-3.5 mb-px flex h-(--size-sidebar-item-h) shrink-0 items-center gap-2 rounded-(--radius-item) pr-1.5 pl-1.5 text-fg-secondary hover:bg-row-hover data-popup-open:bg-sidebar-active">
+      <DropdownMenuTrigger className="transition-none mx-3.5 mb-px flex h-(--size-sidebar-item-h) shrink-0 items-center gap-2 rounded-(--radius-item) pr-1.5 pl-1.5 text-fg-secondary hover:bg-row-hover data-popup-open:bg-sidebar-active">
         <span className="flex size-4 items-center justify-center text-fg-meta">
           <MoreHorizontal size={16} />
         </span>

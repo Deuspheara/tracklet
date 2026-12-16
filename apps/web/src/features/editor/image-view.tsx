@@ -29,7 +29,7 @@ export function ImageView({ node, editor, updateAttributes }: ReactNodeViewProps
                   type="button"
                   aria-pressed={width === file.width}
                   onClick={() => updateAttributes({ src: fileLink(file.id, width) })}
-                  className="rounded px-1.5 text-xs text-fg-secondary hover:bg-popover-hover aria-pressed:bg-brand-soft"
+                  className="rounded-full px-1.5 text-xs text-fg-secondary hover:bg-popover-hover aria-pressed:bg-brand-soft"
                 >
                   {width}%
                 </button>
