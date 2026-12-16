@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -95,7 +96,8 @@ fun MarkupEditor(
         )
         if (!choicesAbove) choices()
         if (formatting) {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+            // Pulled out by what a button keeps round its glyph, so that the first stands under the text.
+            Row(Modifier.fillMaxWidth().offset(x = -Space.lg).horizontalScroll(rememberScrollState())) {
                 formatKinds.forEach { kind ->
                     GlyphButton(kind.glyph(), kind.said(), { typed.edit(toggled(typed.value, kind)) })
                 }
