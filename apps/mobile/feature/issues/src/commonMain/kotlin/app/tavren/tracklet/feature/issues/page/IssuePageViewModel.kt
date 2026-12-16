@@ -137,7 +137,9 @@ data class IssuePageState(
     val looked: Looked = Looked(),
     val loading: Boolean = true,
     val refreshing: Boolean = false,
-    val failure: Failure? = null
+    val failure: Failure? = null,
+    /** What the lists already keep of the issue: its name heads the page while the rest is asked for. */
+    val opening: Issue? = null
 )
 
 /** Where the page sends the person, once. */
@@ -267,6 +269,8 @@ class IssuePageViewModel(private val name: String, private val from: PageSources
     }.combine(from.browse.favorites) { shown, kept ->
         val id = shown.page?.issue?.id
         shown.copy(favorite = kept.any { it.kind == FavoriteKind.Issue && it.id == id })
+    }.combine(from.issues.known(listOf(name))) { shown, kept ->
+        shown.copy(opening = kept[name])
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), IssuePageState())
 
     init {

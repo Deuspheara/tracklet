@@ -93,13 +93,35 @@ internal fun Head(page: IssueDetail, doing: Doing, onOpen: (String) -> Unit, act
     }
 }
 
+/** The identifier and title alone, where [Head] puts them, while the rest of the page is asked for. */
+@Composable
+internal fun OpeningHead(issue: Issue) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = Space.screen),
+        verticalArrangement = Arrangement.spacedBy(Space.xs)
+    ) {
+        if (LocalLook.current != Look.Desktop) {
+            Text(issue.identifier, style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+        }
+        Text(
+            issue.title,
+            style = titleStyle(),
+            color = Tracklet.colors.text,
+            modifier = Modifier.fillMaxWidth().semantics { heading() }
+        )
+    }
+}
+
+@Composable
+private fun titleStyle() = if (LocalLook.current == Look.Desktop) {
+    Tracklet.type.largeTitle
+} else {
+    Tracklet.type.largeTitle.copy(fontSize = Tracklet.type.title.fontSize * 1.1f)
+}
+
 @Composable
 private fun Title(issue: Issue, draft: String?, actions: PageActions) {
-    val style = if (LocalLook.current == Look.Desktop) {
-        Tracklet.type.largeTitle
-    } else {
-        Tracklet.type.largeTitle.copy(fontSize = Tracklet.type.title.fontSize * 1.1f)
-    }
+    val style = titleStyle()
     if (draft == null) {
         Text(
             issue.title,

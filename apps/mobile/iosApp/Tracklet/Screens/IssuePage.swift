@@ -47,11 +47,24 @@ struct IssuePageScreen: View {
                 }
                 .issueOverlays(state: state, page: page, directory: directory, model: model)
         } else {
-            QuietScreen(
-                title: state.loading ? SharedWords.shared.pageLoading : SharedWords.shared.pageUnavailable,
-                detail: state.failure?.words
-            ) {
-                if !state.loading { Button(SharedWords.shared.listRetry) { model.refresh() } }
+            VStack(alignment: .leading, spacing: 0) {
+                // What the lists already keep of the issue heads the page while the rest is asked for.
+                if let issue = state.opening, !issue.identifier.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if !wide {
+                            Text(issue.identifier).font(.footnote).foregroundStyle(.secondary)
+                        }
+                        Text(issue.title).font(.title2.weight(.bold)).accessibilityAddTraits(.isHeader)
+                    }
+                    .padding(.horizontal, 20)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                QuietScreen(
+                    title: state.loading ? SharedWords.shared.pageLoading : SharedWords.shared.pageUnavailable,
+                    detail: state.failure?.words
+                ) {
+                    if !state.loading { Button(SharedWords.shared.listRetry) { model.refresh() } }
+                }
             }
         }
     }
