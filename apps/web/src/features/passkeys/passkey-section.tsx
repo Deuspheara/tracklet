@@ -27,7 +27,8 @@ export function PasskeySection() {
   const list = useQuery({ ...listPasskeysOptions(), enabled: available });
   const refresh = () => client.invalidateQueries({ queryKey: listPasskeysQueryKey() });
   const add = useAddPasskey();
-  const [confirming, setConfirming] = useState(false);
+  /** What waits for the person to confirm who they are. */
+  const [waiting, setWaiting] = useState<(() => void) | null>(null);
   const rename = useMutation({ ...renamePasskeyMutation(), onSettled: refresh });
   const remove = useMutation({
     ...removePasskeyMutation(),
@@ -39,6 +40,12 @@ export function PasskeySection() {
   });
   if (!available || !list.data) return null;
   const { passkeys, can_add } = list.data;
+  // Every change asks for a recent sign-in, and the page may be older than the server allows.
+  const confirmed = async (change: () => void) => {
+    const now = await list.refetch();
+    if (now.data?.can_add ?? can_add) change();
+    else setWaiting(() => change);
+  };
   return (
     <Section
       title={t("passkey.title")}
@@ -48,12 +55,7 @@ export function PasskeySection() {
           <Button
             variant="outline"
             disabled={add.isPending}
-            onClick={async () => {
-              // The page may be older than the ten minutes the server allows.
-              const now = await list.refetch();
-              if (now.data?.can_add ?? can_add) add.mutate();
-              else setConfirming(true);
-            }}
+            onClick={() => confirmed(() => add.mutate())}
           >
             {t("passkey.add")}
           </Button>
@@ -70,7 +72,9 @@ export function PasskeySection() {
                 maxLength={80}
                 className="-ml-2.5 w-full max-w-72 border-transparent bg-transparent px-2.5 font-medium hover:border-strong"
                 value={key.name}
-                onSave={(name) => rename.mutate({ path: { passkey: key.id }, body: { name } })}
+                onSave={(name) =>
+                  confirmed(() => rename.mutate({ path: { passkey: key.id }, body: { name } }))
+                }
               />
               <p className="text-xs text-fg-tertiary">
                 {key.used_at
@@ -85,7 +89,7 @@ export function PasskeySection() {
               title={t("passkey.remove.title")}
               description={t("passkey.remove.description", { name: key.name })}
               confirm={t("passkey.remove")}
-              onConfirm={() => remove.mutate({ path: { passkey: key.id } })}
+              onConfirm={() => confirmed(() => remove.mutate({ path: { passkey: key.id } }))}
               trigger={(open) => (
                 <Button variant="ghost" onClick={open}>
                   {t("passkey.remove")}
@@ -96,12 +100,12 @@ export function PasskeySection() {
         ))}
       </List>
       <ConfirmIdentity
-        open={confirming}
-        onOpenChange={setConfirming}
+        open={waiting !== null}
+        onOpenChange={(open) => !open && setWaiting(null)}
         hasPasskey={passkeys.length > 0}
         onConfirmed={() => {
-          setConfirming(false);
-          add.mutate();
+          setWaiting(null);
+          waiting?.();
         }}
       />
     </Section>

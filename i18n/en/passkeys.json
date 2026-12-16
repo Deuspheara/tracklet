@@ -18,7 +18,7 @@
   "passkey.remove.title": "Remove this passkey?",
   "passkey.remove.description": "“{name}” will no longer sign you in, and the sessions it opened end. It may stay listed in your password manager.",
   "passkey.confirm.title": "Confirm it's you",
-  "passkey.confirm.description": "You signed in a while ago. Confirm before adding a passkey.",
+  "passkey.confirm.description": "You signed in a while ago. Confirm before changing your passkeys.",
   "passkey.confirm.passkey": "Use a passkey",
   "passkey.confirm.mail": "Email me a code",
   "passkey.confirm.continue": "Continue",

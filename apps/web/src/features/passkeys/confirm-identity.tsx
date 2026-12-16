@@ -1,4 +1,4 @@
-/** Signing in again, without leaving the page, before a passkey can be added. */
+/** Signing in again, without leaving the page, before a passkey is added, renamed or removed. */
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
