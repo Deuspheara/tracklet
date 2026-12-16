@@ -1049,7 +1049,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Design/Attaching.swift` (115) - Where a file to attach comes from: the camera, the photos or the files, each by the system's
 - `iosApp/Tracklet/Design/Chips.swift` (87) - Chips of properties, and the layout that wraps them.
 - `iosApp/Tracklet/Design/Companions.swift` (106) - The companions: a person's character and face on their colour, a project's icon on its tile.
-- `iosApp/Tracklet/Design/Components.swift` (185) - The small pieces screens share: empty states, rows of choices and the glass of the system.
+- `iosApp/Tracklet/Design/Components.swift` (187) - The small pieces screens share: empty states, rows of choices and the glass of the system.
 - `iosApp/Tracklet/Design/Diagrams.swift` (116) - A diagram written as text: its drawing, or the text while that is asked for and for what
 - `iosApp/Tracklet/Design/Glyphs.swift` (101) - The glyph of a workflow status, in its colour. `name` is what is read aloud.
 - `iosApp/Tracklet/Design/IssueMenu.swift` (141) - The desktop's menu of one or more issues (`issueMenu` in the shared code), as a list's rows
@@ -1068,7 +1068,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `iosApp/Tracklet/Screens/DescriptionEditor.swift` (132) - The editor of an issue's description, over its page.
 - `iosApp/Tracklet/Screens/Entry.swift` (117) - Everything before someone is signed in: the kept session being taken up, why it could not be,
 - `iosApp/Tracklet/Screens/Inbox.swift` (410) - The inbox: who, what and when. A swipe deletes or marks as read; a long press snoozes.
-- `iosApp/Tracklet/Screens/IssueActivity.swift` (291) - An issue's activity: recorded changes, comments, reactions and the comment bar.
+- `iosApp/Tracklet/Screens/IssueActivity.swift` (293) - An issue's activity: recorded changes, comments, reactions and the comment bar.
 - `iosApp/Tracklet/Screens/IssueLists.swift` (481) - Lists of issues: one's own, a team's, a saved view's, and the rows of each.
 - `iosApp/Tracklet/Screens/IssueOverlays.swift` (261) - What lies over the page when something is open: a sheet, the editor of the description, or
 - `iosApp/Tracklet/Screens/IssuePage.swift` (518) - The page of the issue `name`, an id or an identifier.

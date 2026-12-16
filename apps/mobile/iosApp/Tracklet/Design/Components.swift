@@ -173,13 +173,15 @@ extension View {
             .background(Palette.canvas)
     }
 
-    /// The glass of the system on iOS 26 and later, its material before.
+    /// The glass of the system on iOS 26 and later, its material before. A [tint] fills it where what
+    /// is written on it must not be mixed up with what scrolls behind.
     @ViewBuilder
-    func glassPanel(cornerRadius: CGFloat = 24) -> some View {
+    func glassPanel(cornerRadius: CGFloat = 24, tint: Color? = nil) -> some View {
         if #available(iOS 26.0, *) {
-            glassEffect(.regular.interactive(), in: .rect(cornerRadius: cornerRadius))
+            glassEffect(.regular.tint(tint).interactive(), in: .rect(cornerRadius: cornerRadius))
         } else {
-            background(.regularMaterial, in: RoundedRectangle(cornerRadius: cornerRadius))
+            background(tint ?? .clear, in: RoundedRectangle(cornerRadius: cornerRadius))
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: cornerRadius))
         }
     }
 }
