@@ -182,3 +182,42 @@ async fn an_outside_agent_is_only_said_to_have_prepared_it(pool: PgPool) {
     assert_eq!(by_hand["signature"], J::Null, "{by_hand}");
     assert_eq!(by_hand["call_id"], J::Null, "{by_hand}");
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_change_by_an_agent_member_names_the_member_not_the_key(pool: PgPool) {
+    let rig = rig(pool, 1).await;
+    let bob = rig.join("bob@example.test", ROLE_MEMBER).await;
+    let path = format!("/workspaces/{}/agents", rig.ws);
+    let body = json!({"name": "helper", "team_ids": [rig.team], "scopes": "read write comment"});
+    let (s, agent) = rig
+        .srv
+        .call(Method::POST, &path, Some(&rig.owner), Some(body))
+        .await;
+    assert_eq!(s, 200, "{agent}");
+    // A second key of the same member, under a name of its own.
+    let token = agent["token"].as_str().unwrap().to_string();
+    sqlx::query("UPDATE api_tokens SET name = 'nightly key' WHERE name = 'helper'")
+        .execute(&rig.srv.state.pg)
+        .await
+        .unwrap();
+    let path = format!("/api/v1/issues/{}", rig.issues[0]);
+    let body = json!({"workspace": rig.ws, "priority": 1});
+    let (s, j) = rig
+        .srv
+        .call(Method::PATCH, &path, Some(&token), Some(body))
+        .await;
+    assert_eq!(s, 200, "{j}");
+
+    let admin = line(&rig, &rig.owner, "ENG-1", "priority").await;
+    assert_eq!(
+        admin["signature"]["prepared_name"], "nightly key",
+        "{admin}"
+    );
+    let member = line(&rig, &bob, "ENG-1", "priority").await;
+    assert_eq!(member["signature"]["prepared_name"], J::Null, "{member}");
+    assert_eq!(member["via"], J::Null, "{member}");
+    // `for_name` is the member the line is already recorded under.
+    assert_eq!(member["signature"]["for_name"], "helper", "{member}");
+    assert_eq!(member["actor"]["name"], "helper", "{member}");
+    assert!(!member.to_string().contains("nightly key"), "{member}");
+}
