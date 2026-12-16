@@ -33,8 +33,11 @@ pub(super) async fn ask(
     )
     .execute(&mut *tx)
     .await?;
+    // What let it through before, if it is being asked again, no longer counts.
     sqlx::query!(
-        "UPDATE ai_tool_calls SET status = 'waiting', preview = $2 WHERE id = $1",
+        "UPDATE ai_tool_calls
+         SET status = 'waiting', preview = $2, unasked = NULL, approval_id = NULL
+         WHERE id = $1",
         call.id,
         json!(preview)
     )
@@ -147,6 +150,14 @@ pub(super) async fn gate(st: &AppState, call: &Call, preview: &Preview) -> Resul
             if preview.effect != Effect::Read {
                 count(&mut tx, call, preview.rows).await?;
             }
+            sqlx::query!(
+                "UPDATE ai_tool_calls SET unasked = $2, approval_id = $3 WHERE id = $1",
+                call.id,
+                from.is_none(),
+                from
+            )
+            .execute(&mut *tx)
+            .await?;
             if let Some(grant) = from {
                 sqlx::query!(
                     "UPDATE ai_grants SET rows_left = rows_left - $2 WHERE approval_id = $1",

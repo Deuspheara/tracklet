@@ -26,6 +26,7 @@ export type Activity = {
      */
     from?: string | null;
     id: string;
+    signature?: Signature | null;
     to?: string | null;
 };
 
@@ -725,6 +726,10 @@ export type EmailRequest = {
 export type Entry = {
     actor: Actor;
     at: number;
+    /**
+     * The agent's call behind the line: lines of one action share it.
+     */
+    call_id?: string | null;
     change?: Activity | null;
     /**
      * The comment's first words.
@@ -736,6 +741,11 @@ export type Entry = {
     id: string;
     issue: IssueLink;
     kind: EntryKind;
+    /**
+     * The agent's session the call was made in.
+     */
+    run_id?: string | null;
+    signature?: Signature | null;
     undo: CanUndo;
     /**
      * The key or app an agent came through, told to its owner and to admins.
@@ -813,6 +823,8 @@ export type History = {
      */
     starts_on: number;
 };
+
+export type How = 'approved' | 'approved_edited' | 'batch' | 'automatic';
 
 export type ImportReport = {
     columns: Array<Column | null>;
@@ -993,6 +1005,7 @@ export type IssueDetail = {
      * Oldest first.
      */
     comments: Array<IssueComment>;
+    created_signature?: Signature | null;
     /**
      * Deleted, and restorable for a while.
      */
@@ -1400,6 +1413,8 @@ export type Position = {
     before?: string | null;
 };
 
+export type PreparedBy = 'assistant' | 'key' | 'app';
+
 /**
  * Where someone else is.
  */
@@ -1782,6 +1797,28 @@ export type ShellView = {
      */
     shared: boolean;
     team_id?: string | null;
+};
+
+export type Signature = {
+    /**
+     * When it was approved, in ms since the epoch.
+     */
+    at?: number | null;
+    /**
+     * Who it was prepared for; `null`: a former member.
+     */
+    for_name?: string | null;
+    how?: How | null;
+    prepared_by: PreparedBy;
+    /**
+     * The key's or app's name, told to its owner and to admins.
+     */
+    prepared_name?: string | null;
+    /**
+     * Who approved it. `null` with `how` `approved`, `approved_edited` or `batch`: a former
+     * member.
+     */
+    validated_by?: string | null;
 };
 
 export type Snooze = {

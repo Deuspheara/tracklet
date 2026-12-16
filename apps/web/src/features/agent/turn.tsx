@@ -8,6 +8,7 @@ import { runWord, sentence } from "@/features/settings/agents/words";
 import { t } from "@/i18n";
 import { type Block, isGoing, type Turn } from "./api";
 import { Markdown } from "./markdown";
+import { SessionRecap } from "./session-recap";
 import { Calling, Step, Thinking } from "./steps";
 
 function Said({ block, batch, going, live }: Props) {
@@ -55,6 +56,8 @@ export function TurnView({ turn, batch }: { turn: Turn; batch: number }) {
             {sentence(turn.problem)}
           </p>
         )}
+        {/* While the turn runs the recap is only part of it. */}
+        {!going && <SessionRecap recap={turn.recap} />}
         {turn.status === "cancelled" && <p className="text-fg-tertiary">{runWord(turn)}.</p>}
         {!going && words && (
           <div className="-ml-1.5 flex items-center gap-2 text-xs text-fg-tertiary">
