@@ -141,6 +141,21 @@ async fn a_later_session_finds_the_step_and_the_proof(pool: PgPool) {
     let r = st.engine.mutate(&as_owner, transaction(vec![edit])).await;
     assert!(!matches!(r, Ok(ServerMsg::Ack { .. })), "{r:?}");
 
+    // Nor does another member delete it.
+    let remove = || Op::Delete {
+        model: ModelKind::IssueCheckpoint,
+        id: issue_checkpoint_id(issue_id, agent_id),
+    };
+    let as_other = AuthCtx {
+        user_id: text(&j["checkpoints"][0]["by"]["id"]).parse().unwrap(),
+        ..as_owner.clone()
+    };
+    let r = st
+        .engine
+        .mutate(&as_other, transaction(vec![remove()]))
+        .await;
+    assert!(!matches!(r, Ok(ServerMsg::Ack { .. })), "{r:?}");
+
     let (s, j) = srv
         .call(
             Method::DELETE,
@@ -160,4 +175,12 @@ async fn a_later_session_finds_the_step_and_the_proof(pool: PgPool) {
         )
         .await;
     assert_eq!(s, 404);
+
+    // An admin may.
+    let r = st
+        .engine
+        .mutate(&as_owner, transaction(vec![remove()]))
+        .await;
+    assert!(matches!(r, Ok(ServerMsg::Ack { .. })), "{r:?}");
+    assert_eq!(read(agent.clone()).await, json!([]));
 }

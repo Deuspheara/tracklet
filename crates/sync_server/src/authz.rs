@@ -241,17 +241,21 @@ pub fn can_write(
         }
         ModelKind::GitLink => deny("pull request links come from GitHub"),
         ModelKind::ExternalLink => deny("these links come from a connector"),
-        // A member writes only their own branch and checkpoint; any member clears a stale one.
+        // A member writes only their own branch and checkpoint. Any member clears a stale
+        // branch; a checkpoint is its author's or an admin's to delete.
         ModelKind::IssueWorkspace | ModelKind::IssueCheckpoint => {
+            let clears = kind == Kind::Delete
+                && (model == ModelKind::IssueWorkspace || admin || owner_is_me(old, "user_id"));
             if !member {
                 deny("guests are read-only (except comments)")
-            } else if kind == Kind::Delete
-                || (owner_is_me(new, "user_id")
+            } else if clears
+                || (kind != Kind::Delete
+                    && owner_is_me(new, "user_id")
                     && (kind == Kind::Insert || owner_is_me(old, "user_id")))
             {
                 Ok(())
             } else {
-                deny("you can only set your own")
+                deny("you can only change your own")
             }
         }
         ModelKind::IssueActivity => deny("issue activity is server-generated"),
