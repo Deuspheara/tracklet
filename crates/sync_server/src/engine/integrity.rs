@@ -4,7 +4,7 @@
 //! issue it hangs off, and every link must stay inside what the writer is allowed to see:
 //! otherwise a client could plant rows in a group it does not belong to, or reach into one.
 //! A workspace always keeps an owner: a write that would demote or remove the last one is
-//! refused (TRK-196).
+//! refused (TRK-196). Two labels cannot take the same name (TRK-468).
 //! Owns: `never_changes`, `workspace_owner`, `Work::check_refs`, `Work::keep_an_owner`. Entry
 //! points: called by `insert`, `update` and after a transaction's operations.
 //! Not allowed: writing rows. Role checks live in `authz`.
@@ -113,6 +113,41 @@ impl Work<'_> {
         }
     }
 
+    /// No two labels a writer can pick from share a name: a workspace label clashes with every
+    /// label they see, a team's with the workspace's and its own. Only a new name is checked, so
+    /// duplicates from before this rule can still be edited.
+    async fn check_label_name(&mut self, fields: &Fields, old: Option<&Row>) -> Result<(), Reject> {
+        let lower = |name: &str| name.trim().to_lowercase();
+        let Some(name) = fields.get("name").and_then(Value::as_str).map(lower) else {
+            return Ok(());
+        };
+        if old.is_some_and(|r| lower(r.str("name")) == name) {
+            return Ok(());
+        }
+        let id = fields.get("id").and_then(Value::as_id);
+        let team = fields.get("team_id").and_then(Value::as_id);
+        let taken = self
+            .tx
+            .of_kinds(&[ModelKind::Label])
+            .await?
+            .iter()
+            .any(|l| {
+                let same_scope = match (team, l.id_field("team_id")) {
+                    (Some(a), Some(b)) => a == b,
+                    _ => true,
+                };
+                Some(l.id) != id
+                    && same_scope
+                    && lower(l.str("name")) == name
+                    && self.may_link_to(l)
+            });
+        if taken {
+            rej("a label with that name already exists")
+        } else {
+            Ok(())
+        }
+    }
+
     /// The GitHub integration signs its activity with an actor that is no user.
     fn is_integration(&self, model: ModelKind, field: &str, id: Uuid) -> bool {
         self.p.system
@@ -174,6 +209,7 @@ impl Work<'_> {
         let of = |kind, field: &str| found.get(&(kind, id_of(field)?)).copied();
         match model {
             ModelKind::Team if !self.p.system => self.check_team_key(fields, old).await?,
+            ModelKind::Label if !self.p.system => self.check_label_name(fields, old).await?,
             ModelKind::Comment
             | ModelKind::Attachment
             | ModelKind::IssueRelation
