@@ -95,6 +95,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
+      - name: the service images, from a public mirror
+        run: scripts/ci_pull_images.sh
       - name: the development services
         run: |
           docker compose up -d --wait postgres minio mailpit
