@@ -305,7 +305,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/agent/parts/turn.rs` (164) - One message of the person's and everything the agent did and said in answer: the bubble, the
 - `screens/archive/mod.rs` (337) - A team's archive: recently deleted issues (restorable for 30 days), archived issues,
 - `screens/auth/actions.rs` (481) - Auth form behaviour: construction, answers from `root`, navigation, submit, keys. The email
-- `screens/auth/browser.rs` (98) - Signing in with a passkey through the browser: the waiting screen and its two entry points.
+- `screens/auth/browser.rs` (102) - Signing in with a passkey through the browser: the waiting screen and its two entry points.
 - `screens/auth/capture_steps.rs` (160) - Capture-only entry points for the auth routes (no shell, no fixture workspace).
 - `screens/auth/code.rs` (91) - Auth/onboarding screen bodies: code.
 - `screens/auth/email.rs` (83) - Auth/onboarding screen bodies: email.
@@ -725,7 +725,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `tests/search_tests.rs` (54) - The search page finds issues by what their comments say, and opens them there.
 - `tests/settings_tests.rs` (290) - Settings and saved-view flows on `TestAppContext`: display options of saved views (apply on open,
 - `tests/sidebar_click_tests.rs` (329) - Real clicks on the sidebar: every row goes where it says, from any view, and lights up.
-- `tests/signin_tests.rs` (231) - Email sign-in screens on `TestAppContext`: the code field, resend, the confirmation of an
+- `tests/signin_tests.rs` (245) - Email sign-in screens on `TestAppContext`: the code field, resend, the confirmation of an
 - `tests/stand_in.rs` (45) - A stand-in for the server's HTTP endpoints, for the settings pages that call them.
 - `tests/subscription_tests.rs` (123) - Credits on the agent screen and Settings, Subscription, against a stand-in server: one that
 - `tests/tab_tests.rs` (147) - Tabs with real clicks and keys (own histories, pinning, closing, ⌘-click, bringing pinned

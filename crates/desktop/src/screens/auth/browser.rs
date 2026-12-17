@@ -36,6 +36,10 @@ impl AuthView {
     /// A `tracklet://signin/` link was opened (untrusted). Only the sign-in this app is waiting
     /// for takes it: the code is useless without the secret held here.
     pub fn offer_grant(&mut self, code: String, window: &mut Window, cx: &mut Context<Self>) {
+        // A code is already being traded: a second link changes nothing.
+        if self.busy && self.step == Step::Browser {
+            return;
+        }
         match (&self.verifier, self.step) {
             (Some(verifier), Step::Browser) => {
                 let verifier = verifier.clone();
