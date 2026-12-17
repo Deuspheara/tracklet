@@ -19,7 +19,8 @@
 //! `--connect-token <slug> <provider>` connects workspace `<slug>` with a token read from standard
 //! input (GitLab's read-only personal access token), so it never appears in a command line;
 //! `--oauth-client <name> <redirect>...` registers an automation platform's OAuth client (its
-//! id and secret are printed once) and `--oauth-clients` lists them, secrets never.
+//! id and secret are printed once) and `--oauth-clients` lists them, secrets never;
+//! `--mail-volumes [days]` prints the mails sent by day, kind and workspace: counts only.
 //!
 //! Owns: `run`. Entry point: called by `main`. Not allowed: serving requests.
 use crate::auth::{add_agent, issue_agent_token};
@@ -45,6 +46,7 @@ pub const OAUTH_CLIENT: &str = "--oauth-client";
 pub const OAUTH_CLIENTS: &str = "--oauth-clients";
 pub const VAULT_RESEAL: &str = "--vault-reseal";
 pub const CONNECT_TOKEN: &str = "--connect-token";
+pub const MAIL_VOLUMES: &str = "--mail-volumes";
 const USAGE: &str = "usage: server --adopt-workspace --into <slug> [--from <slug>] [--apply]\n\
                      \x20      server --agent-token <slug> <name>\n\
                      \x20      server --format-markdown <slug> [--apply]\n\
@@ -57,11 +59,26 @@ const USAGE: &str = "usage: server --adopt-workspace --into <slug> [--from <slug
                      \x20      server --vault-reseal\n\
                      \x20      server --connect-token <slug> <provider>   (token on standard input)\n\
                      \x20      server --oauth-client <name> <redirect address>...\n\
-                     \x20      server --oauth-clients";
+                     \x20      server --oauth-clients\n\
+                     \x20      server --mail-volumes [days]";
 
 /// Run the operator command in `args`.
 pub async fn run(st: &AppState, args: &[String]) -> anyhow::Result<()> {
     match args.first().map(String::as_str) {
+        Some(MAIL_VOLUMES) => {
+            let days = match args {
+                [_] => 30,
+                [_, n] => n
+                    .parse()
+                    .ok()
+                    .filter(|n| *n > 0)
+                    .ok_or_else(|| anyhow::anyhow!(USAGE))?,
+                _ => anyhow::bail!(USAGE),
+            };
+            for line in crate::mail_count::report(&st.pg, days).await? {
+                println!("{line}");
+            }
+        }
         Some(AGENT) => {
             let [_, slug, name] = args else {
                 anyhow::bail!(USAGE)
