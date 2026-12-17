@@ -40,6 +40,7 @@ mod mcp;
 mod mcp_planning;
 mod moderation;
 mod notify_mail;
+mod notify_quota;
 mod oauth;
 mod oauth_revoke;
 mod operator;
