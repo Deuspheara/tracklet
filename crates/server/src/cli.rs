@@ -147,6 +147,7 @@ async fn run(args: Vec<String>, reports: bool) -> anyhow::Result<()> {
             crate::operator::OAUTH_CLIENTS,
             crate::operator::VAULT_RESEAL,
             crate::operator::CONNECT_TOKEN,
+            crate::operator::MAIL_VOLUMES,
         ]
         .contains(&a.as_str())
     }) {
