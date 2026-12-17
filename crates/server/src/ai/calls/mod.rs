@@ -265,13 +265,17 @@ async fn execute(st: &AppState, call: &Call) -> Result<bool, CallError> {
         .await
     {
         Ok(outcome) => {
+            let outside = preview.effect == tools::Effect::Read
+                && crate::outside::in_result(st, &call.context(), &call.tool, &outcome.result)
+                    .await;
             sqlx::query!(
                 "UPDATE ai_tool_calls
-                 SET status = 'done', result = $2, undo = $3, finished_at = now()
+                 SET status = 'done', result = $2, undo = $3, outside = $4, finished_at = now()
                  WHERE id = $1 AND status = 'allowed'",
                 call.id,
                 outcome.result,
-                outcome.undo
+                outcome.undo,
+                outside
             )
             .execute(&st.pg)
             .await?;
