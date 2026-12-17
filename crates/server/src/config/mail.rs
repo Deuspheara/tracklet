@@ -1,4 +1,4 @@
-//! Outgoing mail (`SMTP_*`).
+//! Outgoing mail (`SMTP_*`, and `SMTP_FALLBACK_*` for a second server).
 //!
 //! Owns: `SmtpConfig`, `SmtpTls`, how the connection is protected by default. Must not: send mail
 //! (see `notify_mail`).
@@ -59,6 +59,23 @@ impl SmtpConfig {
             ca_file: var("SMTP_CA_FILE").map(PathBuf::from),
         }
     }
+}
+
+/// The second server, only when `SMTP_FALLBACK_HOST` names one. It takes the settings of the
+/// first under `SMTP_FALLBACK_`, port 587 and the first's sender when they are left out.
+pub(super) fn fallback(
+    var: &impl Fn(&str) -> Option<String>,
+    main: &SmtpConfig,
+) -> Option<SmtpConfig> {
+    var("SMTP_FALLBACK_HOST")?;
+    Some(SmtpConfig::read(&|key: &str| {
+        let set = var(&key.replacen("SMTP_", "SMTP_FALLBACK_", 1));
+        set.or_else(|| match key {
+            "SMTP_PORT" => Some("587".into()),
+            "SMTP_FROM" => Some(main.from.clone()),
+            _ => None,
+        })
+    }))
 }
 
 /// A mail catcher on this machine or on a private container network (a bare host name).
