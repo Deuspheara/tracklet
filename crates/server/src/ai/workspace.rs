@@ -119,6 +119,11 @@ fn specs() -> &'static [(ToolSpec, Kind)] {
     })
 }
 
+/// Whether `name` is one of these tools and removes something.
+pub(super) fn removes(name: &str) -> bool {
+    matches!(kind(name), Some(Kind::Remove(_)))
+}
+
 /// Whether `name` is one of these tools and changes something.
 pub(super) fn writes(name: &str) -> bool {
     matches!(kind(name), Some(Kind::Write(_) | Kind::Remove(_)))
