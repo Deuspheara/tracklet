@@ -689,7 +689,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `tests/drafts_tests.rs` (101) - Saved drafts: closing the composer asks, a draft is taken up again, and creating the issue
 - `tests/filter_group_tests.rs` (157) - Filter groups and the filters that look beyond an issue's own row, on a real list.
 - `tests/github_tests.rs` (412) - The GitHub integration in the app with real clicks and keys: the settings page against a
-- `tests/header_click_tests.rs` (488) - Every control of every screen header and toolbar, clicked for real: each one must change what
+- `tests/header_click_tests.rs` (491) - Every control of every screen header and toolbar, clicked for real: each one must change what
 - `tests/inbox_priority_tests.rs` (110) - The inbox's Priority tab and its rule, filtering by who acted, and "remind me".
 - `tests/initiative_plan_tests.rs` (160) - Sub-initiatives, priority and labels with real clicks and keys: nesting from both sides,
 - `tests/initiative_tests.rs` (344) - Initiatives with real clicks and keys: creating one, adding and removing its projects,
