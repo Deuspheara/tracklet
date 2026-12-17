@@ -184,6 +184,45 @@ async fn an_outside_agent_is_only_said_to_have_prepared_it(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn an_outside_agents_approved_change_says_who_approved_it(pool: PgPool) {
+    let rig = asking_first(pool, 1).await;
+    let (token,): (Uuid,) =
+        sqlx::query_as("SELECT id FROM api_tokens WHERE name = 'agent' AND kind <> 'session'")
+            .fetch_one(&rig.srv.state.pg)
+            .await
+            .unwrap();
+    let call = NewCall {
+        id: Uuid::now_v7(),
+        workspace: rig.ws,
+        on_behalf_of: rig.me,
+        grant: Grant {
+            read: true,
+            write: true,
+        },
+        run: None,
+        token: Some(token),
+        app_grant: None,
+        tool: "move_state".into(),
+        input: json!({"issue": "ENG-1", "state": "Done"}),
+        model_ref: None,
+    };
+    let id = call.id;
+    let state = calls::start(&rig.srv.state, call).await.unwrap();
+    let CallState::Waiting { approval, .. } = state else {
+        panic!("{state:?}");
+    };
+    let asked = json!({ "approval": approval });
+    approve(&rig, id, &asked, json!({"approve": true})).await;
+
+    let signed = line(&rig, &rig.owner, "ENG-1", "state_id").await;
+    let signature = &signed["signature"];
+    assert_eq!(signature["prepared_by"], "key", "{signed}");
+    assert_eq!(signature["how"], "approved", "{signed}");
+    assert_eq!(signature["validated_by"], "ada", "{signed}");
+    assert!(signature["at"].is_i64(), "{signed}");
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn a_change_by_an_agent_member_names_the_member_not_the_key(pool: PgPool) {
     let rig = rig(pool, 1).await;
     let bob = rig.join("bob@example.test", ROLE_MEMBER).await;
