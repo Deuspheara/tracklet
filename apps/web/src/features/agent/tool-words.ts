@@ -67,6 +67,11 @@ const WORDS: Record<string, ReturnType<typeof words>> = {
     t("agent.tool.listDashboards.done"),
     t("agent.tool.listDashboards.name"),
   ),
+  dashboard_options: words(
+    t("agent.tool.dashboardOptions.doing"),
+    t("agent.tool.dashboardOptions.done"),
+    t("agent.tool.dashboardOptions.name"),
+  ),
   list_documents: words(
     t("agent.tool.listDocuments.doing"),
     t("agent.tool.listDocuments.done"),

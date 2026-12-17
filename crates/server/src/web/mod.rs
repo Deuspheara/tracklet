@@ -58,6 +58,8 @@ mod workspace;
 pub(crate) use cache::{Entry, Key, Snapshot};
 /// The browser session, for the few pages a provider sends the browser to.
 pub(crate) use session::WebAuth;
+/// A workspace as one caller reads it, for a chart preview in the public API.
+pub(crate) use workspace::Workspace;
 
 use crate::state::AppState;
 use axum::{

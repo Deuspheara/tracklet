@@ -230,6 +230,17 @@ impl Tracklet {
     }
 
     #[tool(
+        name = "dashboard_options",
+        description = "What a chart can be made of: the kinds, measures and slices allowed, and \
+                       the teams, projects and shared views one can be narrowed to. Read this \
+                       before creating or changing a dashboard."
+    )]
+    pub(crate) async fn dashboard_options(&self) -> Result<String, ErrorData> {
+        self.call(Method::GET, "/api/v1/dashboard-options", None, &[])
+            .await
+    }
+
+    #[tool(
         name = "create_dashboard",
         description = "Create a dashboard of charts, seen by the whole workspace. Charts count issues live."
     )]

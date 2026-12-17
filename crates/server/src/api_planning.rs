@@ -5,6 +5,7 @@
 //! `parse_day`, `format_day`, `date_value`, `word`). Entry point: `routes` (merged by `lib.rs`).
 //! Depends on: `api` (view, writes), the same pipeline and permissions.
 pub(crate) mod cycles;
+pub(crate) mod dashboard_preview;
 pub(crate) mod dashboards;
 pub(crate) mod documents;
 mod view_filter;
@@ -26,6 +27,7 @@ pub fn routes() -> Router<AppState> {
         .merge(cycles::routes())
         .merge(views::routes())
         .merge(dashboards::routes())
+        .merge(dashboard_preview::routes())
         .merge(documents::routes())
 }
 

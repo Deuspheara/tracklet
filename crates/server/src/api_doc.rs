@@ -84,6 +84,8 @@ pub struct ErrorBody {
         crate::api_planning::dashboards::create,
         crate::api_planning::dashboards::update,
         crate::api_planning::dashboards::remove,
+        crate::api_planning::dashboard_preview::options,
+        crate::api_planning::dashboard_preview::preview,
         crate::api_planning::documents::documents,
         crate::api_planning::documents::create,
         crate::api_planning::documents::read,
