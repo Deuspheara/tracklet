@@ -17,14 +17,15 @@ use base64::Engine as _;
 use sha2::{Digest, Sha256};
 
 /// When the wording below last changed.
-const UPDATED: &str = "13 December 2026";
+const UPDATED: &str = "17 December 2026";
 /// How long the log of changes keeps what it recorded.
 // PLACEHOLDER (TRK-172): the period is the operator's to set (Quentin). Until then the page says
 // only that it is shortened, as before; put the number of days here when it is decided.
 const CHANGE_LOG_KEPT: &str = "The log of changes keeps what it recorded until it is shortened.";
 /// Added to the privacy page of a server whose members can ask an agent to act.
-const AGENT_KEPT: &str = "<li>What agents did for you (each action), and what you asked a run to \
-do and what was said back, which is deleted after 90 days.</li>";
+const AGENT_KEPT: &str = "<li>What agents did for you (each action, with what it was given and \
+what it returned), what you asked a run to do and its final answer. The run’s messages are \
+deleted after 90 days; the actions, the request and the final answer are not deleted then.</li>";
 const AGENT_SENT: &str = "<li>If a member asks the agent to do something, the request and what the \
 agent reads to do it (issues, and the titles and descriptions of pull requests) are sent to \
 Anthropic, which runs the model.</li>";
