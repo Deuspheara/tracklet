@@ -214,6 +214,8 @@
   "agentSettings.rules.link": "Link pull requests without approval",
   "agentSettings.rules.link.noEffect": "Has no effect while every change is approved.",
   "agentSettings.rules.link.description": "Links, and the comment posted with them, go ahead until the hourly limit. A comment cannot be undone.",
+  "agentSettings.rules.domains": "Trusted domains",
+  "agentSettings.rules.domains.description": "Separated by commas. Links to other sites wait for approval in what agents write, and are not clickable in chats. Name each subdomain.",
   "agentSettings.rules.pulls": "Pull requests through agents",
   "agentSettings.rules.pulls.description": "Who may have an agent read, link or comment on a pull request of a connected repository. Admins always may, guests never.",
   "agentSettings.rules.pulls.githubTeams": "Teams that use GitHub",
