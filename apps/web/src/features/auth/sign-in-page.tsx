@@ -14,15 +14,31 @@ import {
 import { sessionQuery } from "@/features/session/session";
 import { t } from "@/i18n";
 import { AUTH_BUTTON, AUTH_FIELD, AuthCard, Problem } from "./auth-card";
+import { SecondStep, secondStepTicket } from "./second-step";
 import { codeSchema, emailSchema } from "./sign-in-schema";
 
 export function SignInPage({ onSignedIn }: { onSignedIn: () => void }) {
   const [email, setEmail] = useState<string | null>(null);
+  const [ticket, setTicket] = useState<string | null>(null);
   const client = useQueryClient();
   const signedIn = (session: SessionInfo) => {
     client.setQueryData(sessionQuery().queryKey, session);
     onSignedIn();
   };
+  if (email !== null && ticket !== null) {
+    return (
+      <AuthCard title={t("auth.second.title")}>
+        <SecondStep
+          ticket={ticket}
+          onBack={() => {
+            setTicket(null);
+            setEmail(null);
+          }}
+          onSignedIn={signedIn}
+        />
+      </AuthCard>
+    );
+  }
   return email === null ? (
     <AuthCard title={t("auth.email.title")}>
       <EmailStep onSent={setEmail} onSignedIn={signedIn} />
@@ -33,7 +49,12 @@ export function SignInPage({ onSignedIn }: { onSignedIn: () => void }) {
     </AuthCard>
   ) : (
     <AuthCard title={t("auth.code.title")}>
-      <CodeStep email={email} onBack={() => setEmail(null)} onSignedIn={signedIn} />
+      <CodeStep
+        email={email}
+        onBack={() => setEmail(null)}
+        onSignedIn={signedIn}
+        onSecondStep={setTicket}
+      />
     </AuthCard>
   );
 }
@@ -95,10 +116,12 @@ function CodeStep({
   email,
   onBack,
   onSignedIn,
+  onSecondStep,
 }: {
   email: string;
   onBack: () => void;
   onSignedIn: (session: SessionInfo) => void;
+  onSecondStep: (ticket: string) => void;
 }) {
   const verify = useMutation({ ...verifyCodeMutation(), meta: { quiet: true } });
   const form = useForm({ resolver: zodResolver(codeSchema), defaultValues: { code: "" } });
@@ -107,7 +130,16 @@ function CodeStep({
       noValidate
       className="flex w-full flex-col items-center gap-3"
       onSubmit={form.handleSubmit(({ code }) =>
-        verify.mutate({ body: { email, code } }, { onSuccess: onSignedIn }),
+        verify.mutate(
+          { body: { email, code } },
+          {
+            onSuccess: onSignedIn,
+            onError: (error) => {
+              const ticket = secondStepTicket(error);
+              if (ticket) onSecondStep(ticket);
+            },
+          },
+        ),
       )}
     >
       <p className="mb-3 text-fg-tertiary">{t("auth.code.sent", { email })}</p>
@@ -123,7 +155,9 @@ function CodeStep({
       />
       <Problem>
         {form.formState.errors.code?.message ??
-          (verify.error ? errorMessage(verify.error) : undefined)}
+          (verify.error && !secondStepTicket(verify.error)
+            ? errorMessage(verify.error)
+            : undefined)}
       </Problem>
       <button type="submit" disabled={verify.isPending} className={AUTH_BUTTON}>
         {verify.isPending ? t("auth.code.checking") : t("auth.signIn")}
