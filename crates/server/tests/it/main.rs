@@ -36,6 +36,7 @@ mod journal;
 mod last_owner;
 mod mail_count;
 mod mail_stall;
+mod mail_suppress;
 mod mcp;
 mod mcp_planning;
 mod moderation;
