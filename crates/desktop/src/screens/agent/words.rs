@@ -7,7 +7,7 @@ use crate::i18n;
 use crate::services::api_chats::Step;
 
 /// While it is done, then once it is.
-const WORDS: [(&str, i18n::Msg, i18n::Msg); 20] = [
+const WORDS: [(&str, i18n::Msg, i18n::Msg); 21] = [
     (
         "search_issues",
         i18n::MAC_AGENT_SEARCH_ISSUES_DOING,
@@ -67,6 +67,11 @@ const WORDS: [(&str, i18n::Msg, i18n::Msg); 20] = [
         "list_dashboards",
         i18n::MAC_AGENT_LIST_DASHBOARDS_DOING,
         i18n::MAC_AGENT_LIST_DASHBOARDS_DONE,
+    ),
+    (
+        "dashboard_options",
+        i18n::MAC_AGENT_DASHBOARD_OPTIONS_DOING,
+        i18n::MAC_AGENT_DASHBOARD_OPTIONS_DONE,
     ),
     (
         "list_documents",

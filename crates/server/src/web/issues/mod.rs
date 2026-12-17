@@ -33,6 +33,9 @@ mod select;
 mod subscription;
 mod triage;
 
+pub(crate) use insights::{InsightParams, admitted, charted};
+pub(crate) use select::Selection;
+pub(crate) use select::{DAY_MS, ListParams};
 pub use triage::waiting_counts;
 pub(in crate::web) use triage::{Waiting, queued};
 
