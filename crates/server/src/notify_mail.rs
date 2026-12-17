@@ -222,10 +222,11 @@ pub(crate) async fn pending(
     Ok(out)
 }
 
-/// Whether `ws` has sent its notification mails of this month (UTC), when a limit is set.
+/// Whether `ws`, a free one, has sent its notification mails of this month (UTC), when a limit
+/// is set. A workspace somebody pays for has none.
 async fn over_limit(st: &AppState, ws: Uuid) -> sqlx::Result<bool> {
     let limit = st.cfg.notification_mail_limit;
-    if limit <= 0 {
+    if limit <= 0 || crate::billing::workspace_pays(st, ws).await? {
         return Ok(false);
     }
     let sent: i64 = sqlx::query_scalar(
