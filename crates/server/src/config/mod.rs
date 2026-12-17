@@ -58,6 +58,8 @@ pub struct Config {
     pub bind_addr: String,
     pub public_url: String,
     pub smtp: SmtpConfig,
+    /// Where mail goes when `smtp` fails. Absent unless `SMTP_FALLBACK_HOST` is set.
+    pub smtp_fallback: Option<SmtpConfig>,
     pub s3: Option<S3Config>,
     /// `S3_PUBLIC_ENDPOINT`: the address clients reach the object store at (presigned URLs), when
     /// it differs from the endpoint the server itself uses.
@@ -220,6 +222,7 @@ impl Config {
         } else {
             "0.0.0.0:8080"
         };
+        let smtp = SmtpConfig::read(&var);
         Config {
             database_url: var("DATABASE_URL")
                 .unwrap_or_else(|| "postgres://tracklet:tracklet@localhost:5432/tracklet".into()),
@@ -229,7 +232,8 @@ impl Config {
                 .unwrap_or_else(|| "http://localhost:8080".into())
                 .trim_end_matches('/')
                 .to_string(),
-            smtp: SmtpConfig::read(&var),
+            smtp_fallback: mail::fallback(&var, &smtp),
+            smtp,
             s3: S3Config::read(&var),
             s3_public_endpoint: var("S3_PUBLIC_ENDPOINT"),
             retention_days: parse_num(var("RETENTION_DAYS"), 30),
