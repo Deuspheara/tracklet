@@ -68,6 +68,8 @@
   "dashboards.views": "Vues",
   "dashboards.counting": "Calcul en cours...",
   "dashboards.nothing": "Aucun ticket à représenter",
+  "dashboards.needsUpdate": "Mise à jour requise",
+  "dashboards.needsUpdateNote": "Ce graphique vient d’une version plus récente de Tracklet. Rechargez la page pour le voir.",
   "dashboards.medianDone": "Médiane des tickets terminés",
   "dashboards.issueCount": {
     "one": "{count} ticket",

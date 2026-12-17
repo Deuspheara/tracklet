@@ -7425,6 +7425,55 @@
           }
         }
       },
+      "IssueCheckpointNote": {
+        "type": "object",
+        "description": "Where someone (an agent, mostly) stands on the issue, with the proof they give (TRK-445).\nWhat they declare: nothing here is checked. An empty text is none.",
+        "required": [
+          "id",
+          "step",
+          "next",
+          "tests",
+          "not_verified",
+          "pr_url",
+          "capture_url",
+          "user_id",
+          "updated_at"
+        ],
+        "properties": {
+          "capture_url": {
+            "type": "string",
+            "description": "An `https` address."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "next": {
+            "type": "string"
+          },
+          "not_verified": {
+            "type": "string"
+          },
+          "pr_url": {
+            "type": "string",
+            "description": "An `https` address."
+          },
+          "step": {
+            "type": "string"
+          },
+          "tests": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "IssueComment": {
         "type": "object",
         "required": [
@@ -7481,6 +7530,7 @@
           "attachments",
           "code_links",
           "branches",
+          "checkpoints",
           "description_versions",
           "subscription",
           "deleted"
@@ -7505,6 +7555,13 @@
               "$ref": "#/components/schemas/IssueBranch"
             },
             "description": "Oldest first."
+          },
+          "checkpoints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssueCheckpointNote"
+            },
+            "description": "Latest first."
           },
           "children": {
             "type": "array",
@@ -9453,7 +9510,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/How",
-                "description": "`null` for an agent from outside: only who prepared it is said."
+                "description": "`null` for an agent from outside whose change nobody approved: only who prepared it is\nsaid."
               },
               {
                 "type": "null"

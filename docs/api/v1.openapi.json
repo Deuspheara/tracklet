@@ -2443,7 +2443,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The issue with its comments, relations, attachments, sub-issues, `code_links`: the pull requests (GitHub) and merge requests (GitLab), branches and commits linked to it, each `{forge: github|gitlab, kind: pull_request|branch|commit, repository, number, reference, title, state: open|draft|merged|closed, url}`, `branches`: where people and agents work on it, as `setIssueBranch` answers them, `description_versions`: how many past versions of the description `listDescriptionVersions` has, and `subscribed`: whether you follow the issue (`setIssueSubscription`).",
+            "description": "The issue with its comments, relations, attachments, sub-issues, `code_links`: the pull requests (GitHub) and merge requests (GitLab), branches and commits linked to it, each `{forge: github|gitlab, kind: pull_request|branch|commit, repository, number, reference, title, state: open|draft|merged|closed, url}`, `branches`: where people and agents work on it, as `setIssueBranch` answers them, `checkpoints`: where each stands on it and the proof given, as `setIssueCheckpoint` answers them, `description_versions`: how many past versions of the description `listDescriptionVersions` has, and `subscribed`: whether you follow the issue (`setIssueSubscription`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -2834,6 +2834,186 @@
           },
           "404": {
             "description": "No such issue, or no branch of yours on it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The change was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/issues/{id}/checkpoint": {
+      "put": {
+        "tags": [
+          "issues"
+        ],
+        "operationId": "setIssueCheckpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Issue id or identifier, such as ENG-12.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckpointBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The issue's `checkpoints`, latest first, each `{step, next, tests, not_verified, pr_url, capture_url, by: {id, name, is_agent}, updated_at}`. An empty string means none was given.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A missing workspace, or no `step` on a first checkpoint.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid bearer token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token may not do this: another workspace, not a member, a missing scope or permission, or an address its grant may not use.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such issue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The body does not match the schema, a text is too long, a link is not `https`, or the change was refused.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "issues"
+        ],
+        "operationId": "clearIssueCheckpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Issue id or identifier, such as ENG-12.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspace",
+            "in": "query",
+            "description": "The workspace; a token kept to one workspace may leave it out.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The issue's remaining `checkpoints`, as `setIssueCheckpoint` answers them.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A missing workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid bearer token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token may not do this: another workspace, not a member, a missing scope or permission, or an address its grant may not use.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such issue, or no checkpoint of yours on it.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5636,6 +5816,63 @@
               "null"
             ],
             "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CheckpointBody": {
+        "type": "object",
+        "description": "A checkpoint. A field left out stays as it was; an empty one is cleared.",
+        "properties": {
+          "capture_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A screenshot, an `https` address."
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What is left to do."
+          },
+          "not_verified": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What was not verified."
+          },
+          "pr_url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The pull or merge request, an `https` address."
+          },
+          "step": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The step the work stands at, at most 500 characters. Required the first time."
+          },
+          "tests": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What was run, and how it went."
+          },
+          "workspace": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The workspace; a token kept to one workspace may leave it out."
           }
         },
         "additionalProperties": false

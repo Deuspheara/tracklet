@@ -90,6 +90,7 @@ pub fn prefetch_issue_focus(
         loader.want(ModelKind::GitLink, "issue_id", *id);
         loader.want(ModelKind::ExternalLink, "issue_id", *id);
         loader.want(ModelKind::IssueWorkspace, "issue_id", *id);
+        loader.want(ModelKind::IssueCheckpoint, "issue_id", *id);
         loader.want(ModelKind::IssueDescriptionVersion, "issue_id", *id);
     }
 }

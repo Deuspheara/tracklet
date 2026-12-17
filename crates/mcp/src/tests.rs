@@ -1,6 +1,7 @@
 //! Tool handlers against a mock Tracklet HTTP API (records every request, replays canned JSON), plus
 //! one end-to-end MCP session over an in-memory duplex pipe.
 use super::*;
+mod work;
 use axum::{
     Router,
     body::Bytes,
@@ -511,41 +512,6 @@ async fn comment_posts_the_body() {
 }
 
 #[tokio::test]
-async fn a_branch_is_set_and_cleared_and_never_carries_a_path() {
-    let (t, log) = mock(None).await;
-    t.set_issue_branch(Parameters(BranchParams {
-        issue: "ENG-1".into(),
-        branch: "fix/login".into(),
-        status: Some("pushed".into()),
-        ..Default::default()
-    }))
-    .await
-    .unwrap();
-    let r = last(&log);
-    assert_eq!(
-        (r.method.as_str(), r.path.as_str()),
-        ("PUT", "/api/v1/issues/ENG-1/branch")
-    );
-    assert_eq!(r.body, json!({"branch": "fix/login", "status": "pushed"}));
-    t.set_issue_branch(Parameters(BranchParams {
-        issue: "ENG-1".into(),
-        clear: true,
-        ..Default::default()
-    }))
-    .await
-    .unwrap();
-    let r = last(&log);
-    assert_eq!(
-        (r.method.as_str(), r.path.as_str()),
-        ("DELETE", "/api/v1/issues/ENG-1/branch")
-    );
-    // A local path is not a parameter: the call is refused before anything is sent.
-    let with_path: Result<BranchParams, _> =
-        serde_json::from_value(json!({"issue": "ENG-1", "branch": "b", "path": "/Users/x/w"}));
-    assert!(with_path.is_err());
-}
-
-#[tokio::test]
 async fn a_subscription_is_set_muted_and_cleared() {
     let (t, log) = mock(None).await;
     for on in [true, false] {
@@ -782,6 +748,7 @@ async fn mcp_session_over_a_duplex_pipe() {
             "remove_project_from_initiative",
             "search_issues",
             "set_issue_branch",
+            "set_issue_checkpoint",
             "set_issue_subscription",
             "unrelate_issues",
             "update_cycle",

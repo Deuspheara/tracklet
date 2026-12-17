@@ -139,6 +139,9 @@ async fn run(args: Vec<String>, reports: bool) -> anyhow::Result<()> {
     {
         return crate::mail_suppress::run(&st, &args[at..]).await;
     }
+    if let Some(at) = args.iter().position(|a| a == crate::ai::security::FLAG) {
+        return crate::ai::security::run(&st, &args[at..]).await;
+    }
     if let Some(at) = args.iter().position(|a| {
         [
             crate::operator::ADOPT,
