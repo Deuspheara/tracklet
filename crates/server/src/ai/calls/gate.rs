@@ -69,9 +69,8 @@ pub(super) async fn count(
 /// Decide a proposed call, in one transaction that holds the person's lock: parallel calls are
 /// counted one after another.
 pub(super) async fn gate(st: &AppState, call: &Call, preview: &Preview) -> Result<(), CallError> {
-    let mut policy = crate::ai::settings::load(st, call.workspace)
-        .await?
-        .policy();
+    let settings = crate::ai::settings::load(st, call.workspace).await?;
+    let mut policy = settings.policy();
     let mut tx = st.pg.begin().await?;
     sqlx::query!(
         "INSERT INTO ai_gate_locks (workspace_id, user_id) VALUES ($1, $2)
@@ -147,6 +146,7 @@ pub(super) async fn gate(st: &AppState, call: &Call, preview: &Preview) -> Resul
     if let Some(run) = call.run {
         policy.read_outside = crate::outside::read_in_chat(&mut tx, run).await?;
     }
+    policy.odd_text = tools::odd(&call.input, &settings.known_hosts(st));
     let decision =
         Gate { policy }.decide(&call.context(), &call.tool, preview, written, &grants, now);
     match decision {
