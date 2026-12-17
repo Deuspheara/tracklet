@@ -296,3 +296,51 @@ test("the tab is named after the page", async ({ page }) => {
   await page.goto("/demo/settings/labels");
   await expect(page).toHaveTitle("Labels · Tracklet");
 });
+
+test("a row does not cut a title while there is empty room beside it", async ({ page }) => {
+  const { ws, team, directory } = await workspace(page);
+  const started = team.states.find((state: { name: string }) => state.name === "In Progress");
+  const made = await send(page, "POST", `/workspaces/${ws}/issues`, {
+    team_id: team.id,
+    title: unique("A title long enough to be cut on a narrow window but not on every one"),
+    priority: 1,
+    state_id: started?.id,
+    project_id: directory.projects[0].id,
+    label_ids: directory.labels.slice(0, 2).map((label: { id: string }) => label.id),
+    due_on: 20_900,
+  });
+  const newest = encodeURIComponent(JSON.stringify({ ordering: "Created" }));
+  await page.goto(`/demo/team/ENG?display=${newest}`);
+  const row = page.locator("[data-issue-row]").filter({ hasText: made.title });
+  await expect(row).toBeVisible();
+
+  let cut = 0;
+  for (let width = 1440; width >= 800; width -= 40) {
+    await page.setViewportSize({ width, height: 900 });
+    // From the end of the title to the first thing drawn after it.
+    const seen = await row.evaluate((el) => {
+      const title = el.querySelector(":scope > a") as HTMLElement;
+      const end = title.getBoundingClientRect().right;
+      const drawn = [
+        ...el.querySelectorAll("[data-row-extras] > *, :scope > time, :scope > button"),
+      ].map((item) => {
+        const box = item.getBoundingClientRect();
+        const frame = (item.parentElement as Element).getBoundingClientRect();
+        const inside = box.top < frame.bottom - 1 && box.right > frame.left + 1;
+        return inside && box.width > 0 && box.left >= end - 1 ? box.left - end : Infinity;
+      });
+      // Pills on the visible line that stick out of their box, so are drawn in part.
+      const sliced = [...el.querySelectorAll("[data-row-extras] > *")].filter((item) => {
+        const box = item.getBoundingClientRect();
+        const frame = (item.parentElement as Element).getBoundingClientRect();
+        return box.top < frame.bottom - 1 && box.width > 0 && box.left < frame.left - 1;
+      }).length;
+      return { cut: title.scrollWidth > title.clientWidth, gap: Math.min(...drawn), sliced };
+    });
+    expect(seen.sliced, `a pill drawn in part at ${width}px`).toBe(0);
+    if (!seen.cut) continue;
+    cut += 1;
+    expect(seen.gap, `empty room beside a cut title at ${width}px`).toBeLessThanOrEqual(20);
+  }
+  expect(cut, "the title was never cut: the check saw nothing").toBeGreaterThan(0);
+});

@@ -32,6 +32,7 @@ export const isRowMenu = (name: string): name is RowMenu =>
 
 /** Labels a row spells out before it only counts them. */
 const NAMED_LABELS = 2;
+const EXTRAS = "flex h-6 items-center justify-end gap-1 *:shrink-0 max-md:hidden";
 const GLYPH = "flex size-5 shrink-0 items-center justify-center rounded-full hover:bg-row-hover";
 
 export function IssueRow({
@@ -92,6 +93,67 @@ export function IssueRow({
     open: menu === name,
     onOpenChange: (open: boolean) => onMenu(open ? name : null),
   });
+
+  // In the order drawn; what has nothing to show is left out.
+  const pills = [
+    <LabelPicker
+      key="labels"
+      teamId={issue.team_id}
+      value={issue.label_ids}
+      onChange={(label_ids) => onChange({ label_ids })}
+      {...menuProps("labels")}
+      trigger={
+        // Always there to anchor the menu; it shows the labels when there are some. Without
+        // any it takes no room and is passed over: the menu opens from the keyboard (L).
+        <button
+          type="button"
+          aria-label={t("row.labels", { identifier: issue.identifier })}
+          aria-hidden={noLabels || undefined}
+          tabIndex={noLabels ? -1 : undefined}
+          className={`flex min-w-0 gap-1 rounded-full ${noLabels ? "pointer-events-none w-0 overflow-hidden" : ""}`}
+        >
+          {labels.length > NAMED_LABELS ? (
+            <Pill lead={labels.slice(0, 3).map((l) => <Dot key={l.id} color={l.color} />)}>
+              {labels.length}
+            </Pill>
+          ) : (
+            labels.map((l) => (
+              <Pill key={l.id} lead={<Dot color={l.color} />} className="max-w-32">
+                {l.name}
+              </Pill>
+            ))
+          )}
+        </button>
+      }
+    />,
+    props.project && project && (
+      <Pill key="project" lead={<ProjectIcon project={project} size={14} />} className="max-w-40">
+        {project.name}
+      </Pill>
+    ),
+    props.milestone && issue.milestone_id && (
+      <MilestonePill key="milestone" id={issue.milestone_id} />
+    ),
+    issue.estimate != null && (
+      <EstimatePill key="estimate" teamId={issue.team_id} value={issue.estimate} />
+    ),
+    issue.sub_issues.total > 0 && (
+      <Pill key="sub" lead={<ListTree size={14} />}>
+        {issue.sub_issues.done}/{issue.sub_issues.total}
+      </Pill>
+    ),
+    props.due && issue.due_on != null && (
+      <Pill key="due" lead={<CalendarDays size={14} className={overdue ? "text-danger" : ""} />}>
+        {formatDay(issue.due_on)}
+      </Pill>
+    ),
+    props.time_in_status && (
+      <Pill key="time" lead={<Clock size={14} />}>
+        {age(issue.state_since)}
+      </Pill>
+    ),
+  ].filter(Boolean);
+  const last = pills.pop();
 
   return (
     // The title is the link for keyboards and screen readers; clicking elsewhere on the row is a
@@ -169,8 +231,8 @@ export function IssueRow({
           }
         />
       )}
-      {/* The title comes first: the pills give up room ten times faster than it does, and one that
-          no longer fits wraps out of sight instead of being squeezed to a dot. */}
+      {/* The title comes first. The last pill keeps its place; the others only get what the
+          whole title leaves over, and one that no longer fits wraps out of sight. */}
       <Link
         {...to}
         onClick={(e) => {
@@ -180,62 +242,23 @@ export function IssueRow({
             opener.open(issue.identifier);
           }
         }}
-        className="ml-1.5 min-w-0 grow truncate font-medium text-fg"
+        className="ml-1.5 min-w-0 truncate font-medium text-fg"
       >
         {issue.title}
       </Link>
       <div
         data-row-extras=""
-        className="ml-3 flex h-6 shrink-[10] flex-wrap items-center justify-end gap-1 overflow-hidden *:shrink-0 max-md:hidden"
+        className={`${EXTRAS} ml-3 min-w-0 grow basis-0 flex-wrap overflow-hidden`}
       >
-        <LabelPicker
-          teamId={issue.team_id}
-          value={issue.label_ids}
-          onChange={(label_ids) => onChange({ label_ids })}
-          {...menuProps("labels")}
-          trigger={
-            // Always there to anchor the menu; it shows the labels when there are some. Without
-            // any it takes no room and is passed over: the menu opens from the keyboard (L).
-            <button
-              type="button"
-              aria-label={t("row.labels", { identifier: issue.identifier })}
-              aria-hidden={noLabels || undefined}
-              tabIndex={noLabels ? -1 : undefined}
-              className={`flex min-w-0 gap-1 rounded-full ${noLabels ? "pointer-events-none w-0 overflow-hidden" : ""}`}
-            >
-              {labels.length > NAMED_LABELS ? (
-                <Pill lead={labels.slice(0, 3).map((l) => <Dot key={l.id} color={l.color} />)}>
-                  {labels.length}
-                </Pill>
-              ) : (
-                labels.map((l) => (
-                  <Pill key={l.id} lead={<Dot color={l.color} />} className="max-w-32">
-                    {l.name}
-                  </Pill>
-                ))
-              )}
-            </button>
-          }
-        />
-        {props.project && project && (
-          <Pill lead={<ProjectIcon project={project} size={14} />} className="max-w-40">
-            {project.name}
-          </Pill>
-        )}
-        {props.milestone && issue.milestone_id && <MilestonePill id={issue.milestone_id} />}
-        {issue.estimate != null && <EstimatePill teamId={issue.team_id} value={issue.estimate} />}
-        {issue.sub_issues.total > 0 && (
-          <Pill lead={<ListTree size={14} />}>
-            {issue.sub_issues.done}/{issue.sub_issues.total}
-          </Pill>
-        )}
-        {props.due && issue.due_on != null && (
-          <Pill lead={<CalendarDays size={14} className={overdue ? "text-danger" : ""} />}>
-            {formatDay(issue.due_on)}
-          </Pill>
-        )}
-        {props.time_in_status && <Pill lead={<Clock size={14} />}>{age(issue.state_since)}</Pill>}
+        {/* Holds the first line, so that even the first pill wraps whole instead of being cut. */}
+        <span className="h-6 w-0" aria-hidden />
+        {pills}
       </div>
+      {last && (
+        <div data-row-extras="" className={`${EXTRAS} ml-1 shrink-0`}>
+          {last}
+        </div>
+      )}
       {props.updated && <When label={t("display.updated")} at={issue.updated_at} />}
       {props.created && <When label={t("display.created")} at={issue.created_at} />}
       {props.assignee && (
