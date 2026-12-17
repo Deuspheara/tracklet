@@ -65,7 +65,7 @@ impl Tracklet {
 
     /// Input row plus tabs.
     pub(super) fn render_search_header(
-        &self,
+        &mut self,
         has_query: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -116,7 +116,7 @@ impl Tracklet {
     }
 
     /// The view bar of the page: what to search in, and the operators.
-    pub(super) fn render_search_filter_bar(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn render_search_filter_bar(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let tabs = ui::tab_row(cx).children(
             SearchTab::ALL
                 .iter()

@@ -102,7 +102,14 @@ impl Tracklet {
         if !hidden.is_empty() {
             cols = cols.child(self.render_hidden_columns(hidden, &frame, cx));
         }
-        let menu = self.render_column_menu(&scope.key, cx);
+        let menu = shared::popover::leaving(
+            self,
+            cx,
+            "board-column-menu",
+            |t| t.board_ui.menu,
+            |t, v| t.board_ui.menu = v,
+            |t, cx| t.render_column_menu(&scope.key, cx),
+        );
         div()
             .relative()
             .flex_1()
