@@ -415,7 +415,11 @@ async fn deliver(st: &AppState, due_now: Vec<Due>) -> anyhow::Result<usize> {
                 sent += 1;
             }
             // Kept for the next run.
-            Err(e) => tracing::warn!(error = %e, %address, "notification mail not sent"),
+            // Named by account: the log holds no address.
+            Err(e) => {
+                let account = group[0].user;
+                tracing::warn!(error = %e, %account, "notification mail not sent")
+            }
         }
     }
     Ok(sent)
