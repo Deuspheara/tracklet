@@ -62,7 +62,11 @@ impl Tracklet {
         let mut rows = vec![
             setting_row(
                 i18n::t(i18n::MAC_INTEGRATIONS_AGENTS_MAY_ACT),
-                Some(i18n::t(i18n::MAC_INTEGRATIONS_OFF_EVERY_ACTION_IS_REFUSED)),
+                Some(i18n::t(if on {
+                    i18n::MAC_INTEGRATIONS_ON_AGENTS_CAN_ACT
+                } else {
+                    i18n::MAC_INTEGRATIONS_OFF_EVERY_ACTION_IS_REFUSED
+                })),
                 probed(enabled, "agent-enabled"),
                 cx,
             )
