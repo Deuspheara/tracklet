@@ -9453,7 +9453,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/How",
-                "description": "`null` for an agent from outside: only who prepared it is said."
+                "description": "`null` for an agent from outside whose change nobody approved: only who prepared it is\nsaid."
               },
               {
                 "type": "null"
