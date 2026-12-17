@@ -293,6 +293,7 @@ pub async fn alert(st: &AppState, connection: Uuid, body: &[u8]) -> anyhow::Resu
         Err(e) if e.0.is_server_error() => return Err(again(e.1)),
         Err(e) => return Err(skip(&place, format!("Tracklet refused the issue: {}", e.1))),
     };
+    crate::outside::mark(st, ws, id).await?;
     store::record_link(&mut lock, connection, &issue, id, ws, &seen.project).await?;
     lock.commit().await?;
     let shown = Shown {

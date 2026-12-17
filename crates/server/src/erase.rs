@@ -312,6 +312,10 @@ pub async fn erase(st: &AppState, plan: &Plan) -> anyhow::Result<()> {
     sqlx::query!("DELETE FROM magic_links WHERE email = $1", plan.email)
         .execute(&mut *tx)
         .await?;
+    sqlx::query("DELETE FROM mail_suppressed WHERE address = lower($1)")
+        .bind(&plan.email)
+        .execute(&mut *tx)
+        .await?;
     sqlx::query!("DELETE FROM invitations WHERE email = $1", plan.email)
         .execute(&mut *tx)
         .await?;

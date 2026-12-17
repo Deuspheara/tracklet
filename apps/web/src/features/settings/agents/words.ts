@@ -17,6 +17,8 @@ const WHY: Record<string, string> = {
   destructive: t("agentSettings.why.destructive"),
   every_write: t("agentSettings.why.every_write"),
   limit: t("agentSettings.why.limit"),
+  outside_text: t("agentSettings.why.outside_text"),
+  odd_text: t("agentSettings.why.odd_text"),
   changed: t("agentSettings.why.changed"),
 };
 
@@ -31,7 +33,9 @@ export const batchOffer = (most: number) => Math.max(0, Math.min(10, most));
 
 /** Whether a batch of the same tool in the same run may be offered. */
 export const canBatch = (approval: Approval) =>
-  approval.run_id !== null && approval.effect === "write";
+  approval.run_id !== null &&
+  approval.effect === "write" &&
+  !["outside_text", "odd_text"].includes(approval.why);
 
 const STATUS: Record<string, string> = {
   proposed: t("agentSettings.status.proposed"),
