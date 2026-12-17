@@ -207,7 +207,14 @@ impl Tracklet {
                     .child(div().flex().flex_wrap().children(tiles))
                     .with_scrollbar(),
             )
-            .children(self.render_dashboard_menu(&d, cx))
+            .children(shared::popover::leaving(
+                self,
+                cx,
+                "dash-menu",
+                |t| t.dash.menu,
+                |t, v| t.dash.menu = v,
+                |t, cx| t.render_dashboard_menu(&d, cx),
+            ))
             .into_any_element()
     }
 

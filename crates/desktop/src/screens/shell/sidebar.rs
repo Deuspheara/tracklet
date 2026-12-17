@@ -233,7 +233,14 @@ impl Tracklet {
                         cx.listener(|this, _: &ClickEvent, _, cx| this.toggle_workspace_menu(cx)),
                     ),
             )
-            .children(self.render_workspace_switcher(cx))
+            .children(shared::popover::leaving(
+                self,
+                cx,
+                "ws-menu",
+                |t| t.nav.ws_menu,
+                |t, v| t.nav.ws_menu = v,
+                |t, cx| t.render_workspace_switcher(cx),
+            ))
             .child(div().flex_1())
             .child(
                 self.render_icon_button("search-btn", "search", self.view == View::Search, cx)

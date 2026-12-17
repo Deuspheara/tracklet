@@ -214,6 +214,12 @@ pub(crate) fn overlay_exiting() -> bool {
     EXITING.with(std::cell::Cell::get)
 }
 
+/// A popover built while its closed owner is drawn once more fades out, without being told. Read
+/// when it is built: it renders later, after the owner is done.
+pub(crate) fn ghost_exit() -> Option<std::time::Duration> {
+    overlay_exiting().then_some(crate::motion::EXIT_FAST)
+}
+
 /// Take focus into `el` (modal, popover) when it opens, keep Tab / Shift-Tab inside and give
 /// focus back to the invoker when Esc closes it. `key` names the trap (one per overlay kind). Call during render; the invoker is
 /// recorded at paint time (the last focused element outside the trap).

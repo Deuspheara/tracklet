@@ -55,7 +55,7 @@ pub(super) fn toggle_operator(query: &str, op: &str) -> String {
 
 impl Tracklet {
     /// The button, and its menu while open.
-    pub(super) fn render_search_filter_button(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn render_search_filter_button(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let button = ui::bar_button(BUTTON, "list-filter", self.search.filter_menu, cx)
             .tooltip_with_shortcut(i18n::t(i18n::MAC_SEARCH_SEARCH_FILTERS), None)
             .child(ui::trigger_bounds(BUTTON))
@@ -66,7 +66,14 @@ impl Tracklet {
         div()
             .flex_none()
             .child(button)
-            .children(self.render_search_filter_menu(cx))
+            .children(shared::popover::leaving(
+                self,
+                cx,
+                "search-filter-menu",
+                |t| t.search.filter_menu,
+                |t, v| t.search.filter_menu = v,
+                |t, cx| t.render_search_filter_menu(cx),
+            ))
             .into_any_element()
     }
 

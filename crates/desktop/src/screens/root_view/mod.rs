@@ -82,6 +82,7 @@ fn pane(content: AnyElement) -> AnyElement {
 
 impl Render for Tracklet {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        shared::presence::next_frame();
         let now = web_time::Instant::now();
         let dt = now.duration_since(self.last_frame).as_secs_f32() * 1000.0;
         self.last_frame = now;

@@ -92,7 +92,14 @@ impl Tracklet {
                     "B",
                     cx,
                 ))
-                .children(self.render_selector_menu(cx));
+                .children(shared::popover::leaving(
+                    self,
+                    cx,
+                    "insights-menu",
+                    |t| t.insights.menu,
+                    |t, v| t.insights.menu = v,
+                    |t, cx| t.render_selector_menu(cx),
+                ));
         }
         col.into_any_element()
     }
