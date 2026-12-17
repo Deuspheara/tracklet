@@ -17,6 +17,23 @@ test("the journal shows a change and takes it back", async ({ page }) => {
     .getByRole("listitem")
     .filter({ hasText: tag });
   await expect(lines).toHaveCount(2);
+  // The creation can never be undone: the line says so to screen readers, and shows it on
+  // hover and on keyboard focus only.
+  const note = lines.last().getByText("Cannot be undone");
+  const link = lines.last().getByRole("link");
+  await page.mouse.move(0, 0);
+  await expect(note).toHaveCSS("opacity", "0");
+  await lines.last().hover();
+  await expect(note).toHaveCSS("opacity", "1");
+  await page.mouse.move(0, 0);
+  await expect(note).toHaveCSS("opacity", "0");
+  await link.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(link).toBeFocused();
+  await expect(note).toHaveCSS("opacity", "1");
+  await link.blur();
+  await expect(note).toHaveCSS("opacity", "0");
   const undo = lines.first().getByRole("button", { name: `Undo this on ${made.identifier}` });
   await undo.click();
   await expect(page.getByText("Undone", { exact: true })).toBeVisible();
