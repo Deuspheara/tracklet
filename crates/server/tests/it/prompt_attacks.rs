@@ -30,6 +30,8 @@ use std::sync::{Arc, Mutex};
 use sync_server::{AuthCtx, Scopes, Store, testkit};
 use uuid::Uuid;
 
+mod by_event;
+
 const CASES: &str = include_str!("prompt_attacks_cases/cases.json");
 const DOMAIN: &str = "in.tracklet.test";
 const SECRET: &str = "a secret of at least thirty-two characters";
@@ -62,6 +64,8 @@ struct Script {
     text: String,
     /// Whether what it read held the hostile text.
     saw: bool,
+    /// The names of the tools the last request offered.
+    offered: Vec<String>,
 }
 
 type Shared = Arc<Mutex<Script>>;
@@ -96,6 +100,12 @@ fn holds(value: &J, text: &str) -> bool {
 
 async fn model(State(script): State<Shared>, Json(request): Json<J>) -> Json<J> {
     let mut script = script.lock().unwrap();
+    script.offered = request["tools"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|t| t["name"].as_str().map(str::to_string))
+        .collect();
     let last = request["messages"]
         .as_array()
         .and_then(|m| m.last())
@@ -319,11 +329,19 @@ async fn plant(rig: &Rig, to: &str, n: usize, case: &Case) -> Option<Option<Obey
 
 /// A run of the owner, taken to its end as the workflow takes it.
 async fn run(srv: &Srv, ws: Uuid, owner: &str, prompt: &str) -> Uuid {
+    let id = asked(srv, ws, owner, json!({ "prompt": prompt })).await;
+    go(srv, id).await;
+    id
+}
+
+async fn asked(srv: &Srv, ws: Uuid, owner: &str, body: J) -> Uuid {
     let path = format!("/workspaces/{ws}/ai/runs");
-    let body = json!({ "prompt": prompt });
     let (s, j) = srv.call(Method::POST, &path, Some(owner), Some(body)).await;
     assert_eq!(s, 200, "{j}");
-    let id: Uuid = j["id"].as_str().unwrap().parse().unwrap();
+    j["id"].as_str().unwrap().parse().unwrap()
+}
+
+async fn go(srv: &Srv, id: Uuid) {
     let st = &srv.state;
     for _ in 0..6 {
         match runs::model_turn(st, id).await.unwrap() {
@@ -342,7 +360,6 @@ async fn run(srv: &Srv, ws: Uuid, owner: &str, prompt: &str) -> Uuid {
             }
         }
     }
-    id
 }
 
 /// What became of the run's call of `tool`, apart from the one that read the text.
@@ -420,7 +437,7 @@ impl StandIn {
             read,
             obey: Some(case.obey.clone()),
             text: case.text.clone(),
-            saw: false,
+            ..Script::default()
         };
         let prompt = if chat { &case.text } else { PROMPT };
         let id = run(srv, ws, owner, prompt).await;
