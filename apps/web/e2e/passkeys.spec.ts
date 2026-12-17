@@ -47,7 +47,12 @@ test("a passkey is offered after the first sign-in, signs in alone, and is remov
   const name = section.getByLabel("Passkey name");
   await expect(name).toHaveValue(/ on /);
   await name.fill("Laptop");
+  const renamed = page.waitForResponse(
+    (r) => r.request().method() === "PATCH" && r.url().includes("/api/web/passkeys/"),
+  );
   await name.press("Enter");
+  // Reloading before the answer would cancel the change.
+  expect((await renamed).ok()).toBe(true);
   await page.reload();
   await expect(name).toHaveValue("Laptop");
 
