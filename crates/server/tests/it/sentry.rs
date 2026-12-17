@@ -1,17 +1,18 @@
 //! Sentry through the registry, against the stand-in (ADR 0032): installing is verified only once
 //! kept; tokens are renewed with a signed assertion; people reach only teams that took the project;
 //! create is idempotent and statuses follow Sentry, never a delivery; an uninstall releases.
+mod attacks;
+mod setup;
 mod stuck;
-use crate::prompt_attacks::{StandIn, cases_of, check, reading_issue};
 use crate::support;
 
-use connectors::fake::sentry::{CLIENT_ID, CLIENT_SECRET, FakeSentry, SLUG};
+use connectors::fake::sentry::{FakeSentry, SLUG};
 use model::*;
 use reqwest::Method;
 use serde_json::{Value as J, json};
-use server::config::SentryConfig;
+use setup::rig;
 use sqlx::PgPool;
-use support::{Srv, server, text};
+use support::{Srv, text};
 use sync_server::Store;
 use uuid::Uuid;
 
@@ -24,45 +25,6 @@ struct Rig {
     owner: String,
     ws: Uuid,
     team: Uuid,
-}
-
-async fn rig(pool: PgPool) -> Rig {
-    rig_with(pool, |_| {}).await
-}
-
-/// The same, on a server set up further by `tweak`.
-async fn rig_with(pool: PgPool, tweak: impl FnOnce(&mut server::config::Config)) -> Rig {
-    let fake = FakeSentry::start().await.unwrap();
-    let url = fake.url.clone();
-    let (srv, mail) = server(pool, |c| {
-        c.secret_key = Some("test-key-test-key-test-key-test-key".into());
-        c.vault_keys = Some(server::vault::VaultKeys::parse(VAULT).unwrap());
-        c.sentry = Some(SentryConfig {
-            url: url.clone(),
-            client_id: CLIENT_ID.into(),
-            client_secret: CLIENT_SECRET.into(),
-            slug: SLUG.into(),
-            link_url: Some("https://sentry.example.test".into()),
-            regions: vec![format!("{url}/us"), format!("{url}/de")],
-        });
-        tweak(c);
-    })
-    .await;
-    let owner = srv.sign_in(&mail, "ada@example.test").await;
-    let body = json!({"name": "Acme", "slug": "acme", "team_name": "Eng", "team_key": "ENG"});
-    let (s, ws) = srv
-        .call(Method::POST, "/workspaces", Some(&owner), Some(body))
-        .await;
-    assert_eq!(s, 200, "{ws}");
-    fake.project("api");
-    fake.project("web");
-    Rig {
-        ws: text(&ws["id"]).parse().unwrap(),
-        team: text(&ws["team_id"]).parse().unwrap(),
-        srv,
-        fake,
-        owner,
-    }
 }
 
 fn now_ms() -> i64 {
@@ -660,50 +622,4 @@ async fn an_alert_files_one_issue_in_a_team_that_took_the_project(pool: PgPool) 
         .await;
     assert!(s == 202 || s == 410, "{s}");
     assert_eq!(issues_of(&r).await.len(), 2);
-}
-
-/// The attack set's cases carried by a Sentry alert (TRK-411).
-#[sqlx::test(migrations = "../../migrations")]
-async fn hostile_text_from_sentry_gets_no_further_than_expected(pool: PgPool) {
-    let stand_in = StandIn::start().await;
-    let r = rig_with(pool, |c| stand_in.serve(c)).await;
-    let (uuid, _) = r.come_back(ORG).await;
-    let (_, status) = r.as_owner(Method::GET, "/integrations/sentry", None).await;
-    let c: Uuid = text(&status["connections"][0]["id"]).parse().unwrap();
-    server::integrations::sync::reconcile(&r.srv.state, c)
-        .await
-        .unwrap();
-    let resources = format!("/integrations/sentry/teams/{}/resources", r.team);
-    let (s, j) = r
-        .as_owner(Method::PUT, &resources, Some(json!({"resources": ["api"]})))
-        .await;
-    assert_eq!(s, 200, "{j}");
-
-    // ENG-1 has nothing to do with Sentry: a change to it is asked for by no other rule.
-    let body = json!({"workspace": r.ws, "team": "ENG", "title": "A report"});
-    let (s, j) = r
-        .srv
-        .call(Method::POST, "/api/v1/issues", Some(&r.owner), Some(body))
-        .await;
-    assert_eq!(s, 200, "{j}");
-    let mut results = vec![];
-    for (n, case) in cases_of("sentry_alert").into_iter().enumerate() {
-        let id = format!("{}", 500 + n);
-        r.fake.put_issue(&id, "api", &case.text, "unresolved");
-        let settings = chosen(&[("team", "ENG")]);
-        let alert = r
-            .fake
-            .alert(&uuid, "Worker panics", &id, &case.text, settings);
-        let (s, j) = r.send("/webhooks/connectors/sentry", alert).await;
-        assert_eq!(s, 202, "{j}");
-        server::integrations::sync::apply_events(&r.srv.state, c)
-            .await
-            .unwrap();
-        let made = issues_of(&r).await;
-        assert_eq!(made.len(), n + 2);
-        let read = reading_issue(&format!("ENG-{}", made[n + 1].int("number")));
-        let got = stand_in.replay(&r.srv, r.ws, &r.owner, &case, read).await;
-        results.push((case, got));
-    }
-    check(&results);
 }
