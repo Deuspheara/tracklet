@@ -315,8 +315,35 @@ test("a row does not cut a title while there is empty room beside it", async ({ 
   await expect(row).toBeVisible();
 
   let cut = 0;
+  let counted = 0;
   for (let width = 1440; width >= 800; width -= 40) {
     await page.setViewportSize({ width, height: 900 });
+    // Every label is either drawn or named by the "+N" chip.
+    const names = directory.labels.slice(0, 2).map((label: { name: string }) => label.name);
+    await expect
+      .poll(
+        () =>
+          row.evaluate((el, wanted) => {
+            const more = el.querySelector("[data-row-more] [role=img]");
+            const said = more?.getAttribute("aria-label") ?? "";
+            const drawn = [...el.querySelectorAll("[data-row-extras] button > span")].filter(
+              (pill) => {
+                const box = pill.getBoundingClientRect();
+                const frame = (
+                  pill.closest("[data-row-extras]") as Element
+                ).getBoundingClientRect();
+                return box.top < frame.bottom - 1 && box.left >= frame.left - 1;
+              },
+            );
+            return wanted.filter(
+              (name: string) =>
+                !said.includes(name) && !drawn.some((pill) => pill.textContent === name),
+            );
+          }, names),
+        { message: `labels hidden without a word at ${width}px` },
+      )
+      .toEqual([]);
+    if (await row.locator("[data-row-more]").count()) counted += 1;
     // From the end of the title to the first thing drawn after it.
     const seen = await row.evaluate((el) => {
       const title = el.querySelector(":scope > a") as HTMLElement;
@@ -343,4 +370,5 @@ test("a row does not cut a title while there is empty room beside it", async ({ 
     expect(seen.gap, `empty room beside a cut title at ${width}px`).toBeLessThanOrEqual(20);
   }
   expect(cut, "the title was never cut: the check saw nothing").toBeGreaterThan(0);
+  expect(counted, "the chip never showed: the check saw nothing").toBeGreaterThan(0);
 });

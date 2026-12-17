@@ -2,6 +2,7 @@
 
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { CalendarDays, Clock, ListTree } from "lucide-react";
+import type { ReactElement } from "react";
 import type { IssuePatch, IssueSummary } from "@/api/generated";
 import { Avatar, NoAvatar } from "@/components/tracklet/avatar";
 import { Dot, Pill } from "@/components/tracklet/pill";
@@ -24,6 +25,7 @@ import {
   PriorityPicker,
   StatusPicker,
 } from "./pickers/property-pickers";
+import { useHiddenPills } from "./row-overflow";
 
 const ROW_MENUS = ["status", "priority", "assignee", "labels"] as const;
 export type RowMenu = (typeof ROW_MENUS)[number];
@@ -154,6 +156,11 @@ export function IssueRow({
     ),
   ].filter(Boolean);
   const last = pills.pop();
+  const named = labels.map((l) => l.name).join("\n");
+  const { box, hidden } = useHiddenPills(
+    [named, project?.name, ...pills.map((pill) => (pill as ReactElement).key)].join("\n"),
+  );
+  const more = hidden.join(", ");
 
   return (
     // The title is the link for keyboards and screen readers; clicking elsewhere on the row is a
@@ -247,13 +254,34 @@ export function IssueRow({
         {issue.title}
       </Link>
       <div
+        ref={box}
         data-row-extras=""
         className={`${EXTRAS} ml-3 min-w-0 grow basis-0 flex-wrap overflow-hidden`}
       >
         {/* Holds the first line, so that even the first pill wraps whole instead of being cut. */}
         <span className="h-6 w-0" aria-hidden />
-        {pills}
+        {pills.map((pill) => {
+          const { key } = pill as ReactElement;
+          return (
+            <span
+              key={key}
+              data-pill=""
+              data-names={key === "labels" ? named : undefined}
+              className="flex"
+            >
+              {pill}
+            </span>
+          );
+        })}
       </div>
+      {/* Never hidden without a word: how many are out of sight, and which. */}
+      {hidden.length > 0 && (
+        <div data-row-extras="" data-row-more="" className={`${EXTRAS} ml-1 shrink-0`}>
+          <span role="img" aria-label={more} title={more}>
+            <Pill>+{hidden.length}</Pill>
+          </span>
+        </div>
+      )}
       {last && (
         <div data-row-extras="" className={`${EXTRAS} ml-1 shrink-0`}>
           {last}
