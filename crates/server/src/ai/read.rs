@@ -420,7 +420,6 @@ impl Tool for GetIssue {
             .map_err(|e| unavailable(e.1))?;
         let all = crate::api::issue_json(&seen, &row);
         let links = crate::api::code_links_json(&seen, row.id);
-        let branches = crate::api_branch::branches_json(&seen, row.id);
         Ok(Outcome {
             result: json!({
                 "identifier": identifier,
@@ -429,7 +428,8 @@ impl Tool for GetIssue {
                 "description": all["description"],
                 "assignee": all["assignee"],
                 "links": links,
-                "branches": branches,
+                "branches": crate::api_branch::branches_json(&seen, row.id),
+                "checkpoints": crate::api_checkpoint::checkpoints_json(&seen, row.id),
             }),
             undo: None,
         })

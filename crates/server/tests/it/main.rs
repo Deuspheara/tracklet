@@ -21,6 +21,7 @@ mod billing_since;
 mod billing_team_state;
 mod branch;
 mod bulk;
+mod checkpoint;
 mod connectors;
 mod credits;
 mod delegate;

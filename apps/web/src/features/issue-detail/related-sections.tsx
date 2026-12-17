@@ -15,6 +15,7 @@ import { LinkedDocuments } from "@/features/documents/linked-documents";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
 import { t } from "@/i18n";
+import { CheckpointSection } from "./checkpoint-section";
 import { chipColor, chipLabel, gitIcon, gitShort, gitState, orderLinks } from "./git-state";
 import { IssueReference } from "./issue-reference";
 import { RELATIONS } from "./relations";
@@ -39,7 +40,7 @@ export function RelatedSections({
   detail: IssueDetail;
   actions: ReturnType<typeof useIssueActions>;
 }) {
-  const { issue, relations, code_links, branches } = detail;
+  const { issue, relations, code_links, branches, checkpoints } = detail;
   return (
     <>
       <SubIssuesSection detail={detail} onPlace={actions.placeSubIssue} />
@@ -59,6 +60,7 @@ export function RelatedSections({
         </Section>
       )}
       <LinkedDocuments quiet about={{ issue_id: issue.id, team_id: issue.team_id }} />
+      <CheckpointSection checkpoints={checkpoints} />
       {(code_links.length > 0 || branches.length > 0) && (
         <Section title={t("issue.code")}>
           {branches.map((b) => (

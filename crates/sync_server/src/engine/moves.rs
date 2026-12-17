@@ -14,7 +14,7 @@ use protocol::{Action, Op};
 use uuid::Uuid;
 
 /// What a move takes along, in the order it is written again.
-const CARRIED: [ModelKind; 11] = [
+const CARRIED: [ModelKind; 12] = [
     ModelKind::Comment,
     ModelKind::Reaction,
     ModelKind::Attachment,
@@ -24,6 +24,7 @@ const CARRIED: [ModelKind; 11] = [
     ModelKind::ExternalLink,
     ModelKind::Reminder,
     ModelKind::IssueWorkspace,
+    ModelKind::IssueCheckpoint,
     ModelKind::IssueDescriptionVersion,
     ModelKind::IssueSubscription,
 ];
@@ -185,6 +186,10 @@ impl Work<'_> {
             },
             ModelKind::IssueWorkspace => match user {
                 Some(user) => issue_workspace_id(to.id, user),
+                None => return Ok(()),
+            },
+            ModelKind::IssueCheckpoint => match user {
+                Some(user) => issue_checkpoint_id(to.id, user),
                 None => return Ok(()),
             },
             // A milestone belongs to a project: it follows only into the same one.
