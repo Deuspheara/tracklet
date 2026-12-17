@@ -10,6 +10,9 @@ use crate::data::{ReactionGroup, reaction_sentence};
 use crate::i18n;
 use gpui::SharedString;
 
+/// What the emoji picker popover draws: the issue, the trigger key and the picker.
+type Shown = Option<(Uuid, SharedString, gpui::Entity<ui::EmojiPicker>)>;
+
 /// Trigger key of the add-reaction button in the header of comment `id`.
 pub(crate) fn header_anchor(id: Uuid) -> String {
     format!("react-{id}")
@@ -99,10 +102,41 @@ impl Tracklet {
             .tooltip_with_shortcut(i18n::t(i18n::MAC_SERVICES_ADD_REACTION), shortcut)
     }
 
-    /// The emoji picker, while open, anchored under the button that opened it.
+    /// The emoji picker, while open, anchored under the button that opened it; once closed it
+    /// is drawn a little longer, fading, unless the issue changed.
     pub(crate) fn render_reaction_picker(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let open = self.reaction_picker()?;
-        let (anchor, picker) = (open.anchor.clone(), open.picker.clone());
+        const KEY: &str = "reaction-picker";
+        let live = self
+            .reaction_picker()
+            .map(|o| (o.issue, o.anchor.clone(), o.picker.clone()));
+        shared::presence::remember(KEY, live.is_some().then_some(&live));
+        if live.is_some() {
+            return self.reaction_popover(live, cx);
+        }
+        let held = std::cell::RefCell::new(Shown::None);
+        self.render_ghost(
+            KEY,
+            ui::motion::EXIT_FAST,
+            cx,
+            |_, state| *held.borrow_mut() = state,
+            |_| held.borrow_mut().take(),
+            |this, cx| {
+                let shown = held.borrow().clone();
+                let issue = shown.as_ref().map(|s| s.0);
+                if this.reaction_issue() != issue {
+                    return None;
+                }
+                let picker = this.reaction_popover(shown, cx);
+                if picker.is_some() {
+                    shared::popover::note_faded(KEY);
+                }
+                picker
+            },
+        )
+    }
+
+    fn reaction_popover(&self, shown: Shown, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let (_, anchor, picker) = shown?;
         let target = shared::popover::trigger(cx, &anchor)?;
         Some(
             anchored_popover(

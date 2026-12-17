@@ -138,7 +138,7 @@ impl Tracklet {
             }
             cx.notify();
         }));
-        Some(menu.into_any_element())
+        shared::popover::inline(menu.into_any_element())
     }
 
     /// One row per column: its name, a sample value and the property it feeds.
@@ -251,6 +251,26 @@ impl Tracklet {
             )
             .children(menu)
             .into_any_element()
+    }
+
+    /// A dropdown that just closed, fading out.
+    pub(super) fn render_import_menu_exit(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        shared::popover::leaving_inline(
+            self,
+            cx,
+            "import-menu",
+            |t| t.import.as_ref().and_then(|i| i.menu),
+            |t, v| {
+                if let Some(i) = &mut t.import {
+                    i.menu = v;
+                }
+            },
+            |this, cx| match this.import.as_ref().map(|i| &i.stage) {
+                Some(ImportStage::Pick { .. }) => drop(this.render_import_team(cx)),
+                Some(ImportStage::Mapping(_)) => drop(this.render_import_mapping(cx)),
+                _ => {}
+            },
+        )
     }
 
     /// The mapping stage.

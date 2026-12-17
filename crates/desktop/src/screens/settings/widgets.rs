@@ -133,7 +133,7 @@ pub(crate) fn settings_menu(
     cx: &mut Context<Tracklet>,
 ) -> Option<AnyElement> {
     let anchor = shared::popover::trigger(cx, trigger)?;
-    Some(
+    shared::popover::inline(
         ui::nav_menu(
             "settings-menu",
             name,

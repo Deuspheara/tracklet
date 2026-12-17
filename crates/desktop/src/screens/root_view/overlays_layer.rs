@@ -66,6 +66,16 @@ impl Tracklet {
             |t, v| t.nav.entity_menu = v,
             |t, cx| t.render_entity_menu(window, cx),
         ));
+        if let View::Settings(page) = self.view {
+            menus.extend(shared::popover::leaving_inline(
+                self,
+                cx,
+                "settings-menu",
+                |t| t.settings.menu.clone(),
+                |t, v| t.settings.menu = v,
+                |t, cx| drop(t.render_settings_page(page, cx)),
+            ));
+        }
         let help = self.render_help_sheet(cx);
         let offline_banner = self.render_offline_banner(cx);
         let invite = self.render_invite_prompt(window, cx);
