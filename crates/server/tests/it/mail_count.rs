@@ -64,3 +64,56 @@ async fn counting_a_mail_takes_under_a_millisecond_on_average(pool: PgPool) {
     assert_eq!(sent(&pool, ws, "notification").await, i64::from(n) + 1);
     assert!(each < std::time::Duration::from_millis(50), "{each:?}");
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_operator_reads_exact_volumes_by_day_kind_and_workspace(pool: PgPool) {
+    let ws = Uuid::now_v7();
+    sqlx::query("INSERT INTO workspaces_index (workspace_id, slug, name) VALUES ($1, 'acme', 'A')")
+        .bind(ws)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let gone = Uuid::now_v7();
+    for (space, kind, ago, sent) in [
+        (ws, "notification", 0, 5_i64),
+        (ws, "notification", 1, 2),
+        (Uuid::nil(), "sign_in", 0, 3),
+        (gone, "invitation", 0, 1),
+        (ws, "notification", 7, 100),
+    ] {
+        sqlx::query(
+            "INSERT INTO mail_counts (workspace_id, kind, day, sent) \
+             VALUES ($1, $2, (now() AT TIME ZONE 'utc')::date - $3, $4)",
+        )
+        .bind(space)
+        .bind(kind)
+        .bind(ago)
+        .bind(sent)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    let day = async |ago: i32| -> String {
+        sqlx::query_scalar("SELECT ((now() AT TIME ZONE 'utc')::date - $1)::text")
+            .bind(ago)
+            .fetch_one(&pool)
+            .await
+            .unwrap()
+    };
+    let (today, yesterday) = (day(0).await, day(1).await);
+    let got = server::mail_count::report(&pool, 7).await.unwrap();
+    assert_eq!(
+        got,
+        [
+            "Mails sent, last 7 days (UTC)".to_string(),
+            format!("{yesterday}\tnotification\tacme\t2"),
+            format!("{today}\tinvitation\t(deleted workspace)\t1"),
+            format!("{today}\tnotification\tacme\t5"),
+            format!("{today}\tsign_in\t(no workspace)\t3"),
+            "total\tinvitation\t1".to_string(),
+            "total\tnotification\t7".to_string(),
+            "total\tsign_in\t3".to_string(),
+            "total\tall\t11".to_string(),
+        ]
+    );
+}

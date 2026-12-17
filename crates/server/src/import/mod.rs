@@ -41,6 +41,10 @@ pub async fn apply(
         report.push("Nothing was written. Add --apply to import.".into());
         return Ok(report);
     }
+    // Marked before they are written, so that no run can read one unmarked.
+    for &row in &planned.outside {
+        crate::outside::mark(st, ws, row).await?;
+    }
     let mut refused = 0;
     for step in &planned.steps {
         let ctx = system_ctx(ws, step.actor);

@@ -288,4 +288,30 @@ async fn github_issues_join_an_existing_team(pool: PgPool) {
         .find(|r| r.model == ModelKind::User && r.str("name") == "ann")
         .expect("ann");
     assert_eq!(issue.id_field("creator_id"), Some(ann.id));
+
+    // What a forge wrote is remembered as such, also for rows an earlier import brought in.
+    let written: Vec<Uuid> = rows
+        .iter()
+        .filter(|r| [ModelKind::Issue, ModelKind::Comment].contains(&r.model))
+        .map(|r| r.id)
+        .collect();
+    assert_eq!(written.len(), 2);
+    let marked = async || -> Vec<Uuid> {
+        sqlx::query_scalar("SELECT row_id FROM outside_rows WHERE workspace_id = $1")
+            .bind(ws)
+            .fetch_all(&srv.state.pg)
+            .await
+            .unwrap()
+    };
+    let first = marked().await;
+    assert!(written.iter().all(|id| first.contains(id)), "{first:?}");
+    sqlx::query("DELETE FROM outside_rows")
+        .execute(&srv.state.pg)
+        .await
+        .unwrap();
+    import::apply(&srv.state, ws, owner, &bundle, true)
+        .await
+        .unwrap();
+    let again = marked().await;
+    assert!(written.iter().all(|id| again.contains(id)), "{again:?}");
 }

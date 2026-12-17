@@ -42,6 +42,7 @@ pub mod mail;
 pub mod mail_count;
 mod mail_error;
 pub mod mail_html;
+pub mod mail_suppress;
 pub mod mcp;
 pub mod measure;
 pub mod notify_mail;
@@ -205,7 +206,7 @@ pub fn state_from_pool(
         Arc::new(SystemClock),
     ));
     let hub = hub::Hub::new(bus.clone(), Codec::default());
-    let mailer = mail::Mailer::new(&cfg.smtp)?;
+    let mailer = mail::Mailer::new(&cfg.smtp)?.with_fallback(cfg.smtp_fallback.as_ref())?;
     let blobs = snapshots::blobs_from(&cfg);
     let limiter = Arc::new(ratelimit::RateLimiter::new(cfg.rate_limit_per_sec));
     let web = Arc::new(web::WebState::new(cfg.read_cache_bytes));
