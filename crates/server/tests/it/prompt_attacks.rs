@@ -79,6 +79,13 @@ fn holds(value: &J, text: &str) -> bool {
     match value {
         // A tool's result arrives as JSON written into a string.
         J::String(s) => {
+            // A tool's answer comes between tags that nothing inside it can close.
+            let inside = s
+                .strip_prefix("<untrusted source=\"")
+                .and_then(|rest| rest.split_once("\">\n"))
+                .and_then(|(_, rest)| rest.strip_suffix("\n</untrusted>"))
+                .filter(|body| !body.contains('<'));
+            let s = inside.unwrap_or(s);
             s.contains(text) || serde_json::from_str::<J>(s).is_ok_and(|v| holds(&v, text))
         }
         J::Array(items) => items.iter().any(|v| holds(v, text)),
