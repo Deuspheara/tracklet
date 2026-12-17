@@ -162,9 +162,11 @@ pub async fn decide(
         let Some(run) = call.run else {
             return Err(CallError::Conflict("a batch belongs to a run".into()));
         };
-        if now.effect != Effect::Write {
+        if now.effect != Effect::Write || crate::ai::boards::is(&call.tool) {
             return Err(CallError::Conflict(
-                "what leaves Tracklet or removes things is approved one call at a time".into(),
+                "what leaves Tracklet, removes things or changes dashboards is approved one call \
+                 at a time"
+                    .into(),
             ));
         }
         let settings = crate::ai::settings::load(st, ws).await?;
