@@ -8,27 +8,34 @@ const EXCHANGES_KEPT_DAYS: i32 = 90;
 /// The log of actions: what each was given and returned, and its approvals.
 const ACTIONS_KEPT_DAYS: i32 = 365;
 
-/// Actions past their period. Those of a chat still going or in use stay: what it read decides what its
+/// Actions past their period. Those of a chat still in use stay: what it read decides what its
 /// next turn may do and who may read it.
 const OLD_CALL: &str = "c.created_at < now() - make_interval(days => $1)
     AND NOT EXISTS (
         SELECT 1 FROM ai_runs r
         JOIN ai_runs later ON coalesce(later.chat, later.id) = coalesce(r.chat, r.id)
         WHERE r.id = c.run_id
-          AND (later.created_at >= now() - make_interval(days => $2)
-               OR later.status NOT IN ('done', 'failed', 'cancelled')))";
+          AND later.created_at >= now() - make_interval(days => $2))";
 
 pub(super) async fn forget(pg: &PgPool) -> sqlx::Result<()> {
     sqlx::query("DELETE FROM ai_messages WHERE created_at < now() - make_interval(days => $1)")
         .bind(EXCHANGES_KEPT_DAYS)
         .execute(pg)
         .await?;
-    // The run stays, for what it cost and what it did.
+    // The run stays, for what it cost and what it did. One still unfinished by then is stuck.
     sqlx::query(
         "UPDATE ai_runs SET prompt = '', summary = NULL, recap = NULL, live = NULL
          WHERE created_at < now() - make_interval(days => $1)
-           AND status IN ('done', 'failed', 'cancelled')
            AND (prompt <> '' OR summary IS NOT NULL OR recap IS NOT NULL OR live IS NOT NULL)",
+    )
+    .bind(EXCHANGES_KEPT_DAYS)
+    .execute(pg)
+    .await?;
+    // What a run reports about itself is part of its answer.
+    sqlx::query(
+        "UPDATE ai_tool_calls SET input = '{}', input_hash = '', preview = NULL, result = NULL
+         WHERE tool = 'report' AND created_at < now() - make_interval(days => $1)
+           AND input <> '{}'::jsonb",
     )
     .bind(EXCHANGES_KEPT_DAYS)
     .execute(pg)

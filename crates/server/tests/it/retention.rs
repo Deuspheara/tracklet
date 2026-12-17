@@ -92,16 +92,11 @@ async fn what_was_asked_goes_after_90_days_and_actions_after_a_year(pool: PgPool
 }
 
 #[sqlx::test(migrations = "../../migrations")]
-async fn a_run_still_going_and_a_chat_in_use_keep_what_they_need(pool: PgPool) {
+async fn a_chat_in_use_keeps_its_actions_and_a_stuck_run_does_not_keep_its_words(pool: PgPool) {
     let rig = rig(pool, 1).await;
     let old = rig.a_run(rig.me).await;
     a_read(&rig, Some(old)).await;
     age(&rig, 400).await;
-    // Still running: what was asked and done stays.
-    prune(&rig).await;
-    assert_eq!(count(&rig, ASKED).await, 1);
-    assert_eq!(count(&rig, CALLS).await, 1);
-
     let next = rig.a_run(rig.me).await;
     sqlx::query("UPDATE ai_runs SET chat = $1 WHERE id = $2")
         .bind(old)
@@ -109,15 +104,61 @@ async fn a_run_still_going_and_a_chat_in_use_keep_what_they_need(pool: PgPool) {
         .execute(&rig.srv.state.pg)
         .await
         .unwrap();
-    sql(&rig, "UPDATE ai_runs SET status = 'done'").await;
     prune(&rig).await;
-    // The earlier run's words go; its action stays while the chat goes on.
+    // The earlier run never finished: its words go all the same. Its action stays while the
+    // chat goes on.
     assert_eq!(count(&rig, ASKED).await, 1);
     assert_eq!(count(&rig, CALLS).await, 1);
 
     age(&rig, 91).await;
     prune(&rig).await;
+    assert_eq!(count(&rig, ASKED).await, 0);
     assert_eq!(count(&rig, CALLS).await, 0);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn what_a_run_reported_goes_with_its_answer(pool: PgPool) {
+    let rig = rig(pool, 1).await;
+    let run = rig.a_run(rig.me).await;
+    a_read(&rig, Some(run)).await;
+    sql(&rig, "UPDATE ai_tool_calls SET tool = 'report'").await;
+    age(&rig, 91).await;
+    prune(&rig).await;
+    let said = "SELECT count(*) FROM ai_tool_calls WHERE input <> '{}' OR result IS NOT NULL";
+    assert_eq!(count(&rig, said).await, 0);
+    assert_eq!(count(&rig, CALLS).await, 1);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_batch_approval_stays_for_the_changes_it_let_through(pool: PgPool) {
+    let rig = asking_first(pool, 2).await;
+    let run = rig.a_run(rig.me).await;
+    let input = json!({"issue": "ENG-1", "state": "Done"});
+    let (first, asked) = asks(&rig, Some(run), "move_state", input).await;
+    approve(&rig, first, &asked, json!({"approve": true, "batch": 3})).await;
+    let call = NewCall {
+        id: Uuid::now_v7(),
+        workspace: rig.ws,
+        on_behalf_of: rig.me,
+        grant: Grant {
+            read: true,
+            write: true,
+        },
+        run: Some(run),
+        token: None,
+        app_grant: None,
+        tool: "move_state".into(),
+        input: json!({"issue": "ENG-2", "state": "Done"}),
+        model_ref: None,
+    };
+    calls::start(&rig.srv.state, call).await.unwrap();
+    let before = line(&rig, &rig.owner, "ENG-2", "state_id").await;
+    assert_eq!(before["signature"]["how"], "batch", "{before}");
+
+    age(&rig, 366).await;
+    prune(&rig).await;
+    let after = line(&rig, &rig.owner, "ENG-2", "state_id").await;
+    assert_eq!(after["signature"], before["signature"], "{after}");
 }
 
 #[sqlx::test(migrations = "../../migrations")]

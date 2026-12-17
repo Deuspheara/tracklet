@@ -26,8 +26,8 @@ const CHANGE_LOG_KEPT: &str = "The log of changes keeps what it recorded until i
 const AGENT_KEPT: &str = "<li>What you asked an agent run to do, its messages and its final \
 answer, deleted after 90 days.</li><li>What agents did for you (each action, with what it was \
 given and what it returned, and who approved it), deleted after a year, or later while its \
-conversation is in use. Where an action changed something kept in a history, who did it and who \
-approved it stay with that history.</li>";
+conversation is in use. Where an action created an issue or a comment, or changed an issue, who did it \
+and who approved it stay with that issue's history.</li>";
 const AGENT_SENT: &str = "<li>If a member asks the agent to do something, the request and what the \
 agent reads to do it (issues, and the titles and descriptions of pull requests) are sent to \
 Anthropic, which runs the model.</li>";
