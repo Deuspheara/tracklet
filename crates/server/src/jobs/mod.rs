@@ -202,11 +202,12 @@ async fn reminders(st: AppState) {
         if let Err(e) = st.engine.run_reminders(ws).await {
             tracing::warn!(?e, %ws, "reminders failed");
         }
-        match crate::notify_mail::run(&st, ws, now_ms()).await {
-            Ok(0) => {}
-            Ok(sent) => tracing::info!(%ws, sent, "notification mails sent"),
-            Err(e) => tracing::warn!(?e, %ws, "notification mails failed"),
-        }
+    }
+    // After the reminders of every workspace: a person in several gets one mail.
+    match crate::notify_mail::run_all(&st, now_ms()).await {
+        Ok(0) => {}
+        Ok(sent) => tracing::info!(sent, "notification mails sent"),
+        Err(e) => tracing::warn!(?e, "notification mails failed"),
     }
     if let Err(e) = crate::reports::run(&st).await {
         tracing::warn!(?e, "content reports could not be mailed");
