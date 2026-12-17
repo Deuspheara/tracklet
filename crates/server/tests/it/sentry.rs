@@ -1,16 +1,18 @@
 //! Sentry through the registry, against the stand-in (ADR 0032): installing is verified only once
 //! kept; tokens are renewed with a signed assertion; people reach only teams that took the project;
 //! create is idempotent and statuses follow Sentry, never a delivery; an uninstall releases.
+mod attacks;
+mod setup;
 mod stuck;
 use crate::support;
 
-use connectors::fake::sentry::{CLIENT_ID, CLIENT_SECRET, FakeSentry, SLUG};
+use connectors::fake::sentry::{FakeSentry, SLUG};
 use model::*;
 use reqwest::Method;
 use serde_json::{Value as J, json};
-use server::config::SentryConfig;
+use setup::rig;
 use sqlx::PgPool;
-use support::{Srv, server, text};
+use support::{Srv, text};
 use sync_server::Store;
 use uuid::Uuid;
 
@@ -23,39 +25,6 @@ struct Rig {
     owner: String,
     ws: Uuid,
     team: Uuid,
-}
-
-async fn rig(pool: PgPool) -> Rig {
-    let fake = FakeSentry::start().await.unwrap();
-    let url = fake.url.clone();
-    let (srv, mail) = server(pool, |c| {
-        c.secret_key = Some("test-key-test-key-test-key-test-key".into());
-        c.vault_keys = Some(server::vault::VaultKeys::parse(VAULT).unwrap());
-        c.sentry = Some(SentryConfig {
-            url: url.clone(),
-            client_id: CLIENT_ID.into(),
-            client_secret: CLIENT_SECRET.into(),
-            slug: SLUG.into(),
-            link_url: Some("https://sentry.example.test".into()),
-            regions: vec![format!("{url}/us"), format!("{url}/de")],
-        });
-    })
-    .await;
-    let owner = srv.sign_in(&mail, "ada@example.test").await;
-    let body = json!({"name": "Acme", "slug": "acme", "team_name": "Eng", "team_key": "ENG"});
-    let (s, ws) = srv
-        .call(Method::POST, "/workspaces", Some(&owner), Some(body))
-        .await;
-    assert_eq!(s, 200, "{ws}");
-    fake.project("api");
-    fake.project("web");
-    Rig {
-        ws: text(&ws["id"]).parse().unwrap(),
-        team: text(&ws["team_id"]).parse().unwrap(),
-        srv,
-        fake,
-        owner,
-    }
 }
 
 fn now_ms() -> i64 {

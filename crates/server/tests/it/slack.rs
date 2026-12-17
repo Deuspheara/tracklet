@@ -2,15 +2,17 @@
 //! only in the vault; teams choose channels by id from the listing, never shared ones; requests
 //! are taken only when signed, fresh and new; people act only once linked by Sign in with Slack,
 //! with their own rights; previews, channel news and direct messages say no more than they may.
+mod attacks;
+mod setup;
 use crate::support;
 
-use connectors::fake::slack::{APP_ID, CLIENT_ID, CLIENT_SECRET, FakeSlack, SIGNING_SECRET};
+use connectors::fake::slack::{APP_ID, FakeSlack};
 use reqwest::Method;
 use serde_json::{Value as J, json};
-use server::config::SlackConfig;
+use setup::rig;
 use sqlx::PgPool;
 use std::time::Duration;
-use support::{Srv, server, text};
+use support::{Srv, text};
 use uuid::Uuid;
 
 const VAULT: &str = "1:AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=";
@@ -23,40 +25,6 @@ struct Rig {
     ws: Uuid,
     team: Uuid,
     mail: support::Mailbox,
-}
-
-async fn rig(pool: PgPool) -> Rig {
-    let fake = FakeSlack::start().await.unwrap();
-    let url = fake.url.clone();
-    let (srv, mail) = server(pool, |c| {
-        c.secret_key = Some("test-key-test-key-test-key-test-key".into());
-        c.vault_keys = Some(server::vault::VaultKeys::parse(VAULT).unwrap());
-        c.slack = Some(SlackConfig {
-            client_id: CLIENT_ID.into(),
-            client_secret: CLIENT_SECRET.into(),
-            signing_secret: SIGNING_SECRET.into(),
-            app_id: APP_ID.into(),
-            api_url: format!("{url}/api"),
-            web_url: url,
-        });
-    })
-    .await;
-    let owner = srv.sign_in(&mail, "ada@example.test").await;
-    let body = json!({"name": "Acme", "slug": "acme", "team_name": "Eng", "team_key": "ENG"});
-    let (s, ws) = srv
-        .call(Method::POST, "/workspaces", Some(&owner), Some(body))
-        .await;
-    assert_eq!(s, 200, "{ws}");
-    fake.channel(TEAM, "C0ENG", "eng", false);
-    fake.channel(TEAM, "C0EXT", "with-partner", true);
-    Rig {
-        ws: text(&ws["id"]).parse().unwrap(),
-        team: text(&ws["team_id"]).parse().unwrap(),
-        srv,
-        fake,
-        owner,
-        mail,
-    }
 }
 
 fn no_redirects() -> reqwest::Client {
