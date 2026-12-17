@@ -5,6 +5,7 @@
 use super::resolve::resolve_delegate;
 use super::*;
 use crate::api_issue_fields::Narrow;
+use std::cmp::Reverse;
 
 #[derive(Deserialize, Default, IntoParams)]
 #[into_params(parameter_in = Query)]
@@ -97,11 +98,7 @@ pub(crate) fn matching(v: &View, me: Uuid, now_ms: i64, f: IssueFilter) -> ApiRe
         })
         .filter(|r| needle.as_deref().is_none_or(|n| mentions(v, r, n)))
         .collect();
-    hits.sort_by(|a, b| {
-        b.int("created_at")
-            .cmp(&a.int("created_at"))
-            .then(b.int("number").cmp(&a.int("number")))
-            .then(a.id.cmp(&b.id))
-    });
+    // Each key is read once: reading fields in every comparison costs most of a large list.
+    hits.sort_by_cached_key(|r| (Reverse(r.int("created_at")), Reverse(r.int("number")), r.id));
     Ok(hits)
 }
