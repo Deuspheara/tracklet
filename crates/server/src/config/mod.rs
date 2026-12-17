@@ -58,6 +58,8 @@ pub struct Config {
     pub bind_addr: String,
     pub public_url: String,
     pub smtp: SmtpConfig,
+    /// Where mail goes when `smtp` fails. Absent unless `SMTP_FALLBACK_HOST` is set.
+    pub smtp_fallback: Option<SmtpConfig>,
     pub s3: Option<S3Config>,
     /// `S3_PUBLIC_ENDPOINT`: the address clients reach the object store at (presigned URLs), when
     /// it differs from the endpoint the server itself uses.
@@ -149,6 +151,12 @@ pub struct Config {
     pub quotas: crate::billing::Quotas,
     /// `OPERATOR_ALERT_EMAIL`: who is mailed when background work stops moving.
     pub alert_email: Option<String>,
+    /// `MAIL_NOTIFICATIONS_PER_MONTH`: notification mails one free workspace may send in a month (UTC),
+    /// 0 for no limit (the default). One somebody pays for (`billing::workspace_pays`) has none. Sign-in and erase codes are never counted against it.
+    pub notification_mail_limit: i64,
+    /// `MAIL_IMMEDIATE_DELAY_SECS`: how long an unread notification waits before the immediate
+    /// mode mails it, 60 to 300 (the default is the shortest), in milliseconds here.
+    pub notification_mail_delay_ms: i64,
     /// `WEBHOOK_PERIOD_MS`: how often outgoing webhooks are looked for (5 s). The connectors'
     /// tests shorten it; 200 ms at the least.
     pub webhook_period: std::time::Duration,
@@ -217,6 +225,7 @@ impl Config {
         } else {
             "0.0.0.0:8080"
         };
+        let smtp = SmtpConfig::read(&var);
         Config {
             database_url: var("DATABASE_URL")
                 .unwrap_or_else(|| "postgres://tracklet:tracklet@localhost:5432/tracklet".into()),
@@ -226,7 +235,8 @@ impl Config {
                 .unwrap_or_else(|| "http://localhost:8080".into())
                 .trim_end_matches('/')
                 .to_string(),
-            smtp: SmtpConfig::read(&var),
+            smtp_fallback: mail::fallback(&var, &smtp),
+            smtp,
             s3: S3Config::read(&var),
             s3_public_endpoint: var("S3_PUBLIC_ENDPOINT"),
             retention_days: parse_num(var("RETENTION_DAYS"), 30),
@@ -287,6 +297,10 @@ impl Config {
             },
             quotas: crate::billing::Quotas::from_vars(&var).unwrap_or_default(),
             alert_email: var("OPERATOR_ALERT_EMAIL").map(|v| v.trim().to_string()),
+            notification_mail_limit: parse_num(var("MAIL_NOTIFICATIONS_PER_MONTH"), 0),
+            notification_mail_delay_ms: parse_num(var("MAIL_IMMEDIATE_DELAY_SECS"), 60i64)
+                .clamp(60, 300)
+                * 1000,
             webhook_period: std::time::Duration::from_millis(
                 var("WEBHOOK_PERIOD_MS")
                     .and_then(|v| v.trim().parse().ok())
