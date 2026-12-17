@@ -13,8 +13,9 @@ use sync_server::{AuthCtx, Scopes, Store, StoreTx};
 use uuid::Uuid;
 
 const MINUTE_MS: i64 = 60_000;
-/// Time to read something in the app before it is mailed.
-const SOON: i64 = MINUTE_MS;
+/// Time to read something in the app before it is mailed, unless the server is set to wait longer
+/// (`MAIL_IMMEDIATE_DELAY_SECS`).
+pub const SOON: i64 = MINUTE_MS;
 /// How long a digest waits for what is urgent, and for the rest.
 const DIGEST_URGENT: i64 = 15 * MINUTE_MS;
 const DIGEST_USUAL: i64 = 120 * MINUTE_MS;
@@ -47,10 +48,10 @@ fn asked(kinds: i64, kind: i64) -> bool {
 }
 
 /// Whether what is `pending` should go out at `now`: as soon as any of it has waited its time.
-pub fn due(digest: bool, waiting: impl Iterator<Item = (i64, bool)>, now: i64) -> bool {
+pub fn due(digest: bool, waiting: impl Iterator<Item = (i64, bool)>, now: i64, soon: i64) -> bool {
     waiting.into_iter().any(|(created_at, urgent)| {
         let wait = match (digest, urgent) {
-            (false, _) => SOON,
+            (false, _) => soon,
             (true, true) => DIGEST_URGENT,
             (true, false) => DIGEST_USUAL,
         };
@@ -289,6 +290,7 @@ async fn due_in(st: &AppState, ws: Uuid, now: i64) -> anyhow::Result<Vec<Due>> {
             digest,
             waiting.iter().map(|p| (p.created_at, p.urgent)),
             now,
+            st.cfg.notification_mail_delay_ms,
         ) {
             continue;
         }
@@ -414,10 +416,14 @@ mod tests {
 
     #[test]
     fn urgent_things_wait_less_in_a_digest() {
-        let at = |digest, urgent, age| due(digest, [(0, urgent)].into_iter(), age);
+        let at = |digest, urgent, age| due(digest, [(0, urgent)].into_iter(), age, SOON);
         assert!(!at(false, false, SOON - 1) && at(false, false, SOON));
         assert!(!at(true, true, DIGEST_URGENT - 1) && at(true, true, DIGEST_URGENT));
         assert!(!at(true, false, DIGEST_URGENT) && at(true, false, DIGEST_USUAL));
-        assert!(!due(true, std::iter::empty(), i64::MAX));
+        assert!(!due(true, std::iter::empty(), i64::MAX, SOON));
+        // A server set to wait five minutes holds the immediate mode back as long.
+        let five = 5 * MINUTE_MS;
+        assert!(!due(false, [(0, false)].into_iter(), five - 1, five));
+        assert!(due(false, [(0, false)].into_iter(), five, five));
     }
 }
