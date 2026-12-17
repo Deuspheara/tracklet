@@ -43,6 +43,8 @@ pub struct Policy {
     /// The run or chat has read text written outside the workspace: nothing but reading
     /// happens without a person, whatever is trusted or granted.
     pub read_outside: bool,
+    /// What this call writes holds something a person should see first (`odd`).
+    pub odd_text: bool,
     pub limits: Limits,
 }
 
@@ -53,6 +55,7 @@ impl Default for Policy {
             confirm_writes: false,
             unasked: None,
             read_outside: false,
+            odd_text: false,
             limits: Limits::default(),
         }
     }
@@ -128,6 +131,8 @@ pub enum Ask {
     Limit,
     /// The run has read text written outside the workspace.
     OutsideText,
+    /// What it writes holds an unknown address, an image, a key or a block of base64.
+    OddText,
 }
 
 pub struct Gate {
@@ -156,6 +161,9 @@ impl Gate {
         }
         if self.policy.read_outside && preview.effect != Effect::Read {
             return Decision::Ask(Ask::OutsideText);
+        }
+        if self.policy.odd_text && preview.effect != Effect::Read {
+            return Decision::Ask(Ask::OddText);
         }
         let trusted = self.policy.unasked == Some(tool) && !self.policy.confirm_writes;
         let past_hour =

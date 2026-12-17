@@ -70,16 +70,18 @@ pub(super) async fn one(
     let replies = store::replies(&st.pg, &ids).await?;
     // The chat is its owner's own, so each run's recap is theirs to read.
     let mut recaps = recap::of_runs(&st, &ids).await?;
+    let settings = settings::load(&st, ws).await?;
+    let known = settings.known_hosts(&st);
     let turns: Vec<J> = found
         .into_iter()
         .map(|r| {
             let recap = recaps.remove(&r.id);
-            let mut shown = turn(r, &replies, &mut calls);
+            let mut shown = turn(r, &replies, &mut calls, &known);
             shown["recap"] = json!(recap);
             shown
         })
         .collect();
-    let batch = settings::load(&st, ws).await?.limits.get(Limit::BatchRows);
+    let batch = settings.limits.get(Limit::BatchRows);
     Ok(Json(json!({ "id": chat, "turns": turns, "batch": batch })))
 }
 
@@ -102,14 +104,20 @@ fn shown_call(c: store::Call, account: Uuid) -> J {
     })
 }
 
+/// A block of the model's words, as a chat may show it.
+fn words(kind: &str, text: &J, known: &[String]) -> J {
+    let text = text.as_str().map(|t| tools::inert(t, known));
+    json!({ "type": kind, "text": text })
+}
+
 /// What is being written now.
-fn live_blocks(live: Option<&J>) -> Vec<J> {
+fn live_blocks(live: Option<&J>, known: &[String]) -> Vec<J> {
     live.and_then(J::as_array)
         .into_iter()
         .flatten()
         .filter_map(|b| match b["type"].as_str()? {
-            "thinking" => Some(json!({ "type": "thinking", "text": b["thinking"] })),
-            "text" => Some(json!({ "type": "text", "text": b["text"] })),
+            "thinking" => Some(words("thinking", &b["thinking"], known)),
+            "text" => Some(words("text", &b["text"], known)),
             // What `report` is told shows in the recap, not as a card.
             "tool_use" if b["name"] != REPORT => {
                 Some(json!({ "type": "calling", "name": b["name"] }))
@@ -120,15 +128,20 @@ fn live_blocks(live: Option<&J>) -> Vec<J> {
 }
 
 /// One run of the chat: what was asked and what came back.
-fn turn(r: store::Turn, replies: &[store::Reply], calls: &mut HashMap<Uuid, J>) -> J {
+fn turn(
+    r: store::Turn,
+    replies: &[store::Reply],
+    calls: &mut HashMap<Uuid, J>,
+    known: &[String],
+) -> J {
     let blocks: Vec<J> = replies
         .iter()
         .filter(|m| m.run_id == r.id)
         .filter_map(|m| m.content.as_array())
         .flatten()
-        .filter_map(|b| shown(b, r.id, calls))
+        .filter_map(|b| shown(b, r.id, calls, known))
         .collect();
-    let live = live_blocks(r.live.as_ref());
+    let live = live_blocks(r.live.as_ref(), known);
     json!({
         "id": r.id, "prompt": r.prompt, "status": r.status,
         "problem": budget::shown_problem(r.problem),
@@ -139,13 +152,13 @@ fn turn(r: store::Turn, replies: &[store::Reply], calls: &mut HashMap<Uuid, J>) 
 }
 
 /// A block of a reply, as shown; a tool call with where it stands.
-fn shown(block: &J, run: Uuid, calls: &mut HashMap<Uuid, J>) -> Option<J> {
+fn shown(block: &J, run: Uuid, calls: &mut HashMap<Uuid, J>, known: &[String]) -> Option<J> {
     match block["type"].as_str()? {
         "thinking" => {
-            let text = block["thinking"].as_str().filter(|t| !t.is_empty())?;
-            Some(json!({ "type": "thinking", "text": text }))
+            block["thinking"].as_str().filter(|t| !t.is_empty())?;
+            Some(words("thinking", &block["thinking"], known))
         }
-        "text" => Some(json!({ "type": "text", "text": block["text"] })),
+        "text" => Some(words("text", &block["text"], known)),
         "tool_use" if block["name"] != REPORT => {
             let mut call = calls
                 .remove(&call_id(run, block["id"].as_str()?))
