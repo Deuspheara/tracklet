@@ -14,6 +14,7 @@
 //! worker's).
 pub mod access;
 pub(crate) mod api;
+mod boards;
 mod budget;
 mod by_event;
 pub mod calls;

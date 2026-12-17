@@ -115,7 +115,7 @@ fn tiles_of(row: &Row) -> Vec<J> {
     serde_json::from_str(row.str("tiles")).unwrap_or_default()
 }
 
-fn dashboard_json(v: &View, row: &Row) -> J {
+pub(crate) fn dashboard_json(v: &View, row: &Row) -> J {
     let creator = row
         .id_field("creator_id")
         .and_then(|c| v.get(ModelKind::User, c));
