@@ -1,5 +1,6 @@
 //! Pure domain model: entities, metadata, validation, schema hash. No IO.
 pub mod avatar;
+pub mod checkpoint;
 pub mod compat;
 pub mod csv;
 pub mod embed;
@@ -22,6 +23,7 @@ pub mod value;
 pub mod workspace;
 
 pub use avatar::*;
+pub use checkpoint::*;
 pub use compat::*;
 pub use entities::*;
 pub use git::*;

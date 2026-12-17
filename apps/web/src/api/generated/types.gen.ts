@@ -980,6 +980,28 @@ export type IssueBranch = {
     user_id: string;
 };
 
+/**
+ * Where someone (an agent, mostly) stands on the issue, with the proof they give (TRK-445).
+ * What they declare: nothing here is checked. An empty text is none.
+ */
+export type IssueCheckpointNote = {
+    /**
+     * An `https` address.
+     */
+    capture_url: string;
+    id: string;
+    next: string;
+    not_verified: string;
+    /**
+     * An `https` address.
+     */
+    pr_url: string;
+    step: string;
+    tests: string;
+    updated_at: number;
+    user_id: string;
+};
+
 export type IssueComment = {
     author_id: string;
     created_at: number;
@@ -999,6 +1021,10 @@ export type IssueDetail = {
      * Oldest first.
      */
     branches: Array<IssueBranch>;
+    /**
+     * Latest first.
+     */
+    checkpoints: Array<IssueCheckpointNote>;
     children: Array<IssueSummary>;
     code_links: Array<CodeLink>;
     /**

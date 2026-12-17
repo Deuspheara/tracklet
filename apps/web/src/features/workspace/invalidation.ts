@@ -60,6 +60,8 @@ const SHOWN_BY: Record<string, ReadId[]> = {
   external_link: ["getIssue", "listIssues", "getInsights"],
   // The branch someone works on (TRK-208): only the issue page shows it.
   issue_workspace: ["getIssue"],
+  // Where someone stands on an issue (TRK-445): only the issue page shows it.
+  issue_checkpoint: ["getIssue"],
   // The description's history (TRK-209): its entries are in the issue page's feed.
   issue_description_version: ["getIssue"],
   // Whether you follow an issue (TRK-194): its page, and the lists of what you follow.
@@ -164,6 +166,7 @@ const OF_AN_ISSUE = new Set([
   "git_link",
   "external_link",
   "issue_workspace",
+  "issue_checkpoint",
   "issue_description_version",
   "issue_subscription",
 ]);
