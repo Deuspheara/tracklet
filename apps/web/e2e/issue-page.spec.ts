@@ -359,6 +359,51 @@ test("the branch an agent works on shows on the issue, with its chip, as it chan
   await expect(code).toHaveCount(0);
 });
 
+test("where an agent stands shows on the issue, with its proof, as it changes", async ({
+  page,
+}) => {
+  const { ws, one } = await twoIssues(page);
+  await page.goto("/demo/settings/connect");
+  await page.getByRole("button", { name: "Create key" }).click();
+  await expect(page.getByText("Key created")).toBeVisible();
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "Copy setup" }).click();
+  const setup = await page.evaluate(() => navigator.clipboard.readText());
+  const key = /Bearer (agt_[A-Za-z0-9_-]+)/.exec(setup)?.[1] ?? "";
+  const agent = (method: "PUT" | "DELETE", data?: object) =>
+    page.request.fetch(`http://127.0.0.1:8097/api/v1/issues/${one.id}/checkpoint?workspace=${ws}`, {
+      method,
+      data: data && { workspace: ws, ...data },
+      headers: { authorization: `Bearer ${key}` },
+    });
+
+  await page.goto(`/demo/issue/${one.identifier}`);
+  const resume = page.getByRole("region", { name: "Where it stands" });
+  await expect(resume).toHaveCount(0);
+  const written = await agent("PUT", {
+    step: "Server done, web left to do",
+    next: "Draw the section",
+    tests: "cargo test: 134 passed",
+    not_verified: "The phones",
+    pr_url: "https://example.com/pull/1",
+    capture_url: "https://example.com/capture.png",
+  });
+  expect(written.status()).toBe(200);
+  // Heard live: no reload.
+  await expect(resume).toContainText("Server done, web left to do");
+  await expect(resume).toContainText("The phones");
+  await expect(resume.getByRole("link", { name: "https://example.com/pull/1" })).toBeVisible();
+  await resume.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "screens/issue-checkpoint-dark.png" });
+  await page.evaluate(() => localStorage.setItem("tracklet.theme", "light"));
+  await page.reload();
+  await resume.scrollIntoViewIfNeeded();
+  await expect(resume).toContainText("The phones");
+  await page.screenshot({ path: "screens/issue-checkpoint-light.png" });
+  expect((await agent("DELETE")).ok()).toBe(true);
+  await expect(resume).toHaveCount(0);
+});
+
 test("each edit of the description is in the feed, with its changes; an admin may delete one", async ({
   page,
   browser,

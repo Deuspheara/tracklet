@@ -23,6 +23,8 @@
   "mac.agent.listViewsDone": "Looked at views",
   "mac.agent.listDashboardsDoing": "Looking at dashboards",
   "mac.agent.listDashboardsDone": "Looked at dashboards",
+  "mac.agent.dashboardOptionsDoing": "Checking what charts can show",
+  "mac.agent.dashboardOptionsDone": "Chart choices checked",
   "mac.agent.listDocumentsDoing": "Looking at documents",
   "mac.agent.listDocumentsDone": "Looked at documents",
   "mac.agent.getDocumentDoing": "Reading a document",

@@ -20,9 +20,9 @@ use sync_server::AuthCtx;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-const KINDS: [&str; 3] = ["columns", "trend", "number"];
-const MEASURES: [&str; 4] = ["count", "estimate", "lead_time", "cycle_time"];
-const DIMENSIONS: [&str; 7] = [
+pub(super) const KINDS: [&str; 3] = ["columns", "trend", "number"];
+pub(super) const MEASURES: [&str; 4] = ["count", "estimate", "lead_time", "cycle_time"];
+pub(super) const DIMENSIONS: [&str; 7] = [
     "status", "assignee", "priority", "label", "project", "cycle", "team",
 ];
 
@@ -34,7 +34,7 @@ pub(super) fn routes() -> Router<AppState> {
 
 /// One chart as asked for. At most one of `team`, `project` and `view` narrows it.
 #[derive(Deserialize, Default, ToSchema)]
-struct Tile {
+pub(super) struct Tile {
     kind: Option<String>,
     measure: Option<String>,
     slice: Option<String>,
@@ -45,7 +45,7 @@ struct Tile {
 }
 
 /// The stored form of a chart.
-fn stored(v: &View, t: &Tile) -> ApiResult<J> {
+pub(super) fn stored(v: &View, t: &Tile) -> ApiResult<J> {
     let one = |asked: &Option<String>, words: &[&str], or: usize, what: &str| {
         asked
             .as_deref()
@@ -137,7 +137,7 @@ fn tiles_text(v: &View, tiles: &[Tile]) -> ApiResult<String> {
 }
 
 /// What a dashboard made without saying starts with, as in the apps.
-fn starting_tiles() -> Vec<Tile> {
+pub(super) fn starting_tiles() -> Vec<Tile> {
     let by = |slice: &str| Tile {
         slice: Some(slice.into()),
         ..Tile::default()

@@ -59,6 +59,7 @@ pub async fn detail(ws: &Workspace, issue: &Row) -> IssueDetail {
         attachments: attachments(ws, issue.id),
         code_links: code_links(ws, issue.id),
         branches: branches(ws, issue.id),
+        checkpoints: checkpoints(ws, issue.id),
         description_versions: super::description_versions::of_issue(ws, issue.id),
         subscription: super::subscription::of_issue(ws, issue),
         deleted: present::is_deleted(ws, issue.id),
@@ -138,6 +139,30 @@ fn branches(ws: &Workspace, issue: Uuid) -> Vec<IssueBranch> {
                 link_url: link.map(|l| l.str("url").to_string()),
                 user_id: w.id_field("user_id").unwrap_or_default(),
                 updated_at: w.int("updated_at"),
+            }
+        })
+        .collect()
+}
+
+/// Where people stand on `issue`, latest first.
+fn checkpoints(ws: &Workspace, issue: Uuid) -> Vec<IssueCheckpointNote> {
+    let mut rows: Vec<&Row> = ws
+        .rows_of(ModelKind::IssueCheckpoint, "issue_id", issue)
+        .collect();
+    rows.sort_by_key(|r| (std::cmp::Reverse(r.int("updated_at")), r.id));
+    rows.into_iter()
+        .map(|c| {
+            let text = |f: &str| c.str(f).to_string();
+            IssueCheckpointNote {
+                id: c.id,
+                step: text("step"),
+                next: text("next"),
+                tests: text("tests"),
+                not_verified: text("not_verified"),
+                pr_url: text("pr_url"),
+                capture_url: text("capture_url"),
+                user_id: c.id_field("user_id").unwrap_or_default(),
+                updated_at: c.int("updated_at"),
             }
         })
         .collect()

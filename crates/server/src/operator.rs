@@ -21,6 +21,7 @@
 //! `--oauth-client <name> <redirect>...` registers an automation platform's OAuth client (its
 //! id and secret are printed once) and `--oauth-clients` lists them, secrets never;
 //! `--mail-volumes [days]` prints the mails sent by day, kind and workspace: counts only.
+//! `--ai-security [days]` is `ai::security`'s.
 //!
 //! Owns: `run`. Entry point: called by `main`. Not allowed: serving requests.
 use crate::auth::{add_agent, issue_agent_token};

@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS(\n             SELECT 1 FROM ai_runs this\n             JOIN ai_runs r ON coalesce(r.chat, r.id) = coalesce(this.chat, this.id)\n             WHERE this.id = $1 AND r.by_event) AS \"found!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "found!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "7b4522b143ff8a3b0514381688ac6a93e2d9b2029f999595c1740d4328f5955d"
+}

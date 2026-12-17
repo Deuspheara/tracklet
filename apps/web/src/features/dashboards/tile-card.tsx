@@ -2,6 +2,8 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { MoreHorizontal } from "lucide-react";
+import type { ReactNode } from "react";
+import type { Insights } from "@/api/generated";
 import { getInsightsOptions } from "@/api/generated/@tanstack/react-query.gen";
 import { short } from "@/components/tracklet/charts/scale";
 import { Select } from "@/components/tracklet/form";
@@ -30,21 +32,96 @@ import { useScopes } from "./use-scope";
 
 const dimensionName = (d: Dimension) => GROUPING_NAMES[GROUPING_OF[d]].toLowerCase();
 
-export function TileCard({
-  tile,
-  busy,
-  onChange,
-  onMove,
-  onRemove,
-}: {
-  tile: Tile;
+type CardActions = {
   /** A change is on its way: another would overwrite it. */
   busy: boolean;
-  onChange: (next: Tile) => void;
   /** Absent at that end of the dashboard. */
   onMove: { earlier?: () => void; later?: () => void };
   onRemove: () => void;
-}) {
+};
+
+/** The drawing of each kind of chart. A new kind is one more entry. */
+const DRAWINGS: Record<
+  Tile["kind"],
+  (chart: { data: Insights; tile: Tile; title: string }) => ReactNode
+> = {
+  columns: ({ data, tile, title }) => (
+    <Breakdown title={title} data={data} measure={tile.measure} />
+  ),
+  trend: ({ data }) => <TrendChart data={data} />,
+  number: ({ data, tile }) => {
+    const days = isDuration(tile.measure);
+    return (
+      <p className="flex h-52 flex-col items-center justify-center">
+        <span className="text-4xl font-semibold text-fg">
+          {days
+            ? t("insights.days", { count: data.value, value: short(data.value) })
+            : short(data.value)}
+        </span>
+        <span className="text-xs text-fg-tertiary">
+          {days ? t("dashboards.medianDone") : t("dashboards.issueCount", { count: data.issues })}
+        </span>
+      </p>
+    );
+  },
+};
+
+function Card({
+  title,
+  busy,
+  onMove,
+  onRemove,
+  children,
+}: CardActions & { title: string; children: ReactNode }) {
+  return (
+    <section
+      aria-label={title}
+      className="flex min-w-0 flex-col gap-3 rounded-lg border border-subtle bg-raised p-4"
+    >
+      <header className="flex items-center gap-2">
+        <h2 className="min-w-0 flex-1 truncate font-semibold text-fg">{title}</h2>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label={t("dashboards.chartActions")}
+            className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover hover:text-fg"
+          >
+            <MoreHorizontal size={16} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuItem disabled={busy || !onMove.earlier} onClick={onMove.earlier}>
+              {t("dashboards.moveEarlier")}
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={busy || !onMove.later} onClick={onMove.later}>
+              {t("dashboards.moveLater")}
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" disabled={busy} onClick={onRemove}>
+              {t("dashboards.removeChart")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </header>
+      {children}
+    </section>
+  );
+}
+
+/** A chart a newer version wrote: it keeps its place and can be moved or removed. */
+export function UnknownTileCard(actions: CardActions) {
+  return (
+    <Card title={t("dashboards.needsUpdate")} {...actions}>
+      <p className="m-auto flex min-h-52 max-w-xs items-center text-center text-xs text-fg-tertiary">
+        {t("dashboards.needsUpdateNote")}
+      </p>
+    </Card>
+  );
+}
+
+export function TileCard({
+  tile,
+  onChange,
+  ...actions
+}: CardActions & { tile: Tile; onChange: (next: Tile) => void }) {
+  const { busy } = actions;
   const { id: ws } = useWorkspace();
   const scopes = useScopes();
   const counted = scopes.query(tile.scope);
@@ -76,33 +153,10 @@ export function TileCard({
   const data = counted ? query.data : undefined;
   const select = "h-7 text-xs";
 
+  const Drawing = DRAWINGS[tile.kind];
+
   return (
-    <section
-      aria-label={title}
-      className="flex min-w-0 flex-col gap-3 rounded-lg border border-subtle bg-raised p-4"
-    >
-      <header className="flex items-center gap-2">
-        <h2 className="min-w-0 flex-1 truncate font-semibold text-fg">{title}</h2>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            aria-label={t("dashboards.chartActions")}
-            className="ui-button flex size-7 items-center justify-center rounded-full text-fg-tertiary hover:bg-row-hover hover:text-fg"
-          >
-            <MoreHorizontal size={16} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuItem disabled={busy || !onMove.earlier} onClick={onMove.earlier}>
-              {t("dashboards.moveEarlier")}
-            </DropdownMenuItem>
-            <DropdownMenuItem disabled={busy || !onMove.later} onClick={onMove.later}>
-              {t("dashboards.moveLater")}
-            </DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" disabled={busy} onClick={onRemove}>
-              {t("dashboards.removeChart")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </header>
+    <Card title={title} {...actions}>
       <div className="flex flex-wrap gap-1.5">
         <Select
           aria-label={t("dashboards.chart")}
@@ -197,25 +251,10 @@ export function TileCard({
               ? t("dashboards.counting")
               : t("dashboards.nothing")}
           </p>
-        ) : tile.kind === "columns" ? (
-          <Breakdown title={what} data={data} measure={tile.measure} />
-        ) : tile.kind === "trend" ? (
-          <TrendChart data={data} />
         ) : (
-          <p className="flex h-52 flex-col items-center justify-center">
-            <span className="text-4xl font-semibold text-fg">
-              {days
-                ? t("insights.days", { count: data.value, value: short(data.value) })
-                : short(data.value)}
-            </span>
-            <span className="text-xs text-fg-tertiary">
-              {days
-                ? t("dashboards.medianDone")
-                : t("dashboards.issueCount", { count: data.issues })}
-            </span>
-          </p>
+          <Drawing data={data} tile={tile} title={what} />
         )}
       </div>
-    </section>
+    </Card>
   );
 }

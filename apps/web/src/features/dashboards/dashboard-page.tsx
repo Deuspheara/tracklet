@@ -14,16 +14,8 @@ import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { mayDelete } from "@/lib/roles";
-import { TileCard } from "./tile-card";
-import {
-  MAX_BYTES,
-  NEW_TILE,
-  readableTiles,
-  replaced,
-  storedTiles,
-  swapped,
-  without,
-} from "./tiles";
+import { TileCard, UnknownTileCard } from "./tile-card";
+import { MAX_BYTES, NEW_TILE, placedTiles, replaced, storedTiles, swapped, without } from "./tiles";
 
 export function DashboardPage({ id }: { id: string }) {
   const dashboards = useRecords("dashboard");
@@ -48,7 +40,7 @@ function Shown({ dashboard }: { dashboard: DashboardRecord }) {
   const navigate = useNavigate();
   const { send, write, isPending } = useWrite();
   const stored = storedTiles(dashboard.tiles);
-  const tiles = readableTiles(stored);
+  const tiles = placedTiles(stored);
   const keep = (next: unknown[]) => {
     const text = JSON.stringify(next);
     if (new Blob([text]).size > MAX_BYTES) {
@@ -112,19 +104,23 @@ function Shown({ dashboard }: { dashboard: DashboardRecord }) {
           {tiles.map(({ at, tile }, i) => {
             const before = tiles[i - 1]?.at;
             const after = tiles[i + 1]?.at;
-            return (
+            const actions = {
+              busy: isPending,
+              onMove: {
+                earlier: before === undefined ? undefined : () => keep(swapped(stored, at, before)),
+                later: after === undefined ? undefined : () => keep(swapped(stored, at, after)),
+              },
+              onRemove: () => keep(without(stored, at)),
+            };
+            return tile ? (
               <TileCard
                 key={at}
                 tile={tile}
-                busy={isPending}
                 onChange={(next) => keep(replaced(stored, at, next))}
-                onMove={{
-                  earlier:
-                    before === undefined ? undefined : () => keep(swapped(stored, at, before)),
-                  later: after === undefined ? undefined : () => keep(swapped(stored, at, after)),
-                }}
-                onRemove={() => keep(without(stored, at))}
+                {...actions}
               />
+            ) : (
+              <UnknownTileCard key={at} {...actions} />
             );
           })}
         </div>
