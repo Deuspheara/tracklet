@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_TILES,
   NEW_TILE,
-  readableTiles,
+  placedTiles,
   replaced,
   scopeOfValue,
   scopeValue,
@@ -15,16 +15,20 @@ describe("dashboard tiles", () => {
   const unknown = { kind: "heatmap", scope: "all" };
   const stored = [DEFAULT_TILES[0], unknown, DEFAULT_TILES[2]];
 
-  it("reads the desktop's form and keeps what it cannot read", () => {
+  it("reads the desktop's form and keeps a place for what it cannot read", () => {
     const text = '[{"kind":"number","scope":{"team":"t"},"measure":"lead_time","slice":"team"}]';
-    expect(readableTiles(storedTiles(text))[0]?.tile).toEqual({
+    expect(placedTiles(storedTiles(text))[0]?.tile).toEqual({
       kind: "number",
       scope: { team: "t" },
       measure: "lead_time",
       slice: "team",
       segment: null,
     });
-    expect(readableTiles(stored).map((t) => t.at)).toEqual([0, 2]);
+    expect(placedTiles(stored).map((t) => t.tile?.kind ?? null)).toEqual([
+      "columns",
+      null,
+      "columns",
+    ]);
     expect(storedTiles("{")).toEqual([]);
   });
 

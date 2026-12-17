@@ -68,6 +68,8 @@
   "dashboards.views": "Views",
   "dashboards.counting": "Counting...",
   "dashboards.nothing": "No issues to chart",
+  "dashboards.needsUpdate": "Update needed",
+  "dashboards.needsUpdateNote": "This chart comes from a newer version of Tracklet. Reload the page to see it.",
   "dashboards.medianDone": "Median of those done",
   "dashboards.issueCount": {
     "one": "{count} issues",
