@@ -242,6 +242,11 @@ androidComponents {
     onVariants { variant ->
         if (variant.buildType !in listOf("benchmark", "nonMinifiedRelease", "benchmarkRelease")) return@onVariants
         variant.buildConfigFields?.put("DEFAULT_SERVER", BuildConfigField("String", "\"$measuredServer\"", null))
+        // The plugin also gives its two builds release's manifest, over the one set above, which
+        // is what lets them reach that server over plain HTTP.
+        if (variant.buildType != "benchmark") {
+            variant.sources.manifests.addStaticManifestFile("src/debug/AndroidManifest.xml")
+        }
     }
     onVariants { variant ->
         if (!variant.isMinifyEnabled) return@onVariants
