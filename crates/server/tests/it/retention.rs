@@ -124,7 +124,8 @@ async fn what_a_run_reported_goes_with_its_answer(pool: PgPool) {
     sql(&rig, "UPDATE ai_tool_calls SET tool = 'report'").await;
     age(&rig, 91).await;
     prune(&rig).await;
-    let said = "SELECT count(*) FROM ai_tool_calls WHERE input <> '{}' OR result IS NOT NULL";
+    // The preview stays: it is what keeps a read out of the list of actions.
+    let said = "SELECT count(*) FROM ai_tool_calls WHERE input <> '{}' OR preview IS NULL";
     assert_eq!(count(&rig, said).await, 0);
     assert_eq!(count(&rig, CALLS).await, 1);
 }

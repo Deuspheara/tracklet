@@ -31,9 +31,10 @@ pub(super) async fn forget(pg: &PgPool) -> sqlx::Result<()> {
     .bind(EXCHANGES_KEPT_DAYS)
     .execute(pg)
     .await?;
-    // What a run reports about itself is part of its answer.
+    // What a run reports about itself is part of its answer. Only the input holds its words, and
+    // the preview is what keeps this read out of the list of actions.
     sqlx::query(
-        "UPDATE ai_tool_calls SET input = '{}', input_hash = '', preview = NULL, result = NULL
+        "UPDATE ai_tool_calls SET input = '{}', input_hash = ''
          WHERE tool = 'report' AND created_at < now() - make_interval(days => $1)
            AND input <> '{}'::jsonb",
     )
