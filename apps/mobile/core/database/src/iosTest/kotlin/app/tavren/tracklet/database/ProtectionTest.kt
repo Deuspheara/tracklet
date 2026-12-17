@@ -10,9 +10,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import platform.Foundation.NSFileManager
-import platform.Foundation.NSFileProtectionComplete
-import platform.Foundation.NSFileProtectionCompleteUntilFirstUserAuthentication
-import platform.Foundation.NSFileProtectionKey
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSTemporaryDirectory
 import platform.UIKit.UIApplicationProtectedDataDidBecomeAvailable
@@ -27,19 +24,15 @@ class ProtectionTest {
         files.removeItemAtPath(root, null)
     }
 
-    private fun protection(path: String) = files.attributesOfItemAtPath(path, null)?.get(NSFileProtectionKey)
-
     @Test
     fun whatWasAlreadyThereIsSealedToo() {
         files.createDirectoryAtPath("$root/inner", true, null, null)
-        val before: Map<Any?, *> = mapOf(NSFileProtectionKey to NSFileProtectionCompleteUntilFirstUserAuthentication)
-        files.createFileAtPath("$root/inner/old.db-wal", null, before)
+        files.createFileAtPath("$root/inner/old.db-wal", null, null)
+        val sealed = mutableListOf<String>()
 
-        protectWhileLocked(root)
+        protectWhileLocked(root) { sealed += it }
 
-        listOf(root, "$root/inner", "$root/inner/old.db-wal").forEach {
-            assertEquals(NSFileProtectionComplete, protection(it), it)
-        }
+        assertEquals(listOf(root, "$root/inner", "$root/inner/old.db-wal"), sealed.sorted())
     }
 
     @Test

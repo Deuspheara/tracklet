@@ -798,7 +798,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:database · commonMain · RoomStore.kt` (246) - What a list's document holds: which issues, in which order.
 - `core:database · commonMain · TrackletDatabase.kt` (119) - One issue, shared by every list that shows it. `json` is the whole of it.
 - `core:database · iosMain · DatabaseModule.ios.kt` (52) - The databases live in a folder of their own under Application Support, left out of backups: what
-- `core:database · iosMain · Protection.kt` (37) - Seal `path` and everything in it while the phone is locked. What is made in a folder afterwards
+- `core:database · iosMain · Protection.kt` (42) - Seal `path` and everything in it while the phone is locked. What is made in a folder afterwards
 - `core:designsystem · androidMain · AppMark.kt` (33) - The corner of the icon's square, as a share of its side.
 - `core:designsystem · androidMain · Attaching.kt` (78) - Where a file to attach comes from: the camera, the photos or the files, each by the system's own
 - `core:designsystem · androidMain · Chip.kt` (173) - A property of an issue: what stands for it, and its value as words. `quiet` for one that is not
@@ -1121,6 +1121,6 @@ Kotlin paths are shortened: `module · source set · file`.
 - `shared · commonMain · Scrub.kt` (256) - The `before_send` rules every Tracklet reporter shares (docs/sentry.md, "What leaves a device"),
 - `shared · commonMain · Throttle.kt` (66) - Events of one kind per window. The server's and the Mac app's throttle has the same numbers.
 - `shared · iosMain · Bridge.kt` (206) - What the SwiftUI app asks the shared code for.
-- `shared · iosMain · SharedFolder.kt` (83) - What the share extension left for the app: one folder for each share in the app group's
+- `shared · iosMain · SharedFolder.kt` (84) - What the share extension left for the app: one folder for each share in the app group's
 - `shared · iosMain · IosReporter.kt` (153) - Crash reports on iOS: Sentry Cocoa, set up to send crashes and errors and nothing else. The
 

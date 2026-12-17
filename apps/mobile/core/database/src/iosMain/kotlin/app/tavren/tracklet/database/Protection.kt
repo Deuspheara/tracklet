@@ -10,15 +10,20 @@ import platform.UIKit.UIApplicationProtectedDataDidBecomeAvailable
 
 /**
  * Seal `path` and everything in it while the phone is locked. What is made in a folder afterwards
- * takes the folder's protection.
+ * takes the folder's protection. `seal` is replaced by the tests: a simulator keeps no protection.
  */
+fun protectWhileLocked(path: String, seal: (String) -> Unit = ::sealOne) {
+    val within = NSFileManager.defaultManager.subpathsAtPath(path).orEmpty().map { "$path/$it" }
+    (listOf(path) + within).forEach(seal)
+}
+
 @OptIn(ExperimentalForeignApi::class)
-fun protectWhileLocked(path: String) {
-    val files = NSFileManager.defaultManager
-    val within = files.subpathsAtPath(path).orEmpty().map { "$path/$it" }
-    (listOf(path) + within).forEach {
-        files.setAttributes(mapOf(NSFileProtectionKey to NSFileProtectionComplete), ofItemAtPath = it, error = null)
-    }
+private fun sealOne(path: String) {
+    NSFileManager.defaultManager.setAttributes(
+        mapOf(NSFileProtectionKey to NSFileProtectionComplete),
+        ofItemAtPath = path,
+        error = null
+    )
 }
 
 /** Return once `available` says so, asking again each time the system says the phone was unlocked. */
