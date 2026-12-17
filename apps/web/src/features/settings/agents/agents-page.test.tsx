@@ -107,6 +107,18 @@ describe("Rules", () => {
   afterEach(() => vi.unstubAllGlobals());
   const base = { enabled: true, confirm_writes: false };
 
+  it("says under the switch whether agents act", () => {
+    const off = "Off: every action is refused.";
+    const on = "On: agents can act, within the limits below.";
+    const view = inside(<Rules settings={settings} />);
+    expect(screen.getByText(on)).toBeVisible();
+    expect(screen.queryByText(off)).toBeNull();
+    view.unmount();
+    inside(<Rules settings={{ ...settings, enabled: false }} />);
+    expect(screen.getByText(off)).toBeVisible();
+    expect(screen.queryByText(on)).toBeNull();
+  });
+
   it("saves who reaches pull requests, keeping the rest", async () => {
     const sent = server({ saved: true });
     inside(<Rules settings={settings} />);
