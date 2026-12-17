@@ -246,6 +246,7 @@ impl Check<'_> {
             | K::GitLink
             | K::ExternalLink
             | K::IssueWorkspace
+            | K::IssueCheckpoint
             | K::IssueDescriptionVersion
             | K::IssueActivity
             | K::IssueTrash

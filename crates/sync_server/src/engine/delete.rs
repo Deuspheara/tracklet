@@ -22,6 +22,7 @@ fn cascades(model: ModelKind, k: ModelKind, field: &str) -> bool {
                 | ModelKind::GitLink
                 | ModelKind::ExternalLink
                 | ModelKind::IssueWorkspace
+                | ModelKind::IssueCheckpoint
                 | ModelKind::IssueDescriptionVersion
                 | ModelKind::IssueSubscription
                 | ModelKind::IssueActivity

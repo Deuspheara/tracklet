@@ -241,8 +241,8 @@ pub fn can_write(
         }
         ModelKind::GitLink => deny("pull request links come from GitHub"),
         ModelKind::ExternalLink => deny("these links come from a connector"),
-        // A member sets only their own branch (`set_issue_branch`); any member clears a stale one.
-        ModelKind::IssueWorkspace => {
+        // A member writes only their own branch and checkpoint; any member clears a stale one.
+        ModelKind::IssueWorkspace | ModelKind::IssueCheckpoint => {
             if !member {
                 deny("guests are read-only (except comments)")
             } else if kind == Kind::Delete
@@ -251,7 +251,7 @@ pub fn can_write(
             {
                 Ok(())
             } else {
-                deny("you can only set your own branch")
+                deny("you can only set your own")
             }
         }
         ModelKind::IssueActivity => deny("issue activity is server-generated"),

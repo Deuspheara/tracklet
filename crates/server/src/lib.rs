@@ -7,6 +7,7 @@ pub mod api_branch;
 pub mod api_bulk;
 mod api_bulk_view;
 pub mod api_changes;
+pub mod api_checkpoint;
 pub mod api_description;
 pub mod api_doc;
 pub mod api_docs_page;
@@ -98,6 +99,7 @@ pub fn router(st: AppState) -> Router {
         .merge(api_projects::routes())
         .merge(api_agent::routes())
         .merge(api_branch::routes())
+        .merge(api_checkpoint::routes())
         .merge(api_subscription::routes())
         .merge(api_changes::routes())
         .merge(api_description::routes())

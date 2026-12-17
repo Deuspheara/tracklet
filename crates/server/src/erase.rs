@@ -58,7 +58,7 @@ const CANCEL_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
 pub const DELETED_NAME: &str = "Deleted user";
 
 /// The rows that are one person's alone, by the field naming them.
-const THEIRS: [ModelKind; 11] = [
+const THEIRS: [ModelKind; 12] = [
     ModelKind::Notification,
     ModelKind::NotificationState,
     ModelKind::Reminder,
@@ -67,6 +67,7 @@ const THEIRS: [ModelKind; 11] = [
     ModelKind::SavedDraft,
     ModelKind::Favorite,
     ModelKind::IssueWorkspace,
+    ModelKind::IssueCheckpoint,
     ModelKind::IssueSubscription,
     ModelKind::UserAvatar,
     ModelKind::UserBlock,

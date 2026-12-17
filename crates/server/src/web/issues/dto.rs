@@ -213,6 +213,23 @@ pub struct IssueBranch {
     pub updated_at: i64,
 }
 
+/// Where someone (an agent, mostly) stands on the issue, with the proof they give (TRK-445).
+/// What they declare: nothing here is checked. An empty text is none.
+#[derive(Serialize, ToSchema)]
+pub struct IssueCheckpointNote {
+    pub id: Uuid,
+    pub step: String,
+    pub next: String,
+    pub tests: String,
+    pub not_verified: String,
+    /// An `https` address.
+    pub pr_url: String,
+    /// An `https` address.
+    pub capture_url: String,
+    pub user_id: Uuid,
+    pub updated_at: i64,
+}
+
 /// Whether the reader follows an issue (TRK-194).
 #[derive(Serialize, ToSchema)]
 pub struct IssueFollowing {
@@ -285,6 +302,8 @@ pub struct IssueDetail {
     pub code_links: Vec<CodeLink>,
     /// Oldest first.
     pub branches: Vec<IssueBranch>,
+    /// Latest first.
+    pub checkpoints: Vec<IssueCheckpointNote>,
     /// Past versions of the description, newest first, without their text: each one person's
     /// stretch of edits (TRK-209). `getDescriptionVersion` has the text and the change.
     pub description_versions: Vec<DescriptionVersion>,
