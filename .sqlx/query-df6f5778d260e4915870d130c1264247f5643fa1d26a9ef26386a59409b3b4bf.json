@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ai_tool_calls\n                 SET status = 'done', result = $2, undo = $3, outside = $4, finished_at = now()\n                 WHERE id = $1 AND status = 'allowed'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Jsonb",
+        "Jsonb",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "df6f5778d260e4915870d130c1264247f5643fa1d26a9ef26386a59409b3b4bf"
+}
