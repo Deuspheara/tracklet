@@ -91,6 +91,26 @@ fn smtp_credentials_must_be_complete_and_encrypted() {
 }
 
 #[test]
+fn the_fallback_mail_server_is_off_until_named() {
+    let unnamed = config(&[("SMTP_FALLBACK_USERNAME", "u")]);
+    assert!(unnamed.smtp_fallback.is_none());
+    let main = ("SMTP_FROM", "Tracklet <no-reply@example.com>");
+    let named = config(&[main, ("SMTP_FALLBACK_HOST", "smtp.other.test")]);
+    let fallback = named.smtp_fallback.clone().unwrap();
+    assert_eq!((fallback.port, fallback.tls), (587, SmtpTls::StartTls));
+    assert_eq!(fallback.from, main.1);
+    let half = config(&[
+        ("SMTP_FALLBACK_HOST", "smtp.other.test"),
+        ("SMTP_FALLBACK_USERNAME", "u"),
+    ]);
+    assert!(
+        half.validate()
+            .unwrap_err()
+            .contains("SMTP_FALLBACK_PASSWORD")
+    );
+}
+
+#[test]
 fn the_webhook_key_must_be_long_and_its_listener_its_own() {
     let short = config(&[("SECRET_KEY", "short")]);
     assert!(short.validate().unwrap_err().contains("SECRET_KEY"));

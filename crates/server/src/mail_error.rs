@@ -15,6 +15,11 @@ impl SendError {
     pub fn is_permanent(&self) -> bool {
         self.class == "refused"
     }
+
+    /// The server would not take the recipient's address: another server is not asked.
+    pub fn rejects_address(&self) -> bool {
+        self.is_permanent() && matches!(self.code.as_deref(), Some("550" | "551" | "553"))
+    }
 }
 
 impl From<lettre::transport::smtp::Error> for SendError {
