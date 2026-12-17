@@ -23,6 +23,8 @@ pub struct Plan {
     /// Rows the workspace already has.
     pub kept: usize,
     pub warnings: Vec<String>,
+    /// Rows holding text a forge's users wrote, whether this run adds them or an earlier one did.
+    pub outside: Vec<Uuid>,
 }
 
 impl Plan {
@@ -300,6 +302,13 @@ pub fn plan(rows: &[Row], importer: Uuid, bundle: &Bundle) -> Plan {
     }
     let importer = p.importer;
     p.push(importer, "people, teams, labels and projects", base);
+    if bundle.source.starts_with("github:") {
+        let projects = bundle.projects.iter().map(|x| p.id("project", &x.id));
+        let issues = bundle.issues.iter().map(|i| p.id("issue", &i.id));
+        let comments = bundle.issues.iter().flat_map(|i| &i.comments);
+        let comments = comments.map(|c| p.id("comment", &c.id));
+        p.plan.outside = projects.chain(issues).chain(comments).collect();
+    }
 
     // Issues in their source order, so that numbers keep it; parents are linked afterwards.
     let mut ordered: Vec<&source::Issue> = bundle.issues.iter().collect();

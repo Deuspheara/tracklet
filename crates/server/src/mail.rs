@@ -1,30 +1,29 @@
-//! Outgoing mail over SMTP: STARTTLS or implicit TLS, optional credentials, and the messages the
+//! Outgoing mail over SMTP (`relay`), with a second server to fall back on, and the messages the
 //! server sends (sign-in code, account deletion code, invitation, test message), each as plain text and HTML
 //! (`mail_html`).
 //!
 //! Owns: `Mailer` and what every mail says. Mails a request causes are in its language (`i18n`,
 //! which holds the words); the others are English. Entry points: `Mailer::new` (startup),
 //! `Mailer::send`. Not allowed: database access.
-use crate::config::{SmtpConfig, SmtpTls};
+use crate::config::SmtpConfig;
 use crate::i18n::{self, Lang, fill};
 pub use crate::mail_error::SendError;
 use crate::mail_html::{Entry, Layout, render};
 use crate::signin::Requester;
-use lettre::message::{Mailbox, MultiPart};
-use lettre::transport::smtp::authentication::Credentials;
-use lettre::transport::smtp::client::{Certificate, Tls, TlsParameters};
-use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
 use std::time::Duration;
 
-/// Longest wait to open the connection. The library applies it to nothing else.
-const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
-/// Longest a whole send or check takes, so a silent mail server cannot leave it waiting.
+mod relay;
+use relay::Relay;
+
+/// Longest a whole send or check takes, so a silent mail server cannot leave it waiting. With a
+/// fallback server, each of the two gets half.
 const SEND_LIMIT: Duration = Duration::from_secs(60);
 
 #[derive(Clone)]
 pub struct Mailer {
-    transport: AsyncSmtpTransport<Tokio1Executor>,
-    from: Mailbox,
+    main: Relay,
+    /// Tried when the main server fails.
+    fallback: Option<Relay>,
     limit: Duration,
 }
 
@@ -38,35 +37,17 @@ pub struct Mail {
 
 impl Mailer {
     pub fn new(cfg: &SmtpConfig) -> anyhow::Result<Mailer> {
-        let tls = match cfg.tls {
-            SmtpTls::None => Tls::None,
-            mode => {
-                let mut params = TlsParameters::builder(cfg.host.clone());
-                if let Some(path) = &cfg.ca_file {
-                    let pem = std::fs::read(path)
-                        .map_err(|e| anyhow::anyhow!("SMTP_CA_FILE {}: {e}", path.display()))?;
-                    params = params.add_root_certificate(Certificate::from_pem(&pem)?);
-                }
-                let params = params.build()?;
-                if mode == SmtpTls::Implicit {
-                    Tls::Wrapper(params)
-                } else {
-                    Tls::Required(params)
-                }
-            }
-        };
-        let mut builder = AsyncSmtpTransport::<Tokio1Executor>::builder_dangerous(cfg.host.clone())
-            .port(cfg.port)
-            .tls(tls)
-            .timeout(Some(CONNECT_TIMEOUT));
-        if let (Some(user), Some(password)) = (&cfg.username, &cfg.password) {
-            builder = builder.credentials(Credentials::new(user.clone(), password.clone()));
-        }
         Ok(Mailer {
-            transport: builder.build(),
-            from: cfg.from.parse()?,
+            main: Relay::new(cfg)?,
+            fallback: None,
             limit: SEND_LIMIT,
         })
+    }
+
+    /// The same mailer turning to the server of `cfg`, when there is one, after a failure.
+    pub fn with_fallback(mut self, cfg: Option<&SmtpConfig>) -> anyhow::Result<Mailer> {
+        self.fallback = cfg.map(Relay::new).transpose()?;
+        Ok(self)
     }
 
     /// The same mailer giving up after `limit` instead of `SEND_LIMIT`.
@@ -75,10 +56,20 @@ impl Mailer {
         self
     }
 
-    /// Connect, negotiate TLS and sign in without sending anything.
+    fn limit_of_each(&self) -> Duration {
+        match self.fallback {
+            Some(_) => self.limit / 2,
+            None => self.limit,
+        }
+    }
+
+    /// Connect, negotiate TLS and sign in without sending anything, to every server.
     pub async fn check(&self) -> anyhow::Result<()> {
-        if !self.within(self.transport.test_connection()).await?? {
-            anyhow::bail!("the mail server did not accept the connection");
+        let limit = self.limit_of_each();
+        self.main.check(limit).await?;
+        if let Some(fallback) = &self.fallback {
+            let checked = fallback.check(limit).await;
+            checked.map_err(|e| anyhow::anyhow!("fallback mail server: {e}"))?;
         }
         Ok(())
     }
@@ -87,37 +78,25 @@ impl Mailer {
         self.send_replying(to, mail, None).await
     }
 
-    /// `send`, with answers going to `reply_to` (issues from email, `inbound`).
+    /// `send`, with answers going to `reply_to` (issues from email, `inbound`). A failure of the
+    /// main server is answered by the fallback, unless it is the recipient that was refused.
     pub async fn send_replying(
         &self,
         to: &str,
         mail: Mail,
         reply_to: Option<&str>,
     ) -> anyhow::Result<()> {
-        let mut builder = Message::builder()
-            .from(self.from.clone())
-            .to(Mailbox::new(None, to.parse()?));
-        if let Some(address) = reply_to {
-            builder = builder.reply_to(Mailbox::new(None, address.parse()?));
+        let limit = self.limit_of_each();
+        let sent = self.main.send(to, &mail, reply_to, limit).await;
+        let (Err(error), Some(fallback)) = (&sent, &self.fallback) else {
+            return sent;
+        };
+        let refused = error.downcast_ref::<SendError>();
+        if refused.is_some_and(SendError::rejects_address) {
+            return sent;
         }
-        let message = builder
-            .subject(mail.subject)
-            .multipart(MultiPart::alternative_plain_html(mail.body, mail.html))?;
-        self.within(self.transport.send(message))
-            .await?
-            .map_err(SendError::from)?;
-        Ok(())
-    }
-
-    /// The server may have taken the mail and only failed to say so: the error does not
-    /// claim that nothing went out.
-    async fn within<T>(&self, step: impl Future<Output = T>) -> anyhow::Result<T> {
-        tokio::time::timeout(self.limit, step).await.map_err(|_| {
-            anyhow::anyhow!(
-                "the mail server did not answer within {} s; the mail may or may not have left",
-                self.limit.as_secs()
-            )
-        })
+        tracing::warn!(error = %error, "the mail goes through the fallback server");
+        fallback.send(to, &mail, reply_to, limit).await
     }
 }
 

@@ -40,6 +40,11 @@ pub struct Policy {
     /// A tool the workspace trusts: it asks nobody, even for what leaves Tracklet, until the
     /// hourly write limit. What it removes is still asked, and `confirm_writes` wins over it.
     pub unasked: Option<&'static str>,
+    /// The run or chat has read text written outside the workspace: nothing but reading
+    /// happens without a person, whatever is trusted or granted.
+    pub read_outside: bool,
+    /// What this call writes holds something a person should see first (`odd`).
+    pub odd_text: bool,
     pub limits: Limits,
 }
 
@@ -49,6 +54,8 @@ impl Default for Policy {
             enabled: true,
             confirm_writes: false,
             unasked: None,
+            read_outside: false,
+            odd_text: false,
             limits: Limits::default(),
         }
     }
@@ -122,6 +129,10 @@ pub enum Ask {
     EveryWrite,
     /// It would pass a write limit.
     Limit,
+    /// The run has read text written outside the workspace.
+    OutsideText,
+    /// What it writes holds an unknown address, an image, a key or a block of base64.
+    OddText,
 }
 
 pub struct Gate {
@@ -147,6 +158,12 @@ impl Gate {
         };
         if !granted {
             return Decision::Deny(Refusal::NotGranted);
+        }
+        if self.policy.read_outside && preview.effect != Effect::Read {
+            return Decision::Ask(Ask::OutsideText);
+        }
+        if self.policy.odd_text && preview.effect != Effect::Read {
+            return Decision::Ask(Ask::OddText);
         }
         let trusted = self.policy.unasked == Some(tool) && !self.policy.confirm_writes;
         let past_hour =
@@ -412,5 +429,45 @@ mod tests {
             try_with(Some(RUN), "link", Effect::Destructive, 1, NOW),
             Decision::Ask(Ask::Destructive)
         );
+    }
+
+    #[test]
+    fn after_outside_text_every_change_asks_whatever_is_trusted_or_granted() {
+        let run = Uuid::now_v7();
+        let gate = Gate {
+            policy: Policy {
+                unasked: Some("link"),
+                read_outside: true,
+                ..Policy::default()
+            },
+        };
+        let grant = BatchGrant {
+            approval: Uuid::now_v7(),
+            run,
+            tool: "link".into(),
+            rows_left: 10,
+            expires_at: 10,
+        };
+        let decide = |effect| {
+            let preview = Preview {
+                summary: String::new(),
+                effect,
+                rows: 1,
+                targets: vec![],
+            };
+            let grants = std::slice::from_ref(&grant);
+            gate.decide(
+                &ctx(Some(run)),
+                "link",
+                &preview,
+                Written::default(),
+                grants,
+                0,
+            )
+        };
+        for effect in [Effect::Write, Effect::External, Effect::Destructive] {
+            assert_eq!(decide(effect), Decision::Ask(Ask::OutsideText));
+        }
+        assert_eq!(decide(Effect::Read), Decision::Allow { from: None });
     }
 }

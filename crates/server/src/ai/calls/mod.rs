@@ -265,13 +265,17 @@ async fn execute(st: &AppState, call: &Call) -> Result<bool, CallError> {
         .await
     {
         Ok(outcome) => {
+            let outside = preview.effect == tools::Effect::Read
+                && crate::outside::in_result(st, &call.context(), &call.tool, &outcome.result)
+                    .await;
             sqlx::query!(
                 "UPDATE ai_tool_calls
-                 SET status = 'done', result = $2, undo = $3, finished_at = now()
+                 SET status = 'done', result = $2, undo = $3, outside = $4, finished_at = now()
                  WHERE id = $1 AND status = 'allowed'",
                 call.id,
                 outcome.result,
-                outcome.undo
+                outcome.undo,
+                outside
             )
             .execute(&st.pg)
             .await?;
@@ -317,6 +321,15 @@ pub async fn advance(st: &AppState, id: Uuid) -> Result<CallState, CallError> {
         let problem = || call.problem.clone().unwrap_or_default();
         match call.status.as_str() {
             "proposed" => {
+                // Not offering the tool is not enough: a model can name it all the same.
+                if let Some(run) = call.run
+                    && super::workspace::removes(&call.tool)
+                    && super::by_event::started(&st.pg, run).await?
+                {
+                    let why = "a run started by an event removes nothing";
+                    settle(st, id, "refused", Some(why)).await?;
+                    continue;
+                }
                 let registry = super::registry(st);
                 let Some(tool) = registry.get(&call.tool) else {
                     settle(st, id, "failed", Some("there is no such tool")).await?;

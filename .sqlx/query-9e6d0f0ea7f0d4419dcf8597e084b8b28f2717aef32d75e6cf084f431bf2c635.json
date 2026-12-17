@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT enabled, confirm_writes, pull_request_access, link_without_approval, limits\n         FROM ai_settings WHERE workspace_id = $1",
+  "query": "SELECT enabled, confirm_writes, pull_request_access, link_without_approval, limits,\n                allowed_domains\n         FROM ai_settings WHERE workspace_id = $1",
   "describe": {
     "columns": [
       {
@@ -57,6 +57,17 @@
             "name": "limits"
           }
         }
+      },
+      {
+        "ordinal": 5,
+        "name": "allowed_domains",
+        "type_info": "TextArray",
+        "origin": {
+          "Table": {
+            "table": "ai_settings",
+            "name": "allowed_domains"
+          }
+        }
       }
     ],
     "parameters": {
@@ -69,8 +80,9 @@
       false,
       false,
       false,
+      false,
       false
     ]
   },
-  "hash": "5aaf72769a496cbfd6f76aa32a795e4945ec09c18601e52eaee2cce956c42484"
+  "hash": "9e6d0f0ea7f0d4419dcf8597e084b8b28f2717aef32d75e6cf084f431bf2c635"
 }

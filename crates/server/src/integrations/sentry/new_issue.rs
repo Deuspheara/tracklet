@@ -56,6 +56,9 @@ pub(super) async fn once(
                         "Tracklet refused this issue.",
                     )
                 })?;
+            crate::outside::mark(st, a.at.ws, id)
+                .await
+                .map_err(|_| again())?;
             links::keep_made(&mut lock, a, id)
                 .await
                 .map_err(|_| again())?;

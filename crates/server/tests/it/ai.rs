@@ -1,6 +1,7 @@
 //! The agent pipeline over an API key (as MCP calls it), against a stand-in GitHub: what
 //! passes, what waits for a person, what is refused, approvals that cannot be reused or outlive
 //! their targets, write limits under parallel calls, batches, and undo.
+pub(crate) use crate::ai_rig::{rig, rig_with};
 use crate::support;
 
 use connectors::fake::{FakeGitHub, Pull};
@@ -9,7 +10,7 @@ use reqwest::Method;
 use serde_json::{Value as J, json};
 use server::ai::calls::{self, CallState, NewCall};
 use sqlx::PgPool;
-use support::{Mailbox, Srv, server, text};
+use support::{Mailbox, Srv, text};
 use sync_server::Store;
 use tools::Grant;
 use uuid::Uuid;
@@ -30,73 +31,8 @@ pub(crate) struct Rig {
     pub(crate) issues: Vec<Uuid>,
 }
 
-/// A workspace connected to a repository with `n` open pull requests, and `n` issues.
-pub(crate) async fn rig(pool: PgPool, n: i64) -> Rig {
-    let fake = FakeGitHub::start().await.unwrap();
-    let settings = fake.settings();
-    let (srv, mail) = server(pool, |c| c.github_app = Some(settings)).await;
-    let owner = srv.sign_in(&mail, "ada@example.test").await;
-    let (_, me) = srv.call(Method::GET, "/me", Some(&owner), None).await;
-    let body = json!({"name": "Acme", "slug": "acme", "team_name": "Eng", "team_key": "ENG"});
-    let (s, ws) = srv
-        .call(Method::POST, "/workspaces", Some(&owner), Some(body))
-        .await;
-    assert_eq!(s, 200, "{ws}");
-    let team = text(&ws["team_id"]);
-    let ws: Uuid = text(&ws["id"]).parse().unwrap();
-    let installation = fake.install("ada", "acme", &[REPO]);
-    sqlx::query(
-        "INSERT INTO connections (id, workspace_id, provider, external_id, account, created_by)
-         VALUES ($1, $2, 'github', $3, 'acme', $2)",
-    )
-    .bind(Uuid::now_v7())
-    .bind(ws)
-    .bind(installation.to_string())
-    .execute(&srv.state.pg)
-    .await
-    .unwrap();
-    // The team uses GitHub: its members may have agents read pull requests.
-    sqlx::query(
-        "INSERT INTO github_team_rules (workspace_id, team_id, enabled) VALUES ($1, $2, true)",
-    )
-    .bind(ws)
-    .bind(team.parse::<Uuid>().unwrap())
-    .execute(&srv.state.pg)
-    .await
-    .unwrap();
-    let mut rig = Rig {
-        me: text(&me["id"]).parse().unwrap(),
-        srv,
-        mail,
-        fake,
-        owner,
-        ws,
-        team,
-        key: String::new(),
-        issues: vec![],
-    };
-    rig.key = rig.key_for(&rig.owner, "read,write,comment").await;
-    for i in 1..=n {
-        rig.fake.put_pull(
-            REPO,
-            Pull::open(i, &format!("change {i}"), &format!("b{i}")),
-        );
-        let body = json!({"workspace": rig.ws, "team": "ENG", "title": format!("Issue {i}")});
-        let (s, issue) = rig
-            .srv
-            .call(Method::POST, "/api/v1/issues", Some(&rig.key), Some(body))
-            .await;
-        assert_eq!(s, 200, "{issue}");
-        let id = issue["id"]
-            .as_str()
-            .or_else(|| issue["issue"]["id"].as_str());
-        rig.issues.push(id.unwrap().parse().unwrap());
-    }
-    rig
-}
-
 impl Rig {
-    async fn key_for(&self, session: &str, scopes: &str) -> String {
+    pub(crate) async fn key_for(&self, session: &str, scopes: &str) -> String {
         let path = format!("/workspaces/{}/tokens", self.ws);
         let body = json!({"name": "agent", "scopes": scopes});
         let (s, j) = self
@@ -202,7 +138,7 @@ impl Rig {
         assert_eq!(s, 200, "{j}");
     }
 
-    async fn overview(&self, session: &str) -> J {
+    pub(crate) async fn overview(&self, session: &str) -> J {
         let path = format!("/workspaces/{}/ai", self.ws);
         let (s, j) = self.srv.call(Method::GET, &path, Some(session), None).await;
         assert_eq!(s, 200, "{j}");

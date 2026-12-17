@@ -44,7 +44,10 @@ pub(super) async fn issue(
     }))
     .map_err(|_| ApiError::internal("issue"))?;
     match api::create_in(st, ctx, v, new, ctx.user_id).await {
-        Ok(_) => Ok(Outcome::Created),
+        Ok(id) => {
+            crate::outside::mark(st, ctx.workspace_id, id).await?;
+            Ok(Outcome::Created)
+        }
         Err(e) if e.0.is_client_error() => Ok(Outcome::Refused),
         Err(e) => Err(e),
     }
@@ -67,7 +70,10 @@ pub(super) async fn comment(
         return Ok(Outcome::Empty);
     }
     match api::comment_in(st, ctx, &row, words).await {
-        Ok(_) => Ok(Outcome::Commented),
+        Ok(id) => {
+            crate::outside::mark(st, ctx.workspace_id, id).await?;
+            Ok(Outcome::Commented)
+        }
         Err(e) if e.0.is_client_error() => Ok(Outcome::Refused),
         Err(e) => Err(e),
     }

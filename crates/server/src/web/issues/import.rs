@@ -162,6 +162,11 @@ pub async fn import_issues(
             ops.push(insert(issue, issue.id));
             report.created.push(issue.id);
         }
+        // A file can be a forge's export. Marked before they are written, so that no run can
+        // read one unmarked.
+        for &id in &report.created {
+            crate::outside::mark(ws.state(), ws.id(), id).await?;
+        }
         for batch in ops.chunks(BATCH) {
             ws.write(batch.to_vec()).await?;
         }

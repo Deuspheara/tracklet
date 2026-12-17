@@ -46,7 +46,7 @@ export function InitiativesPage() {
           </Button>
         }
       />
-      <fieldset className="flex shrink-0 gap-1 overflow-x-auto border-b border-subtle px-6 py-2 max-sm:px-3">
+      <fieldset className="flex min-w-0 shrink-0 gap-1 overflow-x-auto border-b border-subtle px-6 py-2 max-sm:px-3">
         <legend className="sr-only">{t("field.status")}</legend>
         {[{ stored: null, label: t("initiatives.all") }, ...STATUSES].map((s) => (
           <button

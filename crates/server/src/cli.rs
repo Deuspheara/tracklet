@@ -94,10 +94,18 @@ async fn run(args: Vec<String>, reports: bool) -> anyhow::Result<()> {
         let to = args
             .get(at + 1)
             .ok_or_else(|| anyhow::anyhow!("usage: --send-test-email <address>"))?;
-        mail::Mailer::new(&cfg.smtp)?
+        // Each server is tried on its own, so that one does not hide the other's failure.
+        let smtp = if args.iter().any(|a| a == "--fallback") {
+            cfg.smtp_fallback
+                .as_ref()
+                .ok_or_else(|| anyhow::anyhow!("set SMTP_FALLBACK_HOST first"))?
+        } else {
+            &cfg.smtp
+        };
+        mail::Mailer::new(smtp)?
             .send(to, mail::test_message(&cfg.public_url))
             .await?;
-        tracing::info!("test email accepted by {}:{}", cfg.smtp.host, cfg.smtp.port);
+        tracing::info!("test email accepted by {}:{}", smtp.host, smtp.port);
         return Ok(());
     }
     if cfg.dev_auth {
@@ -125,6 +133,12 @@ async fn run(args: Vec<String>, reports: bool) -> anyhow::Result<()> {
         return Ok(());
     }
 
+    if let Some(at) = args
+        .iter()
+        .position(|a| crate::mail_suppress::FLAGS.contains(&a.as_str()))
+    {
+        return crate::mail_suppress::run(&st, &args[at..]).await;
+    }
     if let Some(at) = args.iter().position(|a| {
         [
             crate::operator::ADOPT,
@@ -139,6 +153,7 @@ async fn run(args: Vec<String>, reports: bool) -> anyhow::Result<()> {
             crate::operator::OAUTH_CLIENTS,
             crate::operator::VAULT_RESEAL,
             crate::operator::CONNECT_TOKEN,
+            crate::operator::MAIL_VOLUMES,
         ]
         .contains(&a.as_str())
     }) {
@@ -157,7 +172,7 @@ async fn run(args: Vec<String>, reports: bool) -> anyhow::Result<()> {
     let mailer = st.mailer.clone();
     tokio::spawn(async move {
         if let Err(e) = mailer.check().await {
-            tracing::warn!(error = %e, "mail server not reachable: email sign-in will fail");
+            tracing::warn!(error = %e, "a mail server is not reachable: check the SMTP settings");
         }
     });
 

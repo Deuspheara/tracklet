@@ -9,7 +9,7 @@
 //! Owns: `BillingConfig`, `Quotas`, `reconcile`, `account_made`, `agent_runs`, `wallet`,
 //! `cost_credits`, `mine` and `GET /me/billing` (`mine`),
 //! `spend`, `storage`, `keep_file`, `forget_file`, `erase_unlisted` (`files`), `NOT_ENTITLED`,
-//! `STORAGE_FULL`. Tables:
+//! `STORAGE_FULL`, `workspace_pays`. Tables:
 //! `billing_entitlements`, `ai_wallets`, `storage_files`. Entry points: the server's start,
 //! `auth::account_for_email`, `ai::runs`, `attachments`, `web::billing`.
 //! Not allowed: calling a payment provider (`billing_stripe` does); logging an address.
@@ -286,6 +286,27 @@ async fn plan_of<'c>(
     .bind(account)
     .bind(provider)
     .fetch_one(db)
+    .await
+}
+
+/// Whether somebody pays for `ws`: its team plan runs, or a member has the plan. Where nothing
+/// is sold (`BILLING` off), nobody does.
+pub async fn workspace_pays(st: &AppState, ws: Uuid) -> sqlx::Result<bool> {
+    let Some(provider) = st.cfg.billing.provider() else {
+        return Ok(false);
+    };
+    sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM billing_teams
+                 WHERE workspace_id = $1 AND $2 = 'stripe' AND running
+                   AND period_sub = subscription_id)
+             OR EXISTS(SELECT 1 FROM workspace_members m
+                 JOIN billing_entitlements e ON e.account_id = m.account_id
+                 WHERE m.workspace_id = $1 AND e.provider = $2 AND e.agent_runs
+                   AND holds_role($1, e.account_id))",
+    )
+    .bind(ws)
+    .bind(provider)
+    .fetch_one(&st.pg)
     .await
 }
 

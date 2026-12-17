@@ -45,7 +45,11 @@ async fn server(stall: &'static str) -> u16 {
 }
 
 fn mailer(port: u16) -> Mailer {
-    Mailer::new(&SmtpConfig {
+    Mailer::new(&config(port)).unwrap()
+}
+
+fn config(port: u16) -> SmtpConfig {
+    SmtpConfig {
         host: "127.0.0.1".into(),
         port,
         tls: SmtpTls::None,
@@ -53,8 +57,7 @@ fn mailer(port: u16) -> Mailer {
         password: None,
         from: "Tracklet <no-reply@test.invalid>".into(),
         ca_file: None,
-    })
-    .unwrap()
+    }
 }
 
 #[tokio::test]
@@ -92,5 +95,24 @@ async fn a_refusal_is_reported_by_its_code_only() {
         let logged = format!("{error} {error:?}");
         assert!(error.to_string().contains(said), "{logged}");
         assert!(!logged.contains("ada@"), "{logged}");
+    }
+}
+
+/// The fallback is asked when the main server fails, and not when it refuses the recipient.
+#[tokio::test]
+async fn a_failing_server_is_answered_by_the_fallback() {
+    for (reply, delivered) in [("421", true), ("554", true), ("550", false)] {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let line = format!("{reply} no\r\n");
+            socket.write_all(line.as_bytes()).await.unwrap();
+            tokio::time::sleep(Duration::from_secs(5)).await;
+        });
+        let other = config(server("never").await);
+        let mailer = mailer(port).with_fallback(Some(&other)).unwrap();
+        let send = mailer.send("ada@test.invalid", test_message("https://t.invalid"));
+        assert_eq!(send.await.is_ok(), delivered, "{reply}");
     }
 }
