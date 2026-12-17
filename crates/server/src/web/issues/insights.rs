@@ -104,6 +104,15 @@ pub async fn insights(
     Query(params): Query<ListParams>,
     Query(asked): Query<InsightParams>,
 ) -> ApiResult<Json<Insights>> {
+    figures(&ws, &params, &asked).map(Json)
+}
+
+/// The figures of one chart, over what `ws`'s caller may read.
+pub(crate) fn figures(
+    ws: &Workspace,
+    params: &ListParams,
+    asked: &InsightParams,
+) -> ApiResult<Insights> {
     let by = match asked.by.as_deref() {
         Some(name) => grouping(name)?,
         None => Grouping::Status,
@@ -117,10 +126,10 @@ pub async fn insights(
         .filter(|segment| *segment != by && !durations);
     let display = Display::parse(params.display.as_deref());
     let needed: Vec<Grouping> = [Some(by), segment].into_iter().flatten().collect();
-    let selection = select(&ws, &params, &display, &needed)?;
-    let grouper = Grouper::new(&ws, &selection.facts);
+    let selection = select(ws, params, &display, &needed)?;
+    let grouper = Grouper::new(ws, &selection.facts);
     let started = match asked.measure {
-        Measure::CycleTime => history::first_started(&ws),
+        Measure::CycleTime => history::first_started(ws),
         _ => HashMap::new(),
     };
     let measure = |found: &[&Selected]| measured(asked.measure, found, &started);
@@ -157,14 +166,14 @@ pub async fn insights(
         .today
         .unwrap_or_else(|| ws.now_ms().div_euclid(DAY_MS));
     let (period, trend) = trend(&all, today);
-    Ok(Json(Insights {
+    Ok(Insights {
         issues: all.len(),
         value: measure(&all),
         bars,
         segments,
         period,
         trend,
-    }))
+    })
 }
 
 type Split<'s, 'a> = BTreeMap<super::query::Rank, (Heading, Vec<&'s Selected<'a>>)>;

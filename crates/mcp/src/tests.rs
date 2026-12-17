@@ -750,6 +750,7 @@ async fn mcp_session_over_a_duplex_pipe() {
             "create_milestone",
             "create_project",
             "create_view",
+            "dashboard_options",
             "delete_cycle",
             "delete_dashboard",
             "delete_issue",
@@ -802,7 +803,6 @@ async fn mcp_session_over_a_duplex_pipe() {
     let call = json_of(&lines.next_line().await.unwrap().unwrap());
     assert_ne!(call["result"]["isError"], json!(true));
     assert_eq!(last(&log).path, "/api/v1/issues/ENG-9/state");
-
     send(
         json!({"jsonrpc":"2.0","id":4,"method":"tools/call","params":{
         "name":"get_issue","arguments":{"issue":"NOPE-1"}}}),

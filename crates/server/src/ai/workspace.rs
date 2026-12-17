@@ -34,6 +34,7 @@ const READING: &[&str] = &[
     "list_initiative_updates",
     "list_views",
     "list_dashboards",
+    "dashboard_options",
     "list_documents",
     "get_document",
 ];
