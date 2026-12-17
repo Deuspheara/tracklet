@@ -57,7 +57,11 @@ export function Rules({ settings }: { settings: Settings }) {
             <Setting
               key="on"
               title={t("agentSettings.rules.mayAct")}
-              description={t("agentSettings.rules.mayAct.description")}
+              description={
+                settings.enabled
+                  ? t("agentSettings.rules.mayAct.on")
+                  : t("agentSettings.rules.mayAct.description")
+              }
             >
               <Switch
                 aria-label={t("agentSettings.rules.mayAct")}
@@ -109,7 +113,7 @@ export function Rules({ settings }: { settings: Settings }) {
                     <EditableText
                       aria-label={t("agentSettings.rules.domains")}
                       className="w-64 text-right"
-                      placeholder="docs.example.com"
+                      placeholder="docs.example.com, wiki.example.com"
                       required={false}
                       value={settings.allowed_domains.join(", ")}
                       onSave={(text) =>
