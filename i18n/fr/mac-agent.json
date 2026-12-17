@@ -23,6 +23,8 @@
   "mac.agent.listViewsDone": "Vues consultées",
   "mac.agent.listDashboardsDoing": "Consultation des tableaux de bord",
   "mac.agent.listDashboardsDone": "Tableaux de bord consultés",
+  "mac.agent.dashboardOptionsDoing": "Consultation des graphiques possibles",
+  "mac.agent.dashboardOptionsDone": "Graphiques possibles consultés",
   "mac.agent.listDocumentsDoing": "Consultation des documents",
   "mac.agent.listDocumentsDone": "Documents consultés",
   "mac.agent.getDocumentDoing": "Lecture d’un document",
