@@ -9,6 +9,7 @@ mod account_deletion;
 mod admin;
 mod ai;
 mod ai_addresses;
+mod ai_dashboards;
 mod ai_domains;
 mod ai_rig;
 mod ai_security;

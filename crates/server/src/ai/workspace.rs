@@ -6,6 +6,7 @@
 //! Owns: `WorkspaceTool`, `all`. Tables: `ai_tool_calls.attempted_at`, short-lived
 //! `api_tokens` of kind `run`.
 //! Not allowed: acting twice for one call; a key that outlives its call.
+use super::boards;
 use super::diff;
 use super::read::{self, unavailable};
 use crate::api::view;
@@ -46,6 +47,8 @@ const WRITING: &[(&str, &str)] = &[
     ("move_state", "Move"),
     ("relate_issues", "Relate"),
     ("unrelate_issues", "Remove a relation of"),
+    ("create_dashboard", "Create a dashboard"),
+    ("update_dashboard", "Change a dashboard"),
     ("create_label", "Create a label"),
     ("create_project", "Create a project"),
     ("update_project", "Change a project"),
@@ -103,13 +106,14 @@ fn specs() -> &'static [(ToolSpec, Kind)] {
                     schema.remove("$schema");
                     schema.remove("title");
                 }
+                let dashboard = boards::is(&name);
                 let spec = ToolSpec {
                     // Kept for as long as the server runs, as the list is built only once.
                     name: String::leak(name),
                     description: String::leak(description),
                     input,
                     strict: false,
-                    undo: match name_is(kind, "Create an issue") {
+                    undo: match name_is(kind, "Create an issue") || dashboard {
                         true => UndoKind::Inverse,
                         false => UndoKind::None,
                     },
@@ -249,11 +253,10 @@ impl WorkspaceTool {
         )))
     }
 
-    /// Ask this server's tools endpoint, with a key made for this call and removed after it.
-    async fn ask(&self, ctx: &ActingContext, name: &str, input: &J) -> Result<J, ToolError> {
+    /// A key made for this call, which `unkey` removes after it.
+    async fn key(&self, ctx: &ActingContext, write: bool) -> Result<(String, Vec<u8>), ToolError> {
         let token = new_token("tlr");
         let hash = hash_token(&token);
-        let write = !matches!(self.kind, Kind::Read);
         let scopes = if write && ctx.grant.write {
             "read write comment"
         } else {
@@ -278,7 +281,10 @@ impl WorkspaceTool {
         .execute(&self.st.pg)
         .await
         .map_err(unavailable)?;
-        let answer = self.send(ctx, &token, name, input).await;
+        Ok((token, hash))
+    }
+
+    async fn unkey(&self, hash: Vec<u8>) {
         if let Err(e) = sqlx::query!("DELETE FROM api_tokens WHERE token_hash = $1", hash)
             .execute(&self.st.pg)
             .await
@@ -286,7 +292,29 @@ impl WorkspaceTool {
             // It still ends by itself within minutes.
             tracing::warn!(error = %e, "a run's key was not removed");
         }
+    }
+
+    /// Ask this server's tools endpoint, with a key made for this call and removed after it.
+    async fn ask(&self, ctx: &ActingContext, name: &str, input: &J) -> Result<J, ToolError> {
+        let (token, hash) = self.key(ctx, !matches!(self.kind, Kind::Read)).await?;
+        let answer = self.send(ctx, &token, name, input).await;
+        self.unkey(hash).await;
         answer
+    }
+
+    /// The charts asked for with their figures, as the person would see them.
+    async fn drawn(&self, ctx: &ActingContext, tiles: &J) -> Result<J, ToolError> {
+        let (token, hash) = self.key(ctx, false).await?;
+        let answer = boards::drawn(&self.st, ctx, &token, tiles).await;
+        self.unkey(hash).await;
+        let (status, answer) = answer?;
+        if status.is_success() {
+            return Ok(answer);
+        }
+        let said = answer["error"]
+            .as_str()
+            .unwrap_or("the charts were refused");
+        Err(refused(&format!("Tracklet returned {status}: {said}")))
     }
 
     async fn send(
@@ -374,6 +402,21 @@ impl Tool for WorkspaceTool {
             Kind::Write(words) => (words, Effect::Write),
             Kind::Remove(words) => (words, Effect::Destructive),
         };
+        if boards::is(self.spec.name) {
+            let before = boards::standing(&self.st, ctx, self.spec.name, input).await?;
+            // A new dashboard without charts gets the starting ones: they are shown too.
+            let drawn = match &input["tiles"] {
+                J::Null if before.is_some() => None,
+                tiles => Some(self.drawn(ctx, tiles).await?),
+            };
+            targets.extend(before.as_ref().map(boards::target));
+            return Ok(Preview {
+                summary: boards::shown(input, before.as_ref(), drawn.as_ref()),
+                effect,
+                rows: 1,
+                targets,
+            });
+        }
         let mut details = input.clone();
         // One tool removes and brings back: say which this is.
         let words = match input["restore"].as_bool() {
@@ -420,6 +463,7 @@ impl Tool for WorkspaceTool {
         input: &J,
         expected: &[Target],
     ) -> Result<Outcome, ToolError> {
+        let mut before = None;
         if !matches!(self.kind, Kind::Read) {
             // Marked before acting: after a crash it is not tried again.
             let marked = sqlx::query!(
@@ -437,7 +481,17 @@ impl Tool for WorkspaceTool {
             }
             // Looked at again just before acting. Marked first, so that a call that was done
             // and tried again is told so, not that its issue changed.
-            if let Err(e) = self.unchanged(ctx, input, expected).await {
+            let mut looked = self.unchanged(ctx, input, expected).await;
+            if looked.is_ok() && boards::is(self.spec.name) {
+                looked = async {
+                    before = boards::standing(&self.st, ctx, self.spec.name, input).await?;
+                    before
+                        .as_ref()
+                        .map_or(Ok(()), |b| boards::unchanged(b, expected))
+                }
+                .await;
+            }
+            if let Err(e) = looked {
                 sqlx::query!(
                     "UPDATE ai_tool_calls SET attempted_at = NULL WHERE id = $1",
                     ctx.call
@@ -450,14 +504,21 @@ impl Tool for WorkspaceTool {
         }
         let mut answer = self.ask(ctx, self.spec.name, input).await?;
         without_addresses(&mut answer);
-        let undo = (self.spec.undo == UndoKind::Inverse)
-            .then(|| {
-                answer["identifier"]
-                    .as_str()
-                    .or_else(|| answer["issue"]["identifier"].as_str())
-                    .map(|issue| json!({ "issue": issue }))
-            })
-            .flatten();
+        let undo = if boards::is(self.spec.name) {
+            match answer["id"].as_str() {
+                Some(id) => Some(boards::undo_of(&self.st, ctx, id, before.as_ref()).await?),
+                None => None,
+            }
+        } else {
+            (self.spec.undo == UndoKind::Inverse)
+                .then(|| {
+                    answer["identifier"]
+                        .as_str()
+                        .or_else(|| answer["issue"]["identifier"].as_str())
+                        .map(|issue| json!({ "issue": issue }))
+                })
+                .flatten()
+        };
         Ok(Outcome {
             result: fitted(answer),
             undo,
@@ -468,6 +529,9 @@ impl Tool for WorkspaceTool {
     async fn undo(&self, ctx: &ActingContext, undo: &J) -> Result<(), ToolError> {
         if self.spec.undo != UndoKind::Inverse {
             return Err(ToolError::Invalid("this cannot be undone".into()));
+        }
+        if boards::is(self.spec.name) {
+            return boards::undo(&self.st, ctx, undo).await;
         }
         // Only if nobody else has worked on it since (TRK-442).
         if let Some(named) = undo["issue"].as_str() {

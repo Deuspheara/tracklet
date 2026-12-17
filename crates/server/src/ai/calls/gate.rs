@@ -146,6 +146,25 @@ pub(super) async fn gate(st: &AppState, call: &Call, preview: &Preview) -> Resul
     if let Some(run) = call.run {
         policy.read_outside = crate::outside::read_in_chat(&mut tx, run).await?;
     }
+    // A dashboard is seen by the whole workspace: a person says yes to each.
+    policy.confirm_writes |= crate::ai::boards::is(&call.tool);
+    // Counted here, under the lock, so that parallel creations do not all pass.
+    if call.tool == crate::ai::boards::CREATE
+        && crate::ai::boards::spent(&mut tx, call.run, call.id).await?
+    {
+        sqlx::query!(
+            "UPDATE ai_tool_calls
+             SET status = 'refused', preview = $2, problem = $3, finished_at = now()
+             WHERE id = $1",
+            call.id,
+            json!(preview),
+            "a run creates at most 3 dashboards"
+        )
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        return Ok(());
+    }
     policy.odd_text = tools::odd(&call.input, &settings.known_hosts(st));
     let decision =
         Gate { policy }.decide(&call.context(), &call.tool, preview, written, &grants, now);
