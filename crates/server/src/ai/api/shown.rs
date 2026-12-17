@@ -160,6 +160,7 @@ pub(super) fn rules(st: &AppState, settings: &Settings) -> J {
         "confirm_writes": settings.confirm_writes,
         "pull_request_access": settings.pull_requests,
         "link_without_approval": settings.link_without_approval,
+        "allowed_domains": settings.allowed_domains,
         "per_run": settings.limits.get(Limit::RunRows),
         "per_hour": settings.limits.get(Limit::HourRows),
         "batch": settings.limits.get(Limit::BatchRows),
@@ -168,14 +169,14 @@ pub(super) fn rules(st: &AppState, settings: &Settings) -> J {
 }
 
 /// What was said, without reasoning or raw results.
-fn said(messages: &[store::Message]) -> Vec<J> {
+fn said(messages: &[store::Message], known: &[String]) -> Vec<J> {
     messages
         .iter()
         .flat_map(|m| {
             let blocks = m.content.as_array().cloned().unwrap_or_default();
             blocks.into_iter().filter_map(|b| {
                 let text = match b["type"].as_str()? {
-                    "text" => b["text"].as_str()?.to_string(),
+                    "text" => tools::inert(b["text"].as_str()?, known).into_owned(),
                     "tool_use" if b["name"] != recap::REPORT => {
                         format!("Used {}", b["name"].as_str()?)
                     }
@@ -205,8 +206,13 @@ pub(super) async fn run(st: &AppState, a: &Authed, ws: Uuid, id: Uuid) -> ApiRes
         true => recap::of_runs(st, &[id]).await?.remove(&id),
         false => None,
     };
-    let limits = settings::load(st, ws).await?.limits;
-    let said = if open { said(&messages) } else { vec![] };
+    let settings = settings::load(st, ws).await?;
+    let limits = &settings.limits;
+    let said = if open {
+        said(&messages, &settings.known_hosts(st))
+    } else {
+        vec![]
+    };
     Ok(json!({
         "id": id, "prompt": prompt, "status": r.status, "summary": summary,
         "recap": recap,

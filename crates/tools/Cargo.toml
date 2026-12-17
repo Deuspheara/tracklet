@@ -9,6 +9,8 @@ license.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 uuid.workspace = true
+regex = "=1.13.2"
+pulldown-cmark.workspace = true
 thiserror.workspace = true
 async-trait.workspace = true
 sha2 = "=0.11.1"
