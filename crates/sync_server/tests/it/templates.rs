@@ -92,10 +92,12 @@ impl Ctx {
             .and_then(|r| r.to_entity())
     }
     async fn label(&self, team: Option<Uuid>) -> Uuid {
+        let id = Uuid::now_v7();
         let l = Label {
-            id: Uuid::now_v7(),
+            id,
             team_id: team,
-            name: "l".into(),
+            // Names are not shared (TRK-468).
+            name: id.to_string(),
             color: "#fff".into(),
         };
         ack(self
