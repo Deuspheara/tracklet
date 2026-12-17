@@ -79,6 +79,9 @@ async fn problems(st: &AppState, up: Duration) -> sqlx::Result<Vec<(&'static str
                 .into(),
         ));
     }
+    if let Some(words) = crate::ai::security::peak(&st.pg).await? {
+        found.push(("ai_peak", words));
+    }
     if st.integrations.temporal.is_none() {
         return Ok(found);
     }
