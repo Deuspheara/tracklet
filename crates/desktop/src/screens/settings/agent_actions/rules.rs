@@ -47,7 +47,9 @@ impl Tracklet {
             .into_any_element()
         });
         let open = self.settings.menu == Some(Menu::PullAccess);
-        let pulls = select_button(PULLS, rules.pull_requests.label(), Some(190.), open, cx)
+        // Grows with its label: the French one is wider than 190.
+        let pulls = select_button(PULLS, rules.pull_requests.label(), None, open, cx)
+            .map(|d| d.min_w(px(190.)))
             .child(ui::trigger_bounds(PULLS))
             .when(ui::probes_enabled(), |d| {
                 d.child(ui::probe(PULLS.to_string()))
@@ -136,7 +138,7 @@ impl Tracklet {
         settings_menu(
             i18n::t(i18n::MAC_INTEGRATIONS_WHO_REACHES_PULL_REQUESTS),
             PULLS,
-            200.,
+            270.,
             true,
             items,
             cx,

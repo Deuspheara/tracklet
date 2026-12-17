@@ -522,7 +522,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/agent_actions/approvals.rs` (130) - What waits for a person's decision, and what agents changed, with its undo.
 - `screens/settings/agent_actions/capture.rs` (165) - Capture-only server answers and open states of the agent actions page
 - `screens/settings/agent_actions/mod.rs` (102) - The agent actions settings page: what waits for a person, runs, what agents changed (and
-- `screens/settings/agent_actions/rules.rs` (283) - The admin's rules: whether agents act, who reaches pull requests, the limits, and the
+- `screens/settings/agent_actions/rules.rs` (285) - The admin's rules: whether agents act, who reaches pull requests, the limits, and the
 - `screens/settings/agent_actions/runs.rs` (207) - Asking the agent for something, and what each run said, used and came to.
 - `screens/settings/agent_actions/state.rs` (43) - State of the agent actions page: what the server last answered, the run opened, and the
 - `screens/settings/connect/actions.rs` (248) - What the "Connect agents" page does: choose, make a key, copy the setup, open the tool.
