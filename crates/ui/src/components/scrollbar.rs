@@ -117,3 +117,14 @@ impl Element for Overlaid {
         }
     }
 }
+
+/// The panel under its scrollbar, tracked by the caller's handle when there is one.
+pub(crate) fn scrolling<E: StatefulInteractiveElement + Element>(
+    panel: E,
+    handle: Option<&ScrollHandle>,
+) -> AnyElement {
+    match handle {
+        Some(h) => panel.with_scrollbar_for(h).into_any_element(),
+        None => panel.with_scrollbar().into_any_element(),
+    }
+}

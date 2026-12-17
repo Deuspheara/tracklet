@@ -19,11 +19,10 @@
 //! anywhere (window-level key listener). The panel's final bounds are recorded every frame for
 //! tests (`popover_bounds_of`).
 //! Not allowed: callers positioning popovers with `.absolute()` and guessed offsets.
-use super::scrollbar::ScrollbarExt as _;
 use crate::motion::{self, Dir};
 use gpui::prelude::*;
 use gpui::{
-    Anchor, AnyElement, App, Bounds, DispatchPhase, Div, Element, ElementId, Global, KeyDownEvent,
+    Anchor, AnyElement, App, Bounds, DispatchPhase, Div, ElementId, Global, KeyDownEvent,
     MouseButton, Pixels, Point, Role, ScrollHandle, SharedString, StatefulInteractiveElement,
     Window, anchored, canvas, deferred, div, point, px, size,
 };
@@ -220,7 +219,7 @@ pub fn anchored_popover(
         dismiss: None,
         esc: true,
         backdrop: true,
-        exit: None,
+        exit: super::focus::ghost_exit(),
         scroll: None,
         semantics: None,
     }
@@ -306,7 +305,7 @@ impl AnchoredPopover {
     }
     /// Closing: fade the panel out over `dur` and shield input (presence ghost render).
     pub fn exit(mut self, dur: Option<Duration>) -> Self {
-        self.exit = dur;
+        self.exit = dur.or(self.exit);
         self
     }
 }
@@ -354,10 +353,11 @@ impl RenderOnce for AnchoredPopover {
             });
         let scroll = self.scroll.as_ref();
         let panel = match self.semantics.filter(|_| !exiting) {
-            Some((role, name)) => {
-                scrolling(panel.role(role).aria_label(name).test_support(), scroll)
-            }
-            None => scrolling(panel, scroll),
+            Some((role, name)) => super::scrollbar::scrolling(
+                panel.role(role).aria_label(name).test_support(),
+                scroll,
+            ),
+            None => super::scrollbar::scrolling(panel, scroll),
         };
 
         let key: SharedString = match &id {
@@ -369,7 +369,10 @@ impl RenderOnce for AnchoredPopover {
             {
                 let key = key.clone();
                 move |b, _w, cx| {
-                    cx.default_global::<PopoverBounds>().0.insert(key, b);
+                    // One that is fading out is already closed.
+                    if !exiting {
+                        cx.default_global::<PopoverBounds>().0.insert(key, b);
+                    }
                 }
             },
             move |_, _, window, _cx| {
@@ -388,7 +391,12 @@ impl RenderOnce for AnchoredPopover {
         .left_0()
         .size_full();
 
-        let holder = div().relative().child(panel).child(probe);
+        let holder = div()
+            .relative()
+            .child(panel)
+            .child(probe)
+            // Closed: no row under the fade takes a click.
+            .when(exiting, |h| h.child(div().absolute().inset_0().occlude()));
         let holder: AnyElement = match self.exit {
             Some(dur) => motion::fade_out(holder, (id.clone(), "exit"), dur),
             None => motion::slide_fade_in(
@@ -411,14 +419,15 @@ impl RenderOnce for AnchoredPopover {
         .with_priority(self.priority);
 
         let mut root = div().absolute().top_0().left_0().size(px(0.));
-        if self.backdrop {
+        // None while fading out: the next click belongs to the page.
+        if self.backdrop && !exiting {
             let dismiss = self.dismiss.clone();
             let mut shield = div()
                 .id((id.clone(), "backdrop"))
                 .w(win.width)
                 .h(win.height)
                 .occlude();
-            if !exiting && let Some(d) = dismiss {
+            if let Some(d) = dismiss {
                 let d2 = d.clone();
                 shield = shield
                     .on_mouse_down(MouseButton::Left, move |_, window, cx| d(window, cx))
@@ -438,17 +447,6 @@ impl RenderOnce for AnchoredPopover {
             );
         }
         root.child(placed)
-    }
-}
-
-/// The panel under its scrollbar, tracked by the caller's handle when there is one.
-fn scrolling<E: StatefulInteractiveElement + Element>(
-    panel: E,
-    handle: Option<&ScrollHandle>,
-) -> AnyElement {
-    match handle {
-        Some(h) => panel.with_scrollbar_for(h).into_any_element(),
-        None => panel.with_scrollbar().into_any_element(),
     }
 }
 
@@ -589,3 +587,7 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "anchored_popover_ghost_tests.rs"]
+mod ghost_tests;

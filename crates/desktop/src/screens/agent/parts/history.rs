@@ -183,7 +183,14 @@ impl Tracklet {
                     cx.notify();
                 }));
             out.push(button.into_any_element());
-            out.extend(self.render_agent_menu(cx));
+            out.extend(shared::popover::leaving(
+                self,
+                cx,
+                "agent-menu",
+                |t| t.agent.menu,
+                |t, v| t.agent.menu = v,
+                |t, cx| t.render_agent_menu(cx),
+            ));
         }
         if self.agent.shown.is_some() {
             let new = self

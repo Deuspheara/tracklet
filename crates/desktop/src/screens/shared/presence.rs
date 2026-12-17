@@ -25,11 +25,13 @@ struct Slot {
     state: Option<Box<dyn Any>>,
     closed_at: Option<Instant>,
     timer: bool,
+    /// The last app frame the overlay was drawn open.
+    seen: u64,
 }
 
 /// Pure registry (time is passed in so the transitions are unit-testable).
 #[derive(Default)]
-struct Registry(HashMap<&'static str, Slot>);
+struct Registry(HashMap<&'static str, Slot>, u64);
 
 impl Registry {
     fn remember<S: Clone + 'static>(&mut self, key: &'static str, live: Option<&S>, now: Instant) {
@@ -39,16 +41,32 @@ impl Registry {
                 slot.state = Some(Box::new(s.clone()));
                 slot.closed_at = None;
                 slot.timer = false;
+                slot.seen = self.1;
             }
             None => {
                 if let Some(slot) = self.0.get_mut(key)
                     && slot.closed_at.is_none()
                     && slot.state.is_some()
                 {
-                    slot.closed_at = Some(now);
+                    // Its owner was off screen since: it closed out of sight, nothing to fade.
+                    if slot.seen + 1 < self.1 {
+                        self.0.remove(key);
+                    } else {
+                        slot.closed_at = Some(now);
+                    }
                 }
             }
         }
+    }
+
+    /// The app view goes away (sign-in, another workspace): nothing of it may fade in the next.
+    fn forget_all(&mut self) {
+        self.0.clear();
+    }
+
+    /// A new app frame: an overlay whose owner skips one has left the screen.
+    fn next_frame(&mut self) {
+        self.1 += 1;
     }
 
     fn stash<S: 'static>(&mut self, key: &'static str, state: S, now: Instant) {
@@ -58,6 +76,7 @@ impl Registry {
                 state: Some(Box::new(state)),
                 closed_at: Some(now),
                 timer: false,
+                seen: 0,
             },
         );
     }
@@ -91,6 +110,16 @@ impl Registry {
 thread_local! {
     static REG: RefCell<Registry> = RefCell::new(Registry::default());
     static EXIT: Cell<Option<Duration>> = const { Cell::new(None) };
+}
+
+/// Drop every slot; for when the app view is off screen or replaced.
+pub(crate) fn forget_all() {
+    REG.with(|r| r.borrow_mut().forget_all());
+}
+
+/// Once at the start of every app frame, before any `remember`.
+pub(crate) fn next_frame() {
+    REG.with(|r| r.borrow_mut().next_frame());
 }
 
 /// Per-frame while the overlay may be open: `Some(live)` remembers it, `None` marks it closed.

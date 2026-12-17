@@ -58,7 +58,14 @@ impl Tracklet {
         }
         let debug = self.debug.then(|| self.render_debug_panel(cx));
         let mut menus = self.render_menu_overlays(window, cx);
-        menus.extend(self.render_entity_menu(window, cx));
+        menus.extend(shared::popover::leaving(
+            self,
+            cx,
+            "entity-menu",
+            |t| t.nav.entity_menu,
+            |t, v| t.nav.entity_menu = v,
+            |t, cx| t.render_entity_menu(window, cx),
+        ));
         let help = self.render_help_sheet(cx);
         let offline_banner = self.render_offline_banner(cx);
         let invite = self.render_invite_prompt(window, cx);
