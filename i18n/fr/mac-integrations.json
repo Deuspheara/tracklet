@@ -20,6 +20,7 @@
   "mac.integrations.approveEveryChange": "Approuver chaque modification",
   "mac.integrations.linkPullRequestsWithoutApproval": "Lier les pull requests sans approbation",
   "mac.integrations.offEveryActionIsRefused": "Désactivé : toute action est refusée.",
+  "mac.integrations.onAgentsCanAct": "Activé : les agents peuvent agir, dans les limites ci-dessous.",
   "mac.integrations.evenASingleOneWaitsFor": "Même une seule attend une personne.",
   "mac.integrations.pullRequestsThroughAgents": "Pull requests par les agents",
   "mac.integrations.rules": "Règles",

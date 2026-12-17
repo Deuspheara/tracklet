@@ -108,7 +108,7 @@
   "mac.agent.dayTokens": "Tokens par jour",
   "mac.agent.dayTokensHint": "Toutes les exécutions de l’espace de travail réunies.",
   "mac.agent.runRows": "Modifications par exécution",
-  "mac.agent.runRowsHint": "Lignes qu’un agent modifie en une exécution, ou avec une clé en une heure, avant de demander.",
+  "mac.agent.runRowsHint": "Nombre de lignes qu’un agent peut modifier à chaque exécution avant de demander une approbation. Pour un outil connecté avec une clé d’API, ce nombre vaut par heure.",
   "mac.agent.hourRows": "Modifications par heure",
   "mac.agent.hourRowsHint": "Lignes modifiées pour une personne en une heure avant qu’un agent demande.",
   "mac.agent.batchRows": "Modifications couvertes par un lot",
