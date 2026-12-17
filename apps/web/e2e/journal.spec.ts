@@ -17,6 +17,8 @@ test("the journal shows a change and takes it back", async ({ page }) => {
     .getByRole("listitem")
     .filter({ hasText: tag });
   await expect(lines).toHaveCount(2);
+  // The creation can never be undone here: said on hover, not written on the line.
+  await expect(lines.last()).not.toContainText("Cannot be undone");
   const undo = lines.first().getByRole("button", { name: `Undo this on ${made.identifier}` });
   await undo.click();
   await expect(page.getByText("Undone", { exact: true })).toBeVisible();
