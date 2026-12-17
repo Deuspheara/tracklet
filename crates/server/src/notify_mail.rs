@@ -240,6 +240,26 @@ async fn over_limit(st: &AppState, ws: Uuid) -> sqlx::Result<bool> {
     Ok(sent >= limit)
 }
 
+/// Days without signing in after which nobody is mailed any more: it keeps the sender's name
+/// clean, and a person who left reads nothing anyway.
+const INACTIVE_DAYS: i32 = 30;
+
+/// Whether the account behind `address` has not signed in or used the app for a month. An address
+/// with no account is not told apart: it is mailed as before.
+async fn inactive(st: &AppState, address: &str) -> sqlx::Result<bool> {
+    sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM accounts WHERE email = $1 AND kind = 0)
+            AND NOT EXISTS(
+              SELECT 1 FROM api_tokens t JOIN accounts a ON a.id = t.account_id
+              WHERE a.email = $1 AND t.kind <> 'agent'
+                AND coalesce(t.last_used_at, t.created_at) > now() - make_interval(days => $2))",
+    )
+    .bind(address.to_lowercase())
+    .bind(INACTIVE_DAYS)
+    .fetch_one(&st.pg)
+    .await
+}
+
 /// What one person is due in one workspace: to be mailed, with the others they have elsewhere.
 struct Due {
     ws: Uuid,
@@ -284,6 +304,11 @@ async fn due_in(st: &AppState, ws: Uuid, now: i64) -> anyhow::Result<Vec<Due>> {
                 continue;
             }
         };
+        // Nothing for someone away. The cursor stays: on their return, what is still unread is
+        // mailed once, and what they read meanwhile never is.
+        if inactive(st, &address).await? {
+            continue;
+        }
         let waiting = pending(st, ws, user, prefs.int("kinds"), since).await?;
         let digest = prefs.get("digest") == Some(&Value::Bool(true));
         if !due(
