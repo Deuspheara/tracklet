@@ -516,3 +516,72 @@ fn popover_closes_and_reopens(cx: &mut TestAppContext) {
             .is_some()
     );
 }
+
+/// A menu a page builds itself is drawn once more, fading, after it closes, and not after the
+/// page was left.
+#[gpui::test]
+fn page_menus_and_the_reaction_picker_fade_out(cx: &mut TestAppContext) {
+    let _one = serial();
+    let (_fx, view, vcx) = boot_scene(cx, SIZES[0]);
+    let issue = view.read_with(vcx, |t, _| first_issue(t));
+    let close_and_draw = |vcx: &mut VisualTestContext, close: Step| {
+        crate::screens::shared::popover::take_faded();
+        view.update_in(vcx, |t, w, cx| {
+            close(t, w, cx);
+            cx.notify();
+        });
+        vcx.run_until_parked();
+        crate::screens::shared::popover::take_faded()
+    };
+    let open = |vcx: &mut VisualTestContext, step: Step| {
+        view.update_in(vcx, |t, w, cx| {
+            step(t, w, cx);
+            cx.notify();
+        });
+        settle(&view, vcx, false);
+    };
+
+    open(vcx, |t, w, cx| {
+        t.set_view(View::Settings(SettingsPage::Members), w, cx)
+    });
+    open(vcx, |t, _, _| {
+        t.settings.menu = Some(SettingsMenu::MemberFilter)
+    });
+    assert_eq!(
+        close_and_draw(vcx, |t, _, _| t.settings.menu = None),
+        Some("settings-menu")
+    );
+    open(vcx, |t, _, _| {
+        t.settings.menu = Some(SettingsMenu::MemberFilter)
+    });
+    assert_eq!(
+        close_and_draw(vcx, |t, w, cx| t.set_view(View::Inbox, w, cx)),
+        None
+    );
+
+    open(vcx, |t, w, cx| t.open_import(w, cx));
+    open(vcx, |t, _, _| {
+        if let Some(i) = &mut t.import {
+            i.menu = Some(ImportMenu::Team);
+        }
+    });
+    assert_eq!(
+        close_and_draw(vcx, |t, _, _| {
+            if let Some(i) = &mut t.import {
+                i.menu = None;
+            }
+        }),
+        Some("import-menu")
+    );
+    open(vcx, |t, w, cx| t.close_overlay(w, cx));
+
+    view.update_in(vcx, |t, w, cx| t.open_detail(issue, w, cx));
+    settle(&view, vcx, false);
+    open(vcx, |t, w, cx| {
+        t.open_reaction_picker(None, ISSUE_REACTION_ANCHOR, w, cx)
+    });
+    assert_eq!(
+        close_and_draw(vcx, |t, w, cx| t.close_reaction_picker(w, cx)),
+        Some("reaction-picker")
+    );
+}
