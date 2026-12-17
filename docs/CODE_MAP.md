@@ -385,8 +385,8 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/help/sheet.rs` (408) - Help sheet rendering: keycaps, chord rows, help links and the overlay itself.
 - `screens/help/state.rs` (75) - Help sheet state: current page, query input and the `Shortcut` row type.
 - `screens/help/tests.rs` (46) - Unit tests for the shortcut generation.
-- `screens/import/mapping.rs` (486) - The mapping stage: which column feeds which property, the target team, the label option and
-- `screens/import/mod.rs` (241) - CSV import dialog: choose a file, map its columns, read the dry run, watch it being written
+- `screens/import/mapping.rs` (506) - The mapping stage: which column feeds which property, the target team, the label option and
+- `screens/import/mod.rs` (242) - CSV import dialog: choose a file, map its columns, read the dry run, watch it being written
 - `screens/import/report.rs` (314) - The report stage: what was created, what was not, and Undo.
 - `screens/inbox/actions.rs` (292) - Inbox mutations: select, move, archive, delete, snooze, mark read, undo.
 - `screens/inbox/document_preview.rs` (57) - The preview of a notification about a document: its text, and a way to open it.
@@ -487,7 +487,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/root_view/action_wiring.rs` (331) - Keyboard action wiring of the root view: every `.on_action` listener, grouped by area.
 - `screens/root_view/invite_prompt.rs` (143) - Confirmation shown for an invitation link before anything is accepted (links are untrusted).
 - `screens/root_view/mod.rs` (227) - Root view of the app window: layout (sidebar + main pane), action wiring and overlay layers.
-- `screens/root_view/overlays_layer.rs` (99) - Overlay layers of the root view: settings/project dialogs, palette/create/picker, debug panel, toasts, menus.
+- `screens/root_view/overlays_layer.rs` (109) - Overlay layers of the root view: settings/project dialogs, palette/create/picker, debug panel, toasts, menus.
 - `screens/search/filter_menu.rs` (140) - The "Filter" button of the search page: a menu that adds a query operator (`assignee:me`,
 - `screens/search/input.rs` (131) - Search header: input box, tabs, filter bar and keyboard handling (open, submit, escape).
 - `screens/search/mod.rs` (84) - Global search page: instant local full-text search over issues, projects and documents.
@@ -584,10 +584,10 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/shared/mod.rs` (32) - Pieces shared by several screens: drag payloads, row data, view titles, modal frame,
 - `screens/shared/modal.rs` (242) - Shared modal frame (scrim + settling panel) and the option row used by pickers and the palette.
 - `screens/shared/pick_tile.rs` (41) - A selectable tile of an avatar or symbol picker (TRK-270).
-- `screens/shared/popover.rs` (65) - Glue between `Tracklet` screens and `ui::anchored_popover`: dismiss closures and trigger lookup.
+- `screens/shared/popover.rs` (127) - Glue between `Tracklet` screens and `ui::anchored_popover`: dismiss closures and trigger lookup.
 - `screens/shared/presence.rs` (257) - Presence: keep an overlay on screen for its exit animation after its state is gone.
 - `screens/shared/presence_tests.rs` (79) - Unit tests for the exit-presence timing helper.
-- `screens/shared/reactions.rs` (120) - Reaction chips under the description and on comments, their add button and the emoji picker
+- `screens/shared/reactions.rs` (154) - Reaction chips under the description and on comments, their add button and the emoji picker
 - `screens/shared/remote.rs` (100) - What a screen holds of a list it fetches from the server, apart from the synced data: the
 - `screens/shared/reveal.rs` (25) - Keeps the keyboard cursor of a scrolling list (palette, picker, menu) on screen.
 - `screens/shared/row_data.rs` (119) - Flattened, render-ready data of one issue row (shared by list, board, inbox, search).
@@ -711,7 +711,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `tests/open_tests.rs` (390) - Outside requests on `TestAppContext`: `tracklet://` URLs, invitation confirmation, system
 - `tests/page_board_tests.rs` (186) - Boards of the pages that are not one team's board: My issues, a project, a cycle; statuses
 - `tests/paint_audit.rs` (323) - Generic layout detector over the painted scene: reads the glyphs and fills of a rendered frame
-- `tests/popover_tests.rs` (518) - Popover regression tests: every popover / menu / dropdown is opened by its real action at three
+- `tests/popover_tests.rs` (587) - Popover regression tests: every popover / menu / dropdown is opened by its real action at three
 - `tests/project_plan_tests.rs` (174) - Project priority, labels and dependencies: their menus and shortcut, what the list shows
 - `tests/reaction_notice_tests.rs` (220) - Reaction notifications in the app: the inbox lists them, a click shows the comment reacted to,
 - `tests/reaction_tests.rs` (280) - Reaction flows on `TestAppContext`: the picker from the keyboard (search, grid cursor, pick,
