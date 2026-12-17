@@ -242,6 +242,7 @@
   "agentSettings.why.every_write": "Ici, chaque modification doit être approuvée",
   "agentSettings.why.limit": "Cela dépasse une limite d’écriture",
   "agentSettings.why.outside_text": "Il a lu un texte venu de l’extérieur (e-mail, Slack, invité…)",
+  "agentSettings.why.odd_text": "Il écrit un lien, une image ou ce qui ressemble à une clé",
   "agentSettings.why.changed": "Les éléments concernés ont changé depuis la demande",
   "agentSettings.why.other": "Une approbation est nécessaire",
   "agentSettings.expires": "expire {time}",

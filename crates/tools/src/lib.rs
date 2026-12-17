@@ -7,8 +7,10 @@
 //! Parts: `gate` (permission and limits).
 //! Not allowed: IO, storage, or the product's rules: tools are implemented by the server.
 mod gate;
+mod output;
 
 pub use gate::{BatchGrant, Decision, Gate, Limits, Policy, Refusal, Written};
+pub use output::odd;
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};

@@ -66,6 +66,18 @@ pub(super) async fn count(
     Ok(())
 }
 
+/// Where a link may lead unasked: this server and the forges it reads.
+fn known_hosts(st: &AppState) -> Vec<String> {
+    let gitlab = st.cfg.gitlab.as_ref().map(|g| g.instances());
+    [st.cfg.public_url.as_str(), "https://github.com"]
+        .into_iter()
+        .chain(gitlab.unwrap_or_default())
+        .filter_map(|url| url.split_once("://"))
+        .filter_map(|(_, rest)| rest.split('/').next())
+        .map(str::to_string)
+        .collect()
+}
+
 /// Decide a proposed call, in one transaction that holds the person's lock: parallel calls are
 /// counted one after another.
 pub(super) async fn gate(st: &AppState, call: &Call, preview: &Preview) -> Result<(), CallError> {
@@ -147,6 +159,7 @@ pub(super) async fn gate(st: &AppState, call: &Call, preview: &Preview) -> Resul
     if let Some(run) = call.run {
         policy.read_outside = crate::outside::read_in_chat(&mut tx, run).await?;
     }
+    policy.odd_text = tools::odd(&call.input, &known_hosts(st));
     let decision =
         Gate { policy }.decide(&call.context(), &call.tool, preview, written, &grants, now);
     match decision {

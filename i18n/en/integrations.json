@@ -242,6 +242,7 @@
   "agentSettings.why.every_write": "Every change needs approval here",
   "agentSettings.why.limit": "It passes a write limit",
   "agentSettings.why.outside_text": "It read text from outside (mail, Slack, a guest…)",
+  "agentSettings.why.odd_text": "It writes a link, an image or something like a key",
   "agentSettings.why.changed": "What it touches changed since it was asked",
   "agentSettings.why.other": "It needs approval",
   "agentSettings.expires": "expires {time}",

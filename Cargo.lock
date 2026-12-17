@@ -10198,6 +10198,7 @@ name = "tools"
 version = "0.2.0-beta.9"
 dependencies = [
  "async-trait",
+ "regex",
  "serde",
  "serde_json",
  "sha2 0.11.1",

@@ -36,6 +36,7 @@ impl Settings {
             confirm_writes: self.confirm_writes,
             unasked: self.link_without_approval.then_some(link::NAME),
             read_outside: false,
+            odd_text: false,
             limits: self.limits.writes(),
         }
     }
