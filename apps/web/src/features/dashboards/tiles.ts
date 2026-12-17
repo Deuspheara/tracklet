@@ -1,6 +1,6 @@
 /**
  * The charts of a dashboard, in the JSON the desktop stores. A tile this build cannot read
- * (written by a newer one) is not drawn, and editing the others keeps it. Pure.
+ * (written by a newer one) says so in its place, and editing the others keeps it. Pure.
  */
 
 import { z } from "zod";
@@ -79,12 +79,9 @@ export function storedTiles(json: string): unknown[] {
   }
 }
 
-/** The tiles that can be drawn, each with its place among the stored ones. */
-export const readableTiles = (stored: unknown[]) =>
-  stored.flatMap((value, at) => {
-    const read = tile.safeParse(value);
-    return read.success ? [{ at, tile: read.data }] : [];
-  });
+/** Each stored tile with its place; `tile` is null when this build cannot read it. */
+export const placedTiles = (stored: unknown[]) =>
+  stored.map((value, at) => ({ at, tile: tile.safeParse(value).data ?? null }));
 
 /** `stored` with the tiles at two places exchanged. */
 export function swapped(stored: unknown[], a: number, b: number): unknown[] {
