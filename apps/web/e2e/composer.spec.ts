@@ -55,7 +55,8 @@ test("a new issue starts from a template, is kept as a draft, then filed to repe
   await dialog.getByRole("button", { name: "Create issue" }).click();
   await page.getByRole("button", { name: "View issue" }).click();
   await expect(page.getByRole("region", { name: "Sub-issues" })).toContainText("Collect");
-  await expect(page.getByRole("heading", { name: "Agenda" })).toBeVisible();
+  const description = page.getByRole("region", { name: "Description" });
+  await expect(description.getByRole("heading", { name: "Agenda" })).toBeVisible();
   // Filed, the draft is gone.
   await page.goto("/demo/drafts");
   await expect(page.getByRole("button", { name: new RegExp(`${tag} review`) })).toHaveCount(0);
