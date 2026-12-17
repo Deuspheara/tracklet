@@ -44,6 +44,7 @@ kinds! {
     UserAvatar => "user_avatar",
     ProjectIcon => "project_icon",
     UserBlock => "user_block",
+    IssueCheckpoint => "issue_checkpoint",
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

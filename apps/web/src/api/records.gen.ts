@@ -551,6 +551,21 @@ export interface UserBlockRecord {
   created_at: number;
 }
 
+export interface IssueCheckpointRecord {
+  id: string;
+  team_id: string;
+  issue_id: string;
+  user_id: string;
+  step: string;
+  next: string;
+  tests: string;
+  not_verified: string;
+  pr_url: string;
+  capture_url: string;
+  created_at: number;
+  updated_at: number;
+}
+
 /** Row types by the name the API knows them by. */
 export interface Records {
   workspace: WorkspaceRecord;
@@ -612,4 +627,5 @@ export interface Records {
   user_avatar: UserAvatarRecord;
   project_icon: ProjectIconRecord;
   user_block: UserBlockRecord;
+  issue_checkpoint: IssueCheckpointRecord;
 }

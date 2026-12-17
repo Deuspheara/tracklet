@@ -56,8 +56,10 @@ fn named<'a>(value: &'a J, identifiers: &mut Vec<&'a str>, ids: &mut Vec<Uuid>) 
 /// Whether what `tool` answered holds text from outside. When it cannot be told, it does.
 pub async fn in_result(st: &AppState, ctx: &ActingContext, tool: &str, result: &J) -> bool {
     // A pull request, and the titles and branch names linked to an issue, can come from a fork.
+    // A checkpoint is written over a key, from whatever its session read.
     let linked = |key: &str| result[key].as_array().is_some_and(|a| !a.is_empty());
-    if tool == "get_pull_request" || linked("links") || linked("branches") {
+    if tool == "get_pull_request" || linked("links") || linked("branches") || linked("checkpoints")
+    {
         return true;
     }
     // A cut result is only text: what it names cannot be read off it.
