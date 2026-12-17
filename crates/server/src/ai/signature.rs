@@ -5,8 +5,9 @@
 //! Not allowed: writing, or deciding who may see a line.
 //!
 //! Product choices, each in one place here: the validator's name is told to whoever sees the
-//! line; an agent from outside (key or connected app) has "prepared by" only; a change made
-//! without a request is `automatic`.
+//! line; a change by an agent from outside (key or connected app) names a validator only when
+//! a person approved it; a change of the built-in assistant made without a request is
+//! `automatic`.
 use serde::Serialize;
 use sqlx::PgPool;
 use std::collections::HashMap;
@@ -46,7 +47,8 @@ pub struct Signature {
     /// Who approved it. `null` with `how` `approved`, `approved_edited` or `batch`: a former
     /// member.
     pub validated_by: Option<String>,
-    /// `null` for an agent from outside: only who prepared it is said.
+    /// `null` for an agent from outside whose change nobody approved: only who prepared it is
+    /// said.
     pub how: Option<How>,
     /// When it was approved, in ms since the epoch.
     pub at: Option<i64>,
@@ -140,15 +142,26 @@ pub(crate) async fn of_calls(
 }
 
 fn signed(r: Row) -> Option<(Uuid, Signed)> {
+    // How a person let it through; `None`: nobody was asked.
+    let approved = match (r.edited, r.batched) {
+        (Some(true), _) => Some(How::ApprovedEdited),
+        (Some(false), _) => Some(How::Approved),
+        (None, true) => Some(How::Batch),
+        (None, false) => None,
+    };
     let signature = if r.app || r.key {
-        of_key(r.app, r.name, r.for_name)
+        let mut signature = of_key(r.app, r.name, r.for_name);
+        if approved.is_some() {
+            signature.validated_by = r.validator;
+            signature.how = approved;
+            signature.at = r.at;
+        }
+        signature
     } else {
-        let how = match (r.edited, r.batched, r.unasked) {
-            (Some(true), ..) => How::ApprovedEdited,
-            (Some(false), ..) => How::Approved,
-            (None, true, _) => How::Batch,
-            (None, false, Some(true)) => How::Automatic,
-            _ => return None,
+        let how = match (approved, r.unasked) {
+            (Some(how), _) => how,
+            (None, Some(true)) => How::Automatic,
+            (None, _) => return None,
         };
         Signature {
             prepared_by: PreparedBy::Assistant,
