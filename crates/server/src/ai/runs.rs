@@ -11,6 +11,7 @@
 //! time before every step, and a model request is cut off when it runs out.
 //! Not allowed: acting other than through `calls`; editing a stored message.
 use super::budget::{self, Stop};
+use super::by_event;
 use super::calls::{self, CallError, CallState, NewCall};
 use super::limits::Limit;
 use super::model::{self, ModelError, Request};
@@ -335,8 +336,10 @@ pub async fn model_turn(st: &AppState, run: Uuid) -> Result<Turn, RunError> {
         return over(End::Failed("this server has no model API key")).await;
     };
     let registry = super::registry(st);
+    let by_event = by_event::started(&st.pg, run).await?;
     let offered: Vec<J> = registry
         .specs()
+        .filter(|t| !(by_event && super::workspace::removes(t.name)))
         .map(|t| {
             json!({
                 "name": t.name,

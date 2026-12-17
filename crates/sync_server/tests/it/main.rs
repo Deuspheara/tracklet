@@ -19,6 +19,7 @@ mod initiative_plans;
 mod initiatives;
 mod isolation;
 mod issue_workspaces;
+mod label_names;
 mod last_owner;
 mod moves;
 mod pg;
