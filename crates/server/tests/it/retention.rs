@@ -2,6 +2,7 @@
 use crate::ai::{Rig, rig};
 use crate::approval_diff::{asking_first, asks};
 use crate::signature::{approve, line};
+use reqwest::Method;
 use serde_json::{Value as J, json};
 use server::ai::calls::{self, NewCall};
 use sqlx::PgPool;
@@ -220,4 +221,36 @@ async fn only_an_invitation_nobody_accepted_goes_30_days_after_it_expired(pool: 
     .await
     .unwrap();
     assert_eq!(left, ["joined@example.test", "kept@example.test"]);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn an_old_chat_says_it_was_deleted_and_a_large_backlog_goes_whole(pool: PgPool) {
+    let rig = rig(pool, 1).await;
+    let run = rig.a_run(rig.me).await;
+    sql(&rig, "UPDATE ai_runs SET status = 'done'").await;
+    sql(
+        &rig,
+        "INSERT INTO ai_messages (run_id, seq, role, content)
+         SELECT id, n, 'user', '[]' FROM ai_runs, generate_series(1, 2500) n",
+    )
+    .await;
+    age(&rig, 91).await;
+    prune(&rig).await;
+    assert_eq!(count(&rig, "SELECT count(*) FROM ai_messages").await, 0);
+
+    let gone = "Deleted after 90 days";
+    for (path, field) in [
+        ("/chats".to_string(), "/chats/0/title"),
+        (format!("/chats/{run}"), "/turns/0/prompt"),
+        (String::new(), "/runs/0/prompt"),
+        (format!("/runs/{run}"), "/prompt"),
+    ] {
+        let path = format!("/workspaces/{}/ai{path}", rig.ws);
+        let (status, body) = rig
+            .srv
+            .call(Method::GET, &path, Some(&rig.owner), None)
+            .await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body.pointer(field), Some(&json!(gone)), "{path}: {body}");
+    }
 }

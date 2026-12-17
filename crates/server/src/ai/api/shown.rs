@@ -5,7 +5,7 @@ use super::store::{self, Reader};
 use crate::ai::limits::Limit;
 use crate::ai::privacy::{HIDDEN, Viewer};
 use crate::ai::settings::{self, Settings};
-use crate::ai::{budget, diff, recap, signature};
+use crate::ai::{budget, diff, recap, retention, signature};
 use crate::api::view;
 use crate::billing::cost_credits;
 use crate::{error::*, state::*};
@@ -138,7 +138,7 @@ pub(super) async fn runs(
     for r in store::latest_runs(&st.pg, reader, LISTED).await? {
         let open = r.created_by == reader.account || viewer.sees_run(r.id).await?;
         let (prompt, summary) = if open {
-            (r.prompt, r.summary)
+            (retention::or_gone(r.prompt), r.summary)
         } else {
             (HIDDEN.to_string(), None)
         };
@@ -197,7 +197,7 @@ pub(super) async fn run(st: &AppState, a: &Authed, ws: Uuid, id: Uuid) -> ApiRes
         Viewer::new(st, &ctx).await?.sees_run(id).await?
     };
     let (prompt, summary) = if open {
-        (r.prompt, r.summary)
+        (retention::or_gone(r.prompt), r.summary)
     } else {
         (HIDDEN.to_string(), None)
     };
