@@ -71,3 +71,32 @@ async fn reads_show_only_my_teams_and_every_earlier_write(pool: PgPool) {
         assert_eq!(shown, bodies[..=n], "{j}");
     }
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_list_is_newest_first_and_a_limit_keeps_the_newest(pool: PgPool) {
+    let (srv, mail) = server(pool, |_| {}).await;
+    let owner = srv.sign_in(&mail, "ada@example.test").await;
+    let body = json!({"name": "Acme", "slug": "acme", "team_name": "Eng", "team_key": "ENG"});
+    let (s, ws) = srv
+        .call(Method::POST, "/workspaces", Some(&owner), Some(body))
+        .await;
+    assert_eq!(s, 200, "{ws}");
+    let ws = text(&ws["id"]);
+    for title in ["first", "second", "third"] {
+        let body = json!({"workspace": ws, "team": "ENG", "title": title});
+        let (s, j) = srv
+            .call(Method::POST, "/api/v1/issues", Some(&owner), Some(body))
+            .await;
+        assert_eq!(s, 200, "{j}");
+    }
+    let path = format!("/api/v1/issues?workspace={ws}&limit=2");
+    let (s, j) = srv.call(Method::GET, &path, Some(&owner), None).await;
+    assert_eq!((s, j["total"].as_i64()), (200, Some(3)), "{j}");
+    let titles: Vec<&str> = j["issues"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| i["title"].as_str().unwrap())
+        .collect();
+    assert_eq!(titles, ["third", "second"], "{j}");
+}
