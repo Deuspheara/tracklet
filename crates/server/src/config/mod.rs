@@ -151,6 +151,9 @@ pub struct Config {
     pub quotas: crate::billing::Quotas,
     /// `OPERATOR_ALERT_EMAIL`: who is mailed when background work stops moving.
     pub alert_email: Option<String>,
+    /// `MAIL_NOTIFICATIONS_PER_MONTH`: notification mails one free workspace may send in a month (UTC),
+    /// 0 for no limit (the default). One somebody pays for (`billing::workspace_pays`) has none. Sign-in and erase codes are never counted against it.
+    pub notification_mail_limit: i64,
     /// `WEBHOOK_PERIOD_MS`: how often outgoing webhooks are looked for (5 s). The connectors'
     /// tests shorten it; 200 ms at the least.
     pub webhook_period: std::time::Duration,
@@ -291,6 +294,7 @@ impl Config {
             },
             quotas: crate::billing::Quotas::from_vars(&var).unwrap_or_default(),
             alert_email: var("OPERATOR_ALERT_EMAIL").map(|v| v.trim().to_string()),
+            notification_mail_limit: parse_num(var("MAIL_NOTIFICATIONS_PER_MONTH"), 0),
             webhook_period: std::time::Duration::from_millis(
                 var("WEBHOOK_PERIOD_MS")
                     .and_then(|v| v.trim().parse().ok())
