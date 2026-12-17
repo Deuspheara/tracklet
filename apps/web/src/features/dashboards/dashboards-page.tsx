@@ -10,7 +10,7 @@ import { PageHeader } from "@/features/shell/page-header";
 import { useWorkspace } from "@/features/workspace/context";
 import { userName } from "@/features/workspace/lookups";
 import { t } from "@/i18n";
-import { DEFAULT_TILES, readableTiles, storedTiles } from "./tiles";
+import { DEFAULT_TILES, storedTiles } from "./tiles";
 
 export function DashboardsPage() {
   const { slug, lookups, me } = useWorkspace();
@@ -49,7 +49,7 @@ export function DashboardsPage() {
         )}
         <ul>
           {sorted.map((dashboard) => {
-            const charts = readableTiles(storedTiles(dashboard.tiles)).length;
+            const charts = storedTiles(dashboard.tiles).length;
             return (
               <li key={dashboard.id} className="h-11 border-b border-subtle row-band">
                 <Link
