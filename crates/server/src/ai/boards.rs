@@ -107,6 +107,7 @@ pub(super) async fn standing(
     tool: &str,
     input: &J,
 ) -> Result<Option<Before>, ToolError> {
+    one_line(input)?;
     if tool == CREATE {
         room(st, ctx).await?;
         return Ok(None);
@@ -159,10 +160,18 @@ pub(super) async fn drawn(
     Ok((status, serde_json::from_slice(&bytes).unwrap_or_default()))
 }
 
+/// Text someone wrote, kept to its own line so that it cannot pass for part of the summary.
+fn line(v: &J) -> String {
+    let text = v.as_str().unwrap_or_default();
+    text.split(|c: char| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}'))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// The words for one chart and its figures.
 fn chart(n: usize, shown: &J) -> String {
     let (tile, figures) = (&shown["tile"], &shown["figures"]);
-    let said = |v: &J| v.as_str().unwrap_or_default().replace('_', " ");
+    let said = |v: &J| line(v).replace('_', " ");
     let mut out = format!(
         "{}. {} of {}",
         n + 1,
@@ -177,15 +186,46 @@ fn chart(n: usize, shown: &J) -> String {
         }
     }
     out += &format!(": {} ({} issues)", figures["value"], figures["issues"]);
-    let bars = figures["bars"].as_array().filter(|_| columns);
-    if let Some(bars) = bars.filter(|b| !b.is_empty()) {
+    if let Some(bars) = figures["bars"].as_array().filter(|_| columns) {
+        let part = |p: &J| {
+            let segments = figures["segments"].as_array();
+            let named = segments.and_then(|s| s.iter().find(|s| s["key"] == p["key"]));
+            format!(
+                "{} {}",
+                line(named.map_or(&J::Null, |s| &s["name"])),
+                p["value"]
+            )
+        };
         let listed: Vec<String> = bars
             .iter()
             .take(BARS)
-            .map(|b| format!("{} {}", said(&b["name"]), b["value"]))
+            .map(|b| {
+                let mut bar = format!("{} {}", line(&b["name"]), b["value"]);
+                let parts = b["parts"].as_array().filter(|p| !p.is_empty());
+                if let Some(parts) = parts {
+                    let split: Vec<String> = parts.iter().take(BARS).map(part).collect();
+                    bar += &format!(" ({})", split.join(", "));
+                }
+                bar
+            })
             .collect();
-        let more = if bars.len() > BARS { ", …" } else { "" };
-        out += &format!("; {}{more}", listed.join(", "));
+        if !listed.is_empty() {
+            let more = if bars.len() > BARS { ", …" } else { "" };
+            out += &format!("; {}{more}", listed.join(", "));
+        }
+    }
+    if let Some(periods) = figures["trend"]
+        .as_array()
+        .filter(|_| tile["kind"] == "trend")
+    {
+        let last = &periods[periods.len().saturating_sub(BARS)..];
+        for p in last {
+            let day = crate::api_planning::format_day(p["start"].as_i64().unwrap_or_default());
+            out += &format!(
+                "; from {day}: {} created, {} completed",
+                p["created"], p["completed"]
+            );
+        }
     }
     out
 }
@@ -193,12 +233,15 @@ fn chart(n: usize, shown: &J) -> String {
 /// What a person reads before saying yes. `drawn` is the preview of the charts, if any are
 /// given.
 pub(super) fn shown(input: &J, before: Option<&Before>, drawn: Option<&J>) -> String {
-    let name = input["name"].as_str();
+    let name = input["name"].is_string().then(|| line(&input["name"]));
     let mut out = match before {
-        None => format!("Create a dashboard “{}”", name.unwrap_or_default()),
-        Some(b) => format!("Change the dashboard “{}”", b.name),
+        None => format!(
+            "Create a dashboard “{}”",
+            name.as_deref().unwrap_or_default()
+        ),
+        Some(b) => format!("Change the dashboard “{}”", line(&json!(b.name))),
     };
-    if let (Some(_), Some(name)) = (before, name) {
+    if let (Some(_), Some(name)) = (before, &name) {
         out += &format!("\nNew name: {name}");
     }
     out += "\nEveryone in the workspace sees it, each with the figures of what they may read.";
@@ -214,27 +257,36 @@ pub(super) fn shown(input: &J, before: Option<&Before>, drawn: Option<&J>) -> St
             out += &chart(n, one);
             // A chart narrowed to a team, a project or a view is said by the name asked for.
             for of in ["team", "project", "view"] {
-                if let Some(named) = asked.and_then(|a| a.get(n)?[of].as_str()) {
+                if let Some(named) = asked.and_then(|a| a.get(n)).map(|a| line(&a[of]))
+                    && !named.is_empty()
+                {
                     out += &format!(" [{of} {named}]");
                 }
             }
         }
+    } else if before.is_some() {
+        out += "\nIts charts stay as they are.";
     }
     out
 }
 
-/// How to take back what was done: what the dashboard was, and what it was left as.
-pub(super) async fn undo_of(
-    st: &AppState,
-    ctx: &ActingContext,
-    id: &str,
-    before: Option<&Before>,
-) -> Result<J, ToolError> {
-    let after = found(st, ctx, id).await?;
-    Ok(json!({
-        "dashboard": after.id,
+/// A name is one line: refused otherwise, as it is read by whoever approves.
+fn one_line(input: &J) -> Result<(), ToolError> {
+    let odd = input["name"]
+        .as_str()
+        .is_some_and(|n| line(&input["name"]) != n);
+    if odd {
+        return Err(ToolError::Invalid("a name is one line".into()));
+    }
+    Ok(())
+}
+
+/// How to take back what was done: what the dashboard was, and what the write said it left.
+pub(super) fn undo_of(answer: &J, before: Option<&Before>) -> Option<J> {
+    Some(json!({
+        "dashboard": answer["id"].as_str()?,
         "before": before.map(Before::json),
-        "after": after.json(),
+        "after": { "name": answer["name"], "tiles": answer["tiles"] },
     }))
 }
 
@@ -244,11 +296,17 @@ pub(super) async fn undo(st: &AppState, ctx: &ActingContext, undo: &J) -> Result
         .as_str()
         .and_then(|s| Uuid::parse_str(s).ok())
         .ok_or_else(|| ToolError::Invalid("this cannot be undone".into()))?;
-    let now = found(st, ctx, &id.to_string()).await?;
-    if now.id != id || now.json() != undo["after"] {
+    let v = view(st, &read::auth(ctx))
+        .await
+        .map_err(|e| unavailable(e.1))?;
+    let row = v
+        .get(ModelKind::Dashboard, id)
+        .ok_or_else(|| ToolError::Invalid("it is no longer there".into()))?;
+    let now = crate::api_planning::dashboards::dashboard_json(&v, row);
+    if now["name"] != undo["after"]["name"] || now["tiles"] != undo["after"]["tiles"] {
         return Err(ToolError::TargetChanged(format!(
             "{} changed since: open it to decide",
-            now.name
+            row.str("name")
         )));
     }
     let model = ModelKind::Dashboard;

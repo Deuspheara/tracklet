@@ -147,6 +147,7 @@ pub(super) async fn gate(st: &AppState, call: &Call, preview: &Preview) -> Resul
         policy.read_outside = crate::outside::read_in_chat(&mut tx, run).await?;
     }
     // A dashboard is seen by the whole workspace: a person says yes to each.
+    // No batch covers one either (`decide` refuses to make one).
     policy.confirm_writes |= crate::ai::boards::is(&call.tool);
     // Counted here, under the lock, so that parallel creations do not all pass.
     if call.tool == crate::ai::boards::CREATE

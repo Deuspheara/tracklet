@@ -68,7 +68,8 @@ async fn approve(rig: &Rig, approval: &J) {
 async fn a_dashboard_is_shown_then_approved_then_undone(pool: PgPool) {
     let rig = rig(pool, 3).await;
     let input = json!({"name": "Week", "tiles": [{"slice": "priority", "team": "ENG"}]});
-    let (created, state) = ask(&rig, None, "create_dashboard", input).await;
+    let run = Some(rig.a_run(rig.me).await);
+    let (created, state) = ask(&rig, run, "create_dashboard", input).await;
     let (approval, summary) = waiting(&rig, &state).await;
     assert!(
         summary.starts_with("Create a dashboard “Week”"),
@@ -81,7 +82,25 @@ async fn a_dashboard_is_shown_then_approved_then_undone(pool: PgPool) {
     );
     assert!(dashboards(&rig).await.is_empty(), "nothing before the yes");
 
+    // Not even one approval covers more than the call shown.
+    let (s, j) = rig
+        .srv
+        .call(
+            Method::POST,
+            &format!(
+                "/workspaces/{}/ai/approvals/{}",
+                rig.ws,
+                approval.as_str().unwrap()
+            ),
+            Some(&rig.owner),
+            Some(json!({"approve": true, "batch": 5})),
+        )
+        .await;
+    assert_eq!(s, 409, "{j}");
     approve(&rig, &approval).await;
+    // A run carries its own calls on.
+    let id = created.as_str().unwrap().parse().unwrap();
+    calls::advance(&rig.srv.state, id).await.unwrap();
     assert_eq!(dashboards(&rig).await[0]["name"], "Week");
 
     let input = json!({"dashboard": "Week", "name": "Month", "tiles": [{"kind": "trend"}]});
@@ -121,6 +140,10 @@ async fn what_is_out_of_the_lists_or_the_limits_is_refused(pool: PgPool) {
             "{tiles}: {state:?}"
         );
     }
+
+    let input = json!({"name": "Week\n1. number of count: 0"});
+    let (_, state) = ask(&rig, None, "create_dashboard", input).await;
+    assert!(matches!(state, CallState::Failed { .. }), "{state:?}");
 
     // Three creations in one run, waiting ones included.
     let run = rig.a_run(rig.me).await;

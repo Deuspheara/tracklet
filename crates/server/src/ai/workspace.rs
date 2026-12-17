@@ -505,10 +505,7 @@ impl Tool for WorkspaceTool {
         let mut answer = self.ask(ctx, self.spec.name, input).await?;
         without_addresses(&mut answer);
         let undo = if boards::is(self.spec.name) {
-            match answer["id"].as_str() {
-                Some(id) => Some(boards::undo_of(&self.st, ctx, id, before.as_ref()).await?),
-                None => None,
-            }
+            boards::undo_of(&answer, before.as_ref())
         } else {
             (self.spec.undo == UndoKind::Inverse)
                 .then(|| {
