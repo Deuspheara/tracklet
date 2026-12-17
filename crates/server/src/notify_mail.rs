@@ -222,6 +222,22 @@ pub(crate) async fn pending(
     Ok(out)
 }
 
+/// Whether `ws` has sent its notification mails of this month (UTC), when a limit is set.
+async fn over_limit(st: &AppState, ws: Uuid) -> sqlx::Result<bool> {
+    let limit = st.cfg.notification_mail_limit;
+    if limit <= 0 {
+        return Ok(false);
+    }
+    let sent: i64 = sqlx::query_scalar(
+        "SELECT COALESCE(SUM(sent), 0)::bigint FROM mail_counts WHERE workspace_id = $1 \
+         AND kind = 'notification' AND day >= date_trunc('month', now() AT TIME ZONE 'utc')::date",
+    )
+    .bind(ws)
+    .fetch_one(&st.pg)
+    .await?;
+    Ok(sent >= limit)
+}
+
 /// Send what is due in `ws` at `now` (ms); returns how many mails went out.
 pub async fn run(st: &AppState, ws: Uuid, now: i64) -> anyhow::Result<usize> {
     let mut tx = st.store.begin(ws).await?;
@@ -262,6 +278,13 @@ pub async fn run(st: &AppState, ws: Uuid, now: i64) -> anyhow::Result<usize> {
             waiting.iter().map(|p| (p.created_at, p.urgent)),
             now,
         ) {
+            continue;
+        }
+        // Past the limit of the month: what is waiting stays in the app, and is not mailed later.
+        if over_limit(st, ws).await? {
+            let upto = waiting.last().map_or(since, |p| p.created_at);
+            set_cursor(st, ws, user, upto).await?;
+            tracing::info!(%ws, "notification mail limit of the month reached");
             continue;
         }
         let entries: Vec<Entry> = waiting
