@@ -779,7 +779,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · Outbox.kt` (176) - A change the server would not take, which is therefore undone on the phone.
 - `core:data · commonMain · Overlay.kt` (121) - What the phone shows: the server's last answers with the changes still waiting to be sent laid
 - `core:data · commonMain · PageOverlay.kt` (133) - An issue's page with the changes still waiting to be sent laid over it.
-- `core:data · commonMain · Places.kt` (74) - The signed-in person in one workspace, and what the phone keeps of it.
+- `core:data · commonMain · Places.kt` (79) - The signed-in person in one workspace, and what the phone keeps of it.
 - `core:data · commonMain · ProjectsRepository.kt` (71) - What someone changes of a project: sent at once, and the projects are read again after.
 - `core:data · commonMain · PushDevice.kt` (45) - What the phone says of itself and push.
 - `core:data · commonMain · PushRepository.kt` (133) - Push notifications: asking for them, registering the phone, and choosing which.
@@ -794,10 +794,11 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · Watched.kt` (46) - The lists and issue pages on screen now: what a change is fetched again for.
 - `core:database · androidMain · DatabaseModule.android.kt` (22)
 - `core:database · commonMain · DatabaseModule.kt` (6) - Gives a [LocalStores]. Android needs the application's context from Koin.
-- `core:database · commonMain · LocalStore.kt` (156) - The pages of a list read so far, in the server's order.
+- `core:database · commonMain · LocalStore.kt` (159) - The pages of a list read so far, in the server's order.
 - `core:database · commonMain · RoomStore.kt` (246) - What a list's document holds: which issues, in which order.
 - `core:database · commonMain · TrackletDatabase.kt` (119) - One issue, shared by every list that shows it. `json` is the whole of it.
-- `core:database · iosMain · DatabaseModule.ios.kt` (41) - The databases live in a folder of their own under Application Support, left out of backups: what
+- `core:database · iosMain · DatabaseModule.ios.kt` (52) - The databases live in a folder of their own under Application Support, left out of backups: what
+- `core:database · iosMain · Protection.kt` (42) - Seal `path` and everything in it while the phone is locked. What is made in a folder afterwards
 - `core:designsystem · androidMain · AppMark.kt` (33) - The corner of the icon's square, as a share of its side.
 - `core:designsystem · androidMain · Attaching.kt` (78) - Where a file to attach comes from: the camera, the photos or the files, each by the system's own
 - `core:designsystem · androidMain · Chip.kt` (173) - A property of an issue: what stands for it, and its value as words. `quiet` for one that is not
@@ -1039,7 +1040,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:settings · commonMain · DeletionWords.kt` (42) - What the page that deletes the account says, the same on both phones.
 - `feature:settings · commonMain · SettingsModule.kt` (8)
 - `feature:settings · commonMain · SettingsViewModel.kt` (409) - The pages of the settings.
-- `iosApp/ShareExtension/ShareViewController.swift` (157) - The group the app and this extension both belong to.
+- `iosApp/ShareExtension/ShareViewController.swift` (167) - The group the app and this extension both belong to.
 - `iosApp/Tracklet/KeychainVault.swift` (43) - The shared code's vault in the Keychain. Values stay on this device and are readable after its
 - `iosApp/Tracklet/Push.swift` (98) - iOS's part of push: the permission, the device's token, and what pressing a notification opens.
 - `iosApp/Tracklet/TrackletApp.swift` (114) - The app: it starts the shared code and shows sign-in, the tabs or that it must be updated.
@@ -1120,6 +1121,6 @@ Kotlin paths are shortened: `module · source set · file`.
 - `shared · commonMain · Scrub.kt` (256) - The `before_send` rules every Tracklet reporter shares (docs/sentry.md, "What leaves a device"),
 - `shared · commonMain · Throttle.kt` (66) - Events of one kind per window. The server's and the Mac app's throttle has the same numbers.
 - `shared · iosMain · Bridge.kt` (206) - What the SwiftUI app asks the shared code for.
-- `shared · iosMain · SharedFolder.kt` (80) - What the share extension left for the app: one folder for each share in the app group's
+- `shared · iosMain · SharedFolder.kt` (84) - What the share extension left for the app: one folder for each share in the app group's
 - `shared · iosMain · IosReporter.kt` (153) - Crash reports on iOS: Sentry Cocoa, set up to send crashes and errors and nothing else. The
 

@@ -46,8 +46,12 @@ class SharedFolderTest {
         leave(".3-c", "content.json", """{"text":"not yet"}""")
         leave("4-d", "content.json", """{"text":"mine","files":["../1.txt",".."]}""")
 
-        val taken = SharedFolder(root).drain()
+        val sealed = mutableListOf<String>()
 
+        val taken = SharedFolder(root) { sealed += it }.drain()
+
+        // The whole folder, so the half written one too, before anything is read.
+        assertEquals(listOf(root), sealed)
         assertEquals(listOf("mine"), taken.map { it.text })
         assertEquals(emptyList(), taken.single().files)
         assertEquals(true, files.fileExistsAtPath("$root/.3-c"))

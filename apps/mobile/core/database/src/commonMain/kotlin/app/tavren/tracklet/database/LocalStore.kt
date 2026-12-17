@@ -149,6 +149,9 @@ interface LocalPreferences {
 
 /** Makes and removes stores. A name belongs to one account in one workspace. */
 interface LocalStores {
+    /** Returns once what is kept can be read: an iPhone seals it while it is locked. */
+    suspend fun awaitReadable() = Unit
+
     fun open(name: String): LocalStore
 
     /** Remove everything kept under `name`; its store must be closed. */

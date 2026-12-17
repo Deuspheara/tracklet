@@ -74,7 +74,11 @@ final class ShareViewController: UIViewController {
         let name = "\(Int(Date().timeIntervalSince1970 * 1000))-\(UUID().uuidString)"
         let writing = root.appendingPathComponent(".\(name)", isDirectory: true)
         do {
-            try manager.createDirectory(at: writing, withIntermediateDirectories: true)
+            // What is shared can be read only while the phone is unlocked, as the app's copy is.
+            let sealed: [FileAttributeKey: Any] = [.protectionKey: FileProtectionType.complete]
+            try manager.createDirectory(at: root, withIntermediateDirectories: true)
+            try manager.setAttributes(sealed, ofItemAtPath: root.path)
+            try manager.createDirectory(at: writing, withIntermediateDirectories: true, attributes: sealed)
             var left = Left()
             let items = extensionContext?.inputItems.compactMap { $0 as? NSExtensionItem } ?? []
             var texts: [String] = []
@@ -104,7 +108,8 @@ final class ShareViewController: UIViewController {
                 try? manager.removeItem(at: writing)
                 return false
             }
-            try JSONEncoder().encode(left).write(to: writing.appendingPathComponent("content.json"))
+            try JSONEncoder().encode(left)
+                .write(to: writing.appendingPathComponent("content.json"), options: .completeFileProtection)
             try manager.moveItem(at: writing, to: root.appendingPathComponent(name, isDirectory: true))
             return true
         } catch {
@@ -146,7 +151,12 @@ final class ShareViewController: UIViewController {
                     name = "\(UUID().uuidString.prefix(8))-\(name)"
                 }
                 do {
-                    try FileManager.default.copyItem(at: file, to: folder.appendingPathComponent(name))
+                    let copied = folder.appendingPathComponent(name)
+                    try FileManager.default.copyItem(at: file, to: copied)
+                    // A copy keeps the protection of what it was copied from.
+                    try FileManager.default.setAttributes(
+                        [.protectionKey: FileProtectionType.complete], ofItemAtPath: copied.path
+                    )
                     answer.resume(returning: name)
                 } catch {
                     answer.resume(returning: nil)

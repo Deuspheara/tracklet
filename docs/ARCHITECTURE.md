@@ -105,3 +105,15 @@ Groups (workspace, team, user, role) are derived from fields by model metadata. 
 
 ## Observability
 `tracing` logs, Prometheus metrics at `/metrics` (`tracklet_mutation_seconds`, `tracklet_mutations_total`, `tracklet_ws_connections`, `tracklet_gap_repairs_total`), Grafana dashboards and, in production, the whole monitoring stack in `monitoring/` (docs/monitoring.md). The server exports traces over OTLP when `OTLP_ENDPOINT` is set (ADR 0016).
+
+## What the phone apps keep
+
+The copy of a workspace on a phone comes from the server and is left out of backups.
+
+- **iOS:** the databases and what the share extension leaves are under complete file protection:
+  they can be read only while the phone is unlocked. Nothing is opened before that. An app that
+  works in the background while the phone is locked would have to revisit this.
+- **Android:** the system's file encryption, in the storage opened by the first unlock. Nothing is
+  put in the storage that is open before it.
+- The apps do not encrypt the database themselves: a key the app can use at any time would add
+  nothing to the system's protection.

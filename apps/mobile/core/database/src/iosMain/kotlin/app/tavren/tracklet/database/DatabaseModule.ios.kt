@@ -2,6 +2,8 @@ package app.tavren.tracklet.database
 
 import androidx.room3.Room
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import platform.Foundation.NSApplicationSupportDirectory
@@ -11,10 +13,11 @@ import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.numberWithBool
+import platform.UIKit.UIApplication
 
 /**
  * The databases live in a folder of their own under Application Support, left out of backups: what
- * they hold comes from the server.
+ * they hold comes from the server. Nothing in it can be read while the phone is locked.
  */
 @OptIn(ExperimentalForeignApi::class)
 private class IosStores : LocalStores {
@@ -28,7 +31,15 @@ private class IosStores : LocalStores {
         checkNotNull(own.path)
     }
 
-    override fun open(name: String): LocalStore = Room.databaseBuilder<TrackletDatabase>("$folder/$name.db").store()
+    override suspend fun awaitReadable() = withContext(Dispatchers.Main.immediate) {
+        awaitProtectedData { UIApplication.sharedApplication.protectedDataAvailable }
+    }
+
+    override fun open(name: String): LocalStore {
+        // Also what an earlier version of the app left there.
+        protectWhileLocked(folder)
+        return Room.databaseBuilder<TrackletDatabase>("$folder/$name.db").store()
+    }
 
     override suspend fun delete(name: String) {
         // SQLite keeps its journal beside the file.
