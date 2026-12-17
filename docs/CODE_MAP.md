@@ -270,7 +270,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2813) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (2814) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (16) - The app's words in the user's language, or else English. `messages_gen` is written from `i18n/`
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (117) - The desktop side of `platform`: the real file system, tokio and SQLite.
@@ -522,7 +522,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/settings/agent_actions/approvals.rs` (130) - What waits for a person's decision, and what agents changed, with its undo.
 - `screens/settings/agent_actions/capture.rs` (165) - Capture-only server answers and open states of the agent actions page
 - `screens/settings/agent_actions/mod.rs` (102) - The agent actions settings page: what waits for a person, runs, what agents changed (and
-- `screens/settings/agent_actions/rules.rs` (283) - The admin's rules: whether agents act, who reaches pull requests, the limits, and the
+- `screens/settings/agent_actions/rules.rs` (287) - The admin's rules: whether agents act, who reaches pull requests, the limits, and the
 - `screens/settings/agent_actions/runs.rs` (207) - Asking the agent for something, and what each run said, used and came to.
 - `screens/settings/agent_actions/state.rs` (43) - State of the agent actions page: what the server last answered, the run opened, and the
 - `screens/settings/connect/actions.rs` (248) - What the "Connect agents" page does: choose, make a key, copy the setup, open the tool.
