@@ -5,8 +5,10 @@
 //! Owns: `registry`, `routes`, `public_routes`, `prune`. Tables: `ai_settings`, `ai_runs`,
 //! `ai_messages`, `ai_tool_calls`, `ai_approvals`, `ai_grants`, `ai_writes`, `ai_gate_locks`.
 //! Parts: `calls` (the pipeline), `link`, `read`, `recap` and `workspace` (tools), `access` (who reaches pull
-//! requests), `by_event` (runs that may remove nothing), `settings` (a workspace's rules), `limits` (what can be limited), `budget` (what
-//! a run used), `spend` (prices), `model` and `stream` (the Claude API), `runs`, `chats` (a conversation as the app shows it), `api`, `privacy` (what of
+//! requests), `by_event` (runs that may remove nothing), `settings` (a workspace's rules),
+//! `limits` (what can be limited), `budget` (what a run used), `spend` (prices), `model` and
+//! `stream` (the Claude API), `runs`, `chats` (a conversation as the app shows it), `api`,
+//! `security` (what was stopped, counted), `privacy` (what of
 //! others' actions a person is shown).
 //! Not allowed: a write that skips the gate; the gate's rules (`tools`); workflows (the
 //! worker's).
@@ -27,6 +29,7 @@ mod recap;
 mod record;
 mod room;
 pub mod runs;
+pub mod security;
 pub mod settings;
 pub(crate) mod signature;
 mod spend;

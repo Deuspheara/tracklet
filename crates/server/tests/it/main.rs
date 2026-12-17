@@ -10,6 +10,7 @@ mod admin;
 mod ai;
 mod ai_domains;
 mod ai_rig;
+mod ai_security;
 mod api_v1_doc;
 mod approval_diff;
 mod attachments;
