@@ -2,7 +2,7 @@
 //! the app by then goes out: soon in the immediate mode, gathered and later in the digest mode,
 //! sooner when something is urgent. Each notification is considered once: a cursor per person
 //! says how far.
-//! Owns: `run`, `due`. Entry points: the server's minute job (and tests, with their own clock).
+//! Owns: `run`, `run_all`, `due`. Entry points: the server's minute job (and tests, with their own clock).
 //! Not allowed: changing synced rows.
 use crate::clock::now_ms;
 use crate::mail;
@@ -239,8 +239,19 @@ async fn over_limit(st: &AppState, ws: Uuid) -> sqlx::Result<bool> {
     Ok(sent >= limit)
 }
 
-/// Send what is due in `ws` at `now` (ms); returns how many mails went out.
-pub async fn run(st: &AppState, ws: Uuid, now: i64) -> anyhow::Result<usize> {
+/// What one person is due in one workspace: to be mailed, with the others they have elsewhere.
+struct Due {
+    ws: Uuid,
+    user: Uuid,
+    address: String,
+    /// Where the cursor goes once it is mailed.
+    upto: i64,
+    waiting: Vec<Pending>,
+}
+
+/// What is due in `ws` at `now` (ms), person by person; notes where things stand for those who
+/// have just switched on, and sets aside what is over the limit of the month.
+async fn due_in(st: &AppState, ws: Uuid, now: i64) -> anyhow::Result<Vec<Due>> {
     let mut tx = st.store.begin(ws).await?;
     let people = tx.find(ModelKind::EmailPrefs, "queue_id", ws).await?;
     let mut recipients = vec![];
@@ -261,7 +272,7 @@ pub async fn run(st: &AppState, ws: Uuid, now: i64) -> anyhow::Result<usize> {
         }
     }
     drop(tx);
-    let mut sent = 0;
+    let mut due_now = vec![];
     for (prefs, user, address) in recipients {
         let enabled = prefs.get("enabled") == Some(&Value::Bool(true));
         let since = match cursor(st, ws, user).await? {
@@ -281,42 +292,120 @@ pub async fn run(st: &AppState, ws: Uuid, now: i64) -> anyhow::Result<usize> {
         ) {
             continue;
         }
+        let upto = waiting.last().map_or(since, |p| p.created_at);
         // Past the limit of the month: what is waiting stays in the app, and is not mailed later.
         if over_limit(st, ws).await? {
-            let upto = waiting.last().map_or(since, |p| p.created_at);
             set_cursor(st, ws, user, upto).await?;
             tracing::info!(%ws, "notification mail limit of the month reached");
             continue;
         }
-        let entries: Vec<Entry> = waiting
+        due_now.push(Due {
+            ws,
+            user,
+            address,
+            upto,
+            waiting,
+        });
+    }
+    Ok(due_now)
+}
+
+async fn workspace_name(st: &AppState, ws: Uuid) -> sqlx::Result<String> {
+    let name = sqlx::query_scalar("SELECT name FROM workspaces_index WHERE workspace_id = $1")
+        .bind(ws)
+        .fetch_optional(&st.pg)
+        .await?;
+    Ok(name.unwrap_or_default())
+}
+
+/// One mail for each address, whatever the number of workspaces it is due in. Returns how many
+/// mails went out.
+async fn deliver(st: &AppState, due_now: Vec<Due>) -> anyhow::Result<usize> {
+    let mut by_address: std::collections::BTreeMap<String, Vec<Due>> = Default::default();
+    for d in due_now {
+        by_address
+            .entry(d.address.to_lowercase())
+            .or_default()
+            .push(d);
+    }
+    let mut sent = 0;
+    for (_, group) in by_address {
+        let mut all: Vec<(Uuid, &Pending)> = group
+            .iter()
+            .flat_map(|d| d.waiting.iter().map(|p| (d.ws, p)))
+            .collect();
+        all.sort_by_key(|(_, p)| p.created_at);
+        // Where two workspaces write to one person, say which is which.
+        let several = group.iter().skip(1).any(|d| d.ws != group[0].ws);
+        let mut names = std::collections::HashMap::new();
+        if several {
+            for d in &group {
+                names.insert(d.ws, workspace_name(st, d.ws).await?);
+            }
+        }
+        let entries: Vec<Entry> = all
             .iter()
             .take(LISTED)
-            .map(|p| p.entry.clone())
+            .map(|(ws, p)| {
+                let mut entry = p.entry.clone();
+                if let Some(name) = names.get(ws).filter(|n| !n.is_empty()) {
+                    entry.detail = format!("{name}: {}", entry.detail);
+                }
+                entry
+            })
             .collect();
-        let more = waiting.len() - entries.len();
+        let more = all.len() - entries.len();
         let message = mail::notification_message(&st.cfg.public_url, &entries, more);
         // About one issue: a reply comments on it (issues from email, when set up).
-        let reply_to = match waiting.as_slice() {
-            [one] => crate::inbound::reply_address(st, ws, one.issue, user).await?,
+        let reply_to = match all.as_slice() {
+            [(ws, one)] => {
+                let user = group
+                    .iter()
+                    .find(|d| d.ws == *ws)
+                    .map_or(Uuid::nil(), |d| d.user);
+                crate::inbound::reply_address(st, *ws, one.issue, user).await?
+            }
             _ => None,
         };
+        let address = &group[0].address;
         match st
             .mailer
-            .send_replying(&address, message, reply_to.as_deref())
+            .send_replying(address, message, reply_to.as_deref())
             .await
         {
             Ok(()) => {
-                let upto = waiting.last().map_or(since, |p| p.created_at);
-                set_cursor(st, ws, user, upto).await?;
-                crate::mail_count::record(&st.pg, Some(ws), crate::mail_count::Kind::Notification)
+                for d in &group {
+                    set_cursor(st, d.ws, d.user, d.upto).await?;
+                }
+                // Counted once, under the workspace with most to say.
+                let busiest = group.iter().max_by_key(|d| d.waiting.len()).map(|d| d.ws);
+                crate::mail_count::record(&st.pg, busiest, crate::mail_count::Kind::Notification)
                     .await;
                 sent += 1;
             }
             // Kept for the next run.
-            Err(e) => tracing::warn!(error = %e, %ws, "notification mail not sent"),
+            Err(e) => tracing::warn!(error = %e, %address, "notification mail not sent"),
         }
     }
     Ok(sent)
+}
+
+/// Send what is due in `ws` at `now` (ms); returns how many mails went out.
+pub async fn run(st: &AppState, ws: Uuid, now: i64) -> anyhow::Result<usize> {
+    deliver(st, due_in(st, ws, now).await?).await
+}
+
+/// Send what is due in every workspace at `now` (ms): a person in several gets one mail. Returns
+/// how many mails went out.
+pub async fn run_all(st: &AppState, now: i64) -> anyhow::Result<usize> {
+    let mut due_now = vec![];
+    for ws in st.store.list_workspaces().await.unwrap_or_default() {
+        match due_in(st, ws, now).await {
+            Ok(found) => due_now.extend(found),
+            Err(e) => tracing::warn!(?e, %ws, "notification mails failed"),
+        }
+    }
+    deliver(st, due_now).await
 }
 
 #[cfg(test)]
