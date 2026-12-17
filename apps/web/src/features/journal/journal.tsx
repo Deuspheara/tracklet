@@ -18,6 +18,7 @@ import { going } from "@/features/settings/agents/words";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { ago } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import { journalOptions, type Who } from "./api";
 
 type Why = NonNullable<Entry["undo"]["why"]>;
@@ -137,8 +138,10 @@ function Line({ entry, head }: { entry: Entry; head: boolean }) {
   const { can, why } = entry.undo;
   const through = entry.actor.type === "agent" ? (entry.via ?? t("journal.agent")) : entry.via;
   const signed = signatureWords(entry.signature);
+  // Said on most lines, so it shows only on hover or keyboard focus. Screen readers always get it.
+  const quiet = why === "not_reversible";
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-6 py-2.5 max-sm:px-3">
+    <li className="group/line flex flex-wrap items-center gap-x-3 gap-y-1 px-6 py-2.5 max-sm:px-3">
       {head && entry.run_id && <GroupRecap run={entry.run_id} />}
       <Avatar name={entry.actor.name} />
       <div className="flex min-w-0 flex-1 basis-52 flex-col">
@@ -160,7 +163,16 @@ function Line({ entry, head }: { entry: Entry; head: boolean }) {
         {signed && <p className="break-words text-xs text-fg-tertiary">{signed}</p>}
       </div>
       <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-        {why && <span className="text-xs text-fg-tertiary">{REASONS[why]}</span>}
+        {why && (
+          <span
+            className={cn(
+              "text-xs text-fg-tertiary",
+              quiet && "opacity-0 group-focus-within/line:opacity-100 group-hover/line:opacity-100",
+            )}
+          >
+            {REASONS[why]}
+          </span>
+        )}
         {why !== "not_reversible" && (
           <Button
             size="sm"
