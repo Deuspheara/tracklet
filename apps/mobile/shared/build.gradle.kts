@@ -73,6 +73,7 @@ kotlin {
             implementation(libs.serialization.json)
             implementation(libs.sentry.kmp)
         }
+        iosMain.dependencies { implementation(project(":core:database")) }
         commonTest.dependencies {
             implementation(project(":core:database"))
             implementation(libs.coroutines.test)
