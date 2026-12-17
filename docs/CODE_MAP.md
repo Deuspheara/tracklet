@@ -269,19 +269,20 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2811) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (2816) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (16) - The app's words in the user's language, or else English. `messages_gen` is written from `i18n/`
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (117) - The desktop side of `platform`: the real file system, tokio and SQLite.
 - `platform/web.rs` (537) - The browser side of `platform`: files in `localStorage`, requests on the page's event loop,
-- `root/external.rs` (288) - Links and notification clicks at the window root: kept while signing in or connecting, then
-- `root/mod.rs` (399) - Root view: owns the sign-in/connecting/ready stage machine and the auth network calls.
+- `root/browser_sign_in.rs` (76) - Passkeys through the browser: asks the server whether it can, opens its page, and trades the
+- `root/external.rs` (313) - Links and notification clicks at the window root: kept while signing in or connecting, then
+- `root/mod.rs` (412) - Root view: owns the sign-in/connecting/ready stage machine and the auth network calls.
 - `root/offline.rs` (59) - Starting without the server: what the server answers at startup, and the saved session's local
 - `root/onboarding.rs` (83) - Workspace onboarding of a signed-in account: accepting an invitation, creating another
 - `root/session.rs` (376) - The saved session's profile, local data paths, the connect flow and the cold-start UI snapshot.
 - `root/sign_out.rs` (297) - Ending the session: connections closed, the server told, the saved session forgotten and the
 - `root/stage.rs` (137) - The root stage machine and its render: cached-snapshot first paint, connecting, login, ready.
-- `root/tests.rs` (363) - The window root against a stand-in HTTP server: request and verify a code, an emailed link
+- `root/tests.rs` (424) - The window root against a stand-in HTTP server: request and verify a code, an emailed link
 - `screens/debug_panel.rs` (77) - Debug overlay: frame time, pool counts and sync state (toggled with the debug action).
 - `screens/drafts.rs` (94) - The Drafts page: saved drafts of new issues, to take up or throw away.
 - `screens/mod.rs` (93) - Rendering, one folder per screen (shell, team_list, board, inbox, issue_detail, settings, ...), plus
@@ -303,19 +304,20 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/agent/parts/steps.rs` (267) - The agent's reasoning and the steps it took: one quiet line each, which opens on what is
 - `screens/agent/parts/turn.rs` (164) - One message of the person's and everything the agent did and said in answer: the bubble, the
 - `screens/archive/mod.rs` (337) - A team's archive: recently deleted issues (restorable for 30 days), archived issues,
-- `screens/auth/actions.rs` (475) - Auth form behaviour: construction, answers from `root`, navigation, submit, keys. The email
-- `screens/auth/capture_steps.rs` (158) - Capture-only entry points for the auth routes (no shell, no fixture workspace).
+- `screens/auth/actions.rs` (481) - Auth form behaviour: construction, answers from `root`, navigation, submit, keys. The email
+- `screens/auth/browser.rs` (102) - Signing in with a passkey through the browser: the waiting screen and its two entry points.
+- `screens/auth/capture_steps.rs` (160) - Capture-only entry points for the auth routes (no shell, no fixture workspace).
 - `screens/auth/code.rs` (91) - Auth/onboarding screen bodies: code.
 - `screens/auth/email.rs` (83) - Auth/onboarding screen bodies: email.
-- `screens/auth/landing.rs` (78) - Auth/onboarding screen bodies: landing.
+- `screens/auth/landing.rs` (95) - Auth/onboarding screen bodies: landing.
 - `screens/auth/link.rs` (94) - Auth/onboarding screen bodies: the confirmation of an emailed sign-in link. It names the
-- `screens/auth/mod.rs` (134) - Sign-in and first-run onboarding screens (landing, email, code, link, join, welcome, workspace, team, invite, tutorial).
+- `screens/auth/mod.rs` (136) - Sign-in and first-run onboarding screens (landing, email, code, browser, link, join, welcome, workspace, team, invite, tutorial).
 - `screens/auth/onboarding_invite.rs` (60) - Auth/onboarding screen bodies: onboarding invite.
 - `screens/auth/onboarding_join.rs` (78) - Auth/onboarding screen bodies: join a workspace with an invitation, for a signed-in account
 - `screens/auth/onboarding_team.rs` (67) - Auth/onboarding screen bodies: onboarding team.
 - `screens/auth/onboarding_workspace.rs` (72) - Auth/onboarding screen bodies: onboarding workspace.
-- `screens/auth/sign_in.rs` (211) - Email sign-in behaviour: the code screen (submit, resend countdown), emailed links (offer,
-- `screens/auth/state.rs` (342) - Auth/onboarding step machine, events and form state.
+- `screens/auth/sign_in.rs` (214) - Email sign-in behaviour: the code screen (submit, resend countdown), emailed links (offer,
+- `screens/auth/state.rs` (355) - Auth/onboarding step machine, events and form state.
 - `screens/auth/tutorial.rs` (226) - Auth/onboarding screen bodies: tutorial.
 - `screens/auth/widgets.rs` (431) - Shared building blocks of the auth screens: buttons, links, fields, headings, corners.
 - `screens/board/actions.rs` (192) - Board keyboard: moving the cursor between cards and columns (keeping it on screen) and moving
@@ -638,14 +640,15 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/api_imports.rs` (140) - Imports from Jira (`crates/server/src/import/runs.rs`): starting one and listing how they went.
 - `services/api_slack.rs` (103) - A person's own Slack settings (`crates/server/src/integrations/slack/link.rs`, ADR 0032):
 - `services/api_webhooks.rs` (218) - The outgoing webhook endpoints (`crates/server/src/outgoing/admin.rs`): the registered
+- `services/app_grant.rs` (66) - Signing in through the browser (passkeys): the app keeps a secret, the browser page gets its
 - `services/bundle.rs` (40) - Whether this process runs from a macOS app bundle (`Tracklet.app`) or as a plain binary.
 - `services/crash_reports.rs` (433) - Crash reports of the official Mac app to Sentry (ADR 0034, docs/sentry.md): panics, and native
-- `services/deep_link.rs` (383) - Deep links (`tracklet://issue/ENG-12`, `tracklet://team-projects/ENG`,
+- `services/deep_link.rs` (388) - Deep links (`tracklet://issue/ENG-12`, `tracklet://team-projects/ENG`,
 - `services/global_hotkey.rs` (166) - A system-wide shortcut (⌃⌥N) that starts a new issue while another app is in front, through
 - `services/launch_config.rs` (100) - Launch settings for an app started from Finder, where shell environment variables are absent:
 - `services/link_previews.rs` (228) - Link previews (TRK-234): the title, provider and thumbnail of a link to Figma, Loom, YouTube,
 - `services/list_prefs.rs` (121) - Persisted layout of the issue lists and boards: collapsed groups per view, hidden and collapsed
-- `services/mod.rs` (39) - Side-effect adapters: HTTP account client, attachments upload/cache, desktop notifications, deep links,
+- `services/mod.rs` (40) - Side-effect adapters: HTTP account client, attachments upload/cache, desktop notifications, deep links,
 - `services/new_issue_link.rs` (146) - Links that open the composer filled in:
 - `services/open_requests.rs` (75) - Requests to open something, coming from outside the window: a `tracklet://` URL handed over by
 - `services/paths.rs` (195) - The user directories Tracklet keeps files in, and the one switch that moves all of them to a
@@ -722,7 +725,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `tests/search_tests.rs` (54) - The search page finds issues by what their comments say, and opens them there.
 - `tests/settings_tests.rs` (290) - Settings and saved-view flows on `TestAppContext`: display options of saved views (apply on open,
 - `tests/sidebar_click_tests.rs` (329) - Real clicks on the sidebar: every row goes where it says, from any view, and lights up.
-- `tests/signin_tests.rs` (231) - Email sign-in screens on `TestAppContext`: the code field, resend, the confirmation of an
+- `tests/signin_tests.rs` (245) - Email sign-in screens on `TestAppContext`: the code field, resend, the confirmation of an
 - `tests/stand_in.rs` (45) - A stand-in for the server's HTTP endpoints, for the settings pages that call them.
 - `tests/subscription_tests.rs` (123) - Credits on the agent screen and Settings, Subscription, against a stand-in server: one that
 - `tests/tab_tests.rs` (147) - Tabs with real clicks and keys (own histories, pinning, closing, ⌘-click, bringing pinned

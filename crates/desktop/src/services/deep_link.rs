@@ -1,6 +1,6 @@
 //! Deep links (`tracklet://issue/ENG-12`, `tracklet://team-projects/ENG`,
-//! `tracklet://page/views`, `tracklet://invite/<code>`, `tracklet://auth/<token>`): parsing and
-//! formatting.
+//! `tracklet://page/views`, `tracklet://invite/<code>`, `tracklet://auth/<token>`,
+//! `tracklet://signin/<code>`): parsing and formatting.
 //!
 //! Owns: `DeepLink`, `ListPage`, `parse`, `format_link`, `comment_of`, `format_comment_link`, `parse_uuid`,
 //! `is_invite_code`, `is_sign_in_token`, `MAX_LINK_LEN`. Pure functions.
@@ -8,6 +8,7 @@
 //! shape is rejected.
 //! Entry points: `parse` (clipboard / OS URL -> target), `format_link` (copy link).
 //! Not allowed: gpui, state access (resolving a link to a view lives in `app/actions/links.rs`).
+use super::app_grant;
 use super::new_issue_link::{self, NewIssueLink};
 use uuid::Uuid;
 
@@ -64,6 +65,8 @@ pub enum DeepLink {
     /// Emailed sign-in token (case sensitive). Never acted on without a confirmation, and it
     /// never changes which server the app talks to.
     SignIn(String),
+    /// The one-time code of a sign-in this app started in the browser (`services::app_grant`).
+    SignInGrant(String),
 }
 
 const SCHEME: &str = "tracklet://";
@@ -174,6 +177,7 @@ pub fn parse(s: &str) -> Option<DeepLink> {
         ),
         "invite" => DeepLink::Invite(is_invite_code(&value).then_some(value)?),
         "auth" => DeepLink::SignIn(is_sign_in_token(&value).then_some(value)?),
+        "signin" => DeepLink::SignInGrant(app_grant::is_grant_code(&value).then_some(value)?),
         _ => return None,
     })
 }
@@ -196,6 +200,7 @@ pub fn format_link(l: &DeepLink) -> String {
         DeepLink::NewIssue(_) => unreachable!("written above"),
         DeepLink::Invite(v) => ("invite".to_string(), v.as_str()),
         DeepLink::SignIn(v) => ("auth".to_string(), v.as_str()),
+        DeepLink::SignInGrant(v) => ("signin".to_string(), v.as_str()),
     };
     format!("{SCHEME}{k}/{v}")
 }

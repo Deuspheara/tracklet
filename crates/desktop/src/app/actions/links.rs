@@ -51,7 +51,7 @@ impl Tracklet {
             self.prompt_invite(code, cx);
             return true;
         }
-        if let DeepLink::SignIn(_) = link {
+        if let DeepLink::SignIn(_) | DeepLink::SignInGrant(_) = link {
             self.refuse_sign_in_link(cx);
             return false;
         }
@@ -131,7 +131,7 @@ impl Tracklet {
             DeepLink::NewIssue(link) => {
                 return (!l.teams.is_empty()).then(|| Destination::Compose(link.clone()));
             }
-            DeepLink::Invite(_) | DeepLink::SignIn(_) => None,
+            DeepLink::Invite(_) | DeepLink::SignIn(_) | DeepLink::SignInGrant(_) => None,
         };
         page.map(Destination::Page)
     }

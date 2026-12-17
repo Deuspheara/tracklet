@@ -51,6 +51,9 @@ gpui_platform = { package = "gpui-pre-platform", version = "=0.3.14", default-fe
 tokio.workspace = true
 reqwest = { version = "=0.13.5", default-features = false, features = ["json", "stream"] }
 dirs = "=7.0.0"
+# Browser sign-in (`services::app_grant`): the secret and its hash.
+rand.workspace = true
+sha2 = "=0.11.1"
 raw-window-handle = "=0.6.2"
 # Only to pick the TLS crypto provider (`services::tls`); the same library reqwest brings.
 rustls = { version = "=0.23.46", default-features = false, features = ["aws_lc_rs"] }

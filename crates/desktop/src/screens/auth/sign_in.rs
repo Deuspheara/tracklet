@@ -84,7 +84,7 @@ impl AuthView {
     pub fn offer_sign_in(&mut self, token: String, window: &mut Window, cx: &mut Context<Self>) {
         if !matches!(
             self.step,
-            Step::Landing | Step::Email | Step::Code | Step::Link
+            Step::Landing | Step::Email | Step::Code | Step::Browser | Step::Link
         ) {
             self.banner = Some(t(i18n::AUTH_BANNER_ALREADY_SIGNED_IN).into());
             cx.notify();
@@ -140,8 +140,11 @@ impl AuthView {
     pub fn fail(&mut self, msg: String, cx: &mut Context<Self>) {
         self.busy = false;
         let lower = msg.to_lowercase();
-        // The first screen has no field to hang an error under.
-        if self.step == Step::Landing
+        // These screens have no field to hang an error under.
+        if self.step == Step::Browser && lower.contains("invalid or expired") {
+            self.banner = Some(t(i18n::AUTH_BROWSER_EXPIRED).into());
+            self.error = None;
+        } else if matches!(self.step, Step::Landing | Step::Browser)
             || lower.contains("too many")
             || lower.contains("rate limit")
             || lower.contains("reach")

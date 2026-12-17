@@ -25,6 +25,8 @@ fn answer(path: &str, body: &str) -> (u16, &'static str) {
         "/auth/peek" => (200, r#"{"email":"ada@example.com"}"#),
         "/auth/verify" if body.contains("ml_good") => (200, r#"{"session_token":"sess_new"}"#),
         "/auth/verify" => (400, r#"{"error":"invalid or expired code"}"#),
+        "/api/web/auth/options" => (200, r#"{"passkeys":true,"app_sign_in":true}"#),
+        "/auth/app-grant" => (200, r#"{"session_token":"sess_browser"}"#),
         // The server of the "down" tests: a proxy answering for a stopped server.
         "/down/me" => (502, "Bad gateway"),
         "/gone/me" => (401, r#"{"error":"unauthorized"}"#),
@@ -214,6 +216,65 @@ fn email_sign_in_link_and_log_out(cx: &mut TestAppContext) {
             r.auth.read(cx).banner.as_deref(),
             Some("You are logged out.")
         );
+    });
+}
+
+/// A `tracklet://signin/` link can come from any web page: it is traded only by the sign-in this
+/// app is waiting for, with the secret whose hash the browser page got.
+#[gpui::test]
+fn browser_sign_in_takes_only_the_code_it_waits_for(cx: &mut TestAppContext) {
+    let _one = one_session();
+    cx.executor().allow_parking();
+    cx.update(|cx| {
+        ui::init(cx);
+        crate::keymap::install(cx);
+    });
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(1)
+        .enable_all()
+        .build()
+        .unwrap();
+    let handle = rt.handle().clone();
+    let (url, seen) = stand_in();
+    let (root, vcx) =
+        cx.add_window_view(move |window, cx| Root::new(handle.clone(), Instant::now(), window, cx));
+    let auth = root.read_with(vcx, |r, _| r.auth.clone());
+    auth.update_in(vcx, |a, w, cx| {
+        a.show_server = true;
+        a.set_server_text(&url, cx);
+        a.submit(w, cx);
+    });
+    wait(&root, vcx, "the passkey button", |r, cx| {
+        r.auth.read(cx).browser_sign_in
+    });
+    let link = "tracklet://signin/0123456789abcdef";
+    let open = |root: &Entity<Root>, vcx: &mut VisualTestContext| {
+        root.update_in(vcx, |r, w, cx| {
+            r.open_external(OpenRequest::Url(link.into()), w, cx)
+        });
+        vcx.run_until_parked();
+    };
+    let traded = |seen: &Seen| {
+        let log = seen.lock().unwrap();
+        log.iter().find(|s| s.contains("app-grant")).cloned()
+    };
+
+    // Nothing is waiting for it.
+    open(&root, vcx);
+    assert_eq!(traded(&seen), None);
+
+    auth.update(vcx, |_, cx| cx.emit(AuthEvent::BrowserSignIn));
+    wait(&root, vcx, "the waiting screen", at(Step::Browser));
+    let page = vcx.opened_url().expect("the page opens");
+    let verifier = auth.read_with(vcx, |a, _| a.verifier.clone().unwrap());
+    assert_eq!(page, crate::services::app_grant::page_url(&url, &verifier));
+    assert!(!page.contains(&verifier), "the secret stays here");
+
+    open(&root, vcx);
+    wait(&root, vcx, "signed in", at(Step::Join));
+    assert!(traded(&seen).unwrap().contains(&verifier));
+    root.read_with(vcx, |r, _| {
+        assert_eq!(r.token.as_deref(), Some("sess_browser"));
     });
 }
 

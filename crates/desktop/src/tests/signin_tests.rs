@@ -229,3 +229,17 @@ fn logging_out_empties_the_forms(cx: &mut TestAppContext) {
         assert_eq!(t.banner.as_deref(), Some("You are logged out."));
     });
 }
+
+#[gpui::test]
+fn a_second_link_is_ignored_while_the_first_is_traded(cx: &mut TestAppContext) {
+    let (view, events, vcx) = boot(cx);
+    view.update_in(vcx, |t, w, cx| {
+        t.start_browser_sign_in(w, cx);
+        t.offer_grant("first".into(), w, cx);
+        t.offer_grant("second".into(), w, cx);
+    });
+    let sent = taken(&events);
+    assert_eq!(sent.len(), 1, "{sent:?}");
+    assert!(sent[0].starts_with("ExchangeGrant { code: \"first\""));
+    view.read_with(vcx, |t, _| assert!(t.busy && t.banner.is_none()));
+}
