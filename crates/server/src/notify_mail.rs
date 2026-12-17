@@ -303,6 +303,10 @@ async fn due_in(st: &AppState, ws: Uuid, now: i64) -> anyhow::Result<Vec<Due>> {
                 continue;
             }
         };
+        // An address that bounced or complained is not written to again.
+        if crate::mail_suppress::is_suppressed(&st.pg, &address).await? {
+            continue;
+        }
         // Nothing for someone away. The cursor stays: on their return, what is still unread is
         // mailed once, and what they read meanwhile never is.
         if inactive(st, &address).await? {

@@ -125,6 +125,12 @@ async fn run(args: Vec<String>, reports: bool) -> anyhow::Result<()> {
         return Ok(());
     }
 
+    if let Some(at) = args
+        .iter()
+        .position(|a| crate::mail_suppress::FLAGS.contains(&a.as_str()))
+    {
+        return crate::mail_suppress::run(&st, &args[at..]).await;
+    }
     if let Some(at) = args.iter().position(|a| {
         [
             crate::operator::ADOPT,

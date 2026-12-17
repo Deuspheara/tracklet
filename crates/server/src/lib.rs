@@ -42,6 +42,7 @@ pub mod mail;
 pub mod mail_count;
 mod mail_error;
 pub mod mail_html;
+pub mod mail_suppress;
 pub mod mcp;
 pub mod measure;
 pub mod notify_mail;
