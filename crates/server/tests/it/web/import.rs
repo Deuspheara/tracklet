@@ -3,6 +3,7 @@ use super::*;
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn a_file_is_imported_measured_and_exported(pool: PgPool) {
+    let db = pool.clone();
     let srv = serve(pool).await;
     let s = seeded(&srv).await;
     let import = format!("{}/import", s.base);
@@ -19,9 +20,23 @@ async fn a_file_is_imported_measured_and_exported(pool: PgPool) {
     assert_eq!(report["problems"].as_array().unwrap().len(), 4, "{report}");
     let list = format!("{}/issues", s.base);
     assert_eq!(s.ada.get(&list).await["total"], 0);
+    let marked = async || -> Vec<String> {
+        sqlx::query_scalar("SELECT row_id::text FROM outside_rows")
+            .fetch_all(&db)
+            .await
+            .unwrap()
+    };
+    assert!(marked().await.is_empty(), "a dry run writes nothing");
 
     let done = s.ada.send(Method::POST, &import, body(false)).await;
     assert_eq!(done["created"].as_array().unwrap().len(), 2);
+    // A file can be a forge's export: its issues are remembered as text from outside.
+    let held = marked().await;
+    let created = done["created"].as_array().unwrap();
+    assert!(
+        created.iter().all(|id| held.contains(&text(id))),
+        "{held:?}"
+    );
     let listed = s.ada.get(&list).await;
     assert_eq!(listed["total"], 2);
     // A second file lands before the first's issues, in its own order.
