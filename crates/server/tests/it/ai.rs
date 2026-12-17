@@ -138,7 +138,7 @@ impl Rig {
         assert_eq!(s, 200, "{j}");
     }
 
-    async fn overview(&self, session: &str) -> J {
+    pub(crate) async fn overview(&self, session: &str) -> J {
         let path = format!("/workspaces/{}/ai", self.ws);
         let (s, j) = self.srv.call(Method::GET, &path, Some(session), None).await;
         assert_eq!(s, 200, "{j}");

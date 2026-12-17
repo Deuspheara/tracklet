@@ -8,9 +8,11 @@
 //! Not allowed: IO, storage, or the product's rules: tools are implemented by the server.
 mod gate;
 mod output;
+mod shown;
 
 pub use gate::{BatchGrant, Decision, Gate, Limits, Policy, Refusal, Written};
 pub use output::odd;
+pub use shown::inert;
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};

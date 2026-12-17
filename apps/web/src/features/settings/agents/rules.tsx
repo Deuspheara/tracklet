@@ -23,6 +23,7 @@ interface Change {
   confirm_writes?: boolean;
   pull_request_access?: z.infer<typeof pullAccess>;
   link_without_approval?: boolean;
+  allowed_domains?: string[];
   limits?: Record<string, number | null>;
 }
 
@@ -93,6 +94,26 @@ export function Rules({ settings }: { settings: Settings }) {
                       disabled={settings.confirm_writes}
                       onCheckedChange={(link_without_approval) =>
                         save.mutate({ link_without_approval })
+                      }
+                    />
+                  </Setting>,
+                ]),
+            ...(settings.allowed_domains === undefined
+              ? []
+              : [
+                  <Setting
+                    key="domains"
+                    title={t("agentSettings.rules.domains")}
+                    description={t("agentSettings.rules.domains.description")}
+                  >
+                    <EditableText
+                      aria-label={t("agentSettings.rules.domains")}
+                      className="w-64 text-right"
+                      placeholder="docs.example.com"
+                      required={false}
+                      value={settings.allowed_domains.join(", ")}
+                      onSave={(text) =>
+                        save.mutate({ allowed_domains: text.split(/[\s,]+/).filter(Boolean) })
                       }
                     />
                   </Setting>,

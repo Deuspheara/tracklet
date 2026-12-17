@@ -130,6 +130,21 @@ describe("Rules", () => {
     expect(screen.getByRole("switch", name)).toHaveAttribute("aria-disabled", "true");
   });
 
+  it("saves the trusted domains as a list", async () => {
+    const sent = server({ saved: true });
+    inside(<Rules settings={{ ...settings, allowed_domains: ["a.example"] }} />);
+    const field = screen.getByRole("textbox", { name: "Trusted domains" });
+    expect(field).toHaveValue("a.example");
+    await userEvent.clear(field);
+    await userEvent.type(field, "a.example, docs.b.example{Enter}");
+    await vi.waitFor(() =>
+      expect(sent[0]?.[1]).toEqual({
+        ...base,
+        allowed_domains: ["a.example", "docs.b.example"],
+      }),
+    );
+  });
+
   it("saves a limit in the server's units and puts it back to the default", async () => {
     const sent = server({ saved: true });
     inside(<Rules settings={settings} />);

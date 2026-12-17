@@ -214,6 +214,8 @@
   "agentSettings.rules.link": "Lier les pull requests sans approbation",
   "agentSettings.rules.link.noEffect": "Sans effet tant que chaque modification est approuvée.",
   "agentSettings.rules.link.description": "Les liens, et le commentaire publié avec eux, passent jusqu’à la limite horaire. Un commentaire ne peut pas être annulé.",
+  "agentSettings.rules.domains": "Domaines de confiance",
+  "agentSettings.rules.domains.description": "Séparés par des virgules. Les liens vers d’autres sites attendent une approbation dans ce que les agents écrivent, et ne sont pas cliquables dans les conversations. Nommez chaque sous-domaine.",
   "agentSettings.rules.pulls": "Pull requests par les agents",
   "agentSettings.rules.pulls.description": "Qui peut demander à un agent de lire, lier ou commenter une pull request d’un dépôt connecté. Les admins toujours, les invités jamais.",
   "agentSettings.rules.pulls.githubTeams": "Les équipes qui utilisent GitHub",

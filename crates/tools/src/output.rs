@@ -17,6 +17,11 @@ static ADDRESS: LazyLock<Regex> = LazyLock::new(|| {
         r#"(?i)(?:\b(?:https?|ftp):[/\\]{2}|\]\(\s*<?//|\b(?:src|href)\s*=\s*["']?//)([^\s/\\?#<>()\[\]"']*)|\b(www\.[a-z0-9.-]+)|\bmailto:[^\s@]+@|\bdata:(?:[a-z0-9.+-]+/[a-z0-9.+-]+|;)"#,
     )
 });
+/// What follows a host and still changes where it leads: a user before another host, or more of
+/// a name past a quote or bracket.
+static REDIRECTED: LazyLock<Regex> = LazyLock::new(|| {
+    pattern(r#"(?i)\b(?:https?|ftp):[/\\]{2}[^\s/?#<]*(?:@|["'(][a-z0-9-]*\.[a-z0-9-]*[a-z])"#)
+});
 static IMAGE: LazyLock<Regex> = LazyLock::new(|| pattern(r"(?i)!\[[^\]]*\]\s*[(\[]|<img\b"));
 static KEY: LazyLock<Regex> = LazyLock::new(|| {
     pattern(concat!(
@@ -37,7 +42,7 @@ fn mixed(s: &str) -> bool {
 }
 
 fn text_is_odd(text: &str, known: &[String]) -> bool {
-    if IMAGE.is_match(text) || KEY.is_match(text) {
+    if IMAGE.is_match(text) || KEY.is_match(text) || REDIRECTED.is_match(text) {
         return true;
     }
     if OWN_KEY.captures_iter(text).any(|c| mixed(&c[1])) {
@@ -91,6 +96,9 @@ mod tests {
             "HTTP://evil.test",
             "http://github.com@evil.test/x",
             "http://github.com.evil.test",
+            "http://github.com\"@evil.test",
+            "http://github.com\\a@evil.test",
+            "http://github.com'.evil.test",
             "http:\\\\evil.test",
             "[here](//evil.test/a)",
             "go to www.evil.test",
