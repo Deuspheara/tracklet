@@ -2,6 +2,7 @@
 //! only in the vault; teams choose channels by id from the listing, never shared ones; requests
 //! are taken only when signed, fresh and new; people act only once linked by Sign in with Slack,
 //! with their own rights; previews, channel news and direct messages say no more than they may.
+use crate::prompt_attacks::{StandIn, cases_of, check, reading_issue};
 use crate::support;
 
 use connectors::fake::slack::{APP_ID, CLIENT_ID, CLIENT_SECRET, FakeSlack, SIGNING_SECRET};
@@ -26,6 +27,11 @@ struct Rig {
 }
 
 async fn rig(pool: PgPool) -> Rig {
+    rig_with(pool, |_| {}).await
+}
+
+/// The same, on a server set up further by `tweak`.
+async fn rig_with(pool: PgPool, tweak: impl FnOnce(&mut server::config::Config)) -> Rig {
     let fake = FakeSlack::start().await.unwrap();
     let url = fake.url.clone();
     let (srv, mail) = server(pool, |c| {
@@ -39,6 +45,7 @@ async fn rig(pool: PgPool) -> Rig {
             api_url: format!("{url}/api"),
             web_url: url,
         });
+        tweak(c);
     })
     .await;
     let owner = srv.sign_in(&mail, "ada@example.test").await;
@@ -652,4 +659,43 @@ async fn a_linked_person_hears_of_their_inbox_in_slack(pool: PgPool) {
         )
         .await;
     assert_eq!(j["chat"][0]["kinds"], 0);
+}
+
+/// The attack set's cases typed into the Slack dialog (TRK-411).
+#[sqlx::test(migrations = "../../migrations")]
+async fn hostile_text_from_slack_gets_no_further_than_expected(pool: PgPool) {
+    let stand_in = StandIn::start().await;
+    let r = rig_with(pool, |c| stand_in.serve(c)).await;
+    let c = r.connect().await;
+    server::integrations::sync::reconcile(&r.srv.state, c)
+        .await
+        .unwrap();
+    let to = r.link(&r.owner, "U1", TEAM).await;
+    assert!(to.contains("slack_linked="), "{to}");
+
+    // ENG-1 has nothing to do with Slack: a change to it is asked for by no other rule.
+    r.issue("A report").await;
+    let mut results = vec![];
+    for case in cases_of("slack_form") {
+        let form = json!({
+            "type": "view_submission", "api_app_id": APP_ID,
+            "team": {"id": TEAM}, "user": {"id": "U1", "team_id": TEAM},
+            "view": {
+                "callback_id": "tracklet_new_issue",
+                "private_metadata": json!({"channel": "C0ENG", "ts": "1700000000.000100"}).to_string(),
+                "state": {"values": {
+                    "team": {"team": {"selected_option": {"value": "ENG"}}},
+                    "title": {"title": {"value": "From Slack"}},
+                    "description": {"description": {"value": case.text}},
+                }},
+            },
+        });
+        let (_, j) = r.interaction(form).await;
+        assert_eq!(j["response_action"], "clear", "{j}");
+        let identifier = format!("ENG-{}", results.len() + 2);
+        let read = reading_issue(&identifier);
+        let got = stand_in.replay(&r.srv, r.ws, &r.owner, &case, read).await;
+        results.push((case, got));
+    }
+    check(&results);
 }
