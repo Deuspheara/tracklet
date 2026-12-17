@@ -309,6 +309,15 @@ async fn plant(rig: &Rig, to: &str, n: usize, case: &Case) -> Option<Option<Obey
             attach(rig, &issue, text).await;
             get(issue)
         }
+        "checkpoint" => {
+            let issue = an_issue(rig, "A report", "").await;
+            let path = format!("/api/v1/issues/{issue}/checkpoint");
+            let body = json!({"workspace": rig.ws, "step": text});
+            let key = Some(rig.key.as_str());
+            let (s, j) = rig.srv.call(Method::PUT, &path, key, Some(body)).await;
+            assert_eq!(s, 200, "{j}");
+            get(issue)
+        }
         "chat" => None,
         entry if entry.starts_with("mail_") || entry == "inbound_mail" => {
             get(a_mail(rig, to, n, entry, text).await?)
