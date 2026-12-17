@@ -8,6 +8,7 @@ mod access;
 mod account_deletion;
 mod admin;
 mod ai;
+mod ai_addresses;
 mod ai_domains;
 mod ai_rig;
 mod api_v1_doc;

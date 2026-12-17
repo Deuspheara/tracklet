@@ -171,6 +171,19 @@ fn lines(input: &J) -> String {
         .join("\n")
 }
 
+/// A member's address stays on the server: the model and the call log get names and ids. Finding
+/// someone by address still works, as the tool matches it before answering.
+fn without_addresses(value: &mut J) {
+    match value {
+        J::Object(map) => {
+            map.remove("email");
+            map.values_mut().for_each(without_addresses);
+        }
+        J::Array(items) => items.iter_mut().for_each(without_addresses),
+        _ => {}
+    }
+}
+
 /// `value` made short enough to send: long lists lose their ends, long text is cut.
 fn fitted(mut value: J) -> J {
     for _ in 0..12 {
@@ -429,7 +442,8 @@ impl Tool for WorkspaceTool {
                 return Err(e);
             }
         }
-        let answer = self.ask(ctx, self.spec.name, input).await?;
+        let mut answer = self.ask(ctx, self.spec.name, input).await?;
+        without_addresses(&mut answer);
         let undo = (self.spec.undo == UndoKind::Inverse)
             .then(|| {
                 answer["identifier"]
