@@ -321,6 +321,15 @@ pub async fn advance(st: &AppState, id: Uuid) -> Result<CallState, CallError> {
         let problem = || call.problem.clone().unwrap_or_default();
         match call.status.as_str() {
             "proposed" => {
+                // Not offering the tool is not enough: a model can name it all the same.
+                if let Some(run) = call.run
+                    && super::workspace::removes(&call.tool)
+                    && super::by_event::started(&st.pg, run).await?
+                {
+                    let why = "a run started by an event removes nothing";
+                    settle(st, id, "refused", Some(why)).await?;
+                    continue;
+                }
                 let registry = super::registry(st);
                 let Some(tool) = registry.get(&call.tool) else {
                     settle(st, id, "failed", Some("there is no such tool")).await?;
