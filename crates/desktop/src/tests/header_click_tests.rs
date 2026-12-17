@@ -67,6 +67,9 @@ fn press(
         t.proj.menu = None;
         t.proj.dlg = None;
         t.inbox_ui.menu = None;
+        // An earlier click's notice expiring as the next one arrives would leave the count
+        // unchanged: each click starts with none, so a notice seen afterwards is its own.
+        t.toasts.clear();
     });
     go(view, vcx, View::Gallery);
     go(view, vcx, page.clone());
