@@ -66,6 +66,7 @@ mod push;
 mod recap;
 mod registry;
 mod reindex;
+mod retention;
 mod review;
 mod roles;
 mod selling;

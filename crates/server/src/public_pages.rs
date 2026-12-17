@@ -17,15 +17,17 @@ use base64::Engine as _;
 use sha2::{Digest, Sha256};
 
 /// When the wording below last changed.
-const UPDATED: &str = "17 December 2026";
+const UPDATED: &str = "18 December 2026";
 /// How long the log of changes keeps what it recorded.
 // PLACEHOLDER (TRK-172): the period is the operator's to set (Quentin). Until then the page says
 // only that it is shortened, as before; put the number of days here when it is decided.
 const CHANGE_LOG_KEPT: &str = "The log of changes keeps what it recorded until it is shortened.";
 /// Added to the privacy page of a server whose members can ask an agent to act.
-const AGENT_KEPT: &str = "<li>What agents did for you (each action, with what it was given and \
-what it returned), what you asked a run to do and its final answer. The run’s messages are \
-deleted after 90 days; the actions, the request and the final answer are not deleted then.</li>";
+const AGENT_KEPT: &str = "<li>What you asked an agent run to do, its messages and its final \
+answer, deleted after 90 days.</li><li>What agents did for you (each action, with what it was \
+given and what it returned, and who approved it), deleted after a year, or later while its \
+conversation is in use. Where an action changed something kept in a history, who did it and who \
+approved it stay with that history.</li>";
 const AGENT_SENT: &str = "<li>If a member asks the agent to do something, the request and what the \
 agent reads to do it (issues, and the titles and descriptions of pull requests) are sent to \
 Anthropic, which runs the model.</li>";
@@ -155,7 +157,8 @@ address, removed within two days. Sign-in codes are kept as hashes and expire af
 </li>\
 <li>The list of people you block.</li>\
 <li>If you report content, the report, the reported text and who sent it, for up to 12 months.\
-</li>{kept}</ul>\
+</li>\
+<li>An invitation nobody accepted, deleted 30 days after it expires.</li>{kept}</ul>\
 <h2>Who sees it</h2><p>Members of a workspace see what is in it, within the teams they may read. \
 Tools that a member connects with a key can read what that key allows. Whoever runs the server can \
 read what it holds. Nothing is sold, and neither the server nor the apps contain advertising or \

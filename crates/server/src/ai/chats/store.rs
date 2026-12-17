@@ -23,7 +23,7 @@ pub(super) async fn chats(
     sqlx::query_as!(
         Chat,
         r#"SELECT coalesce(chat, id) AS "id!",
-                  (array_agg(prompt ORDER BY created_at, id))[1] AS "title!",
+                  (array_agg(prompt ORDER BY prompt = '', created_at, id))[1] AS "title!",
                   (array_agg(status ORDER BY created_at DESC, id DESC))[1] AS "status!",
                   (extract(epoch FROM max(created_at)) * 1000)::bigint AS "used!"
            FROM ai_runs WHERE workspace_id = $1 AND created_by = $2

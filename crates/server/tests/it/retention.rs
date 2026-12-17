@@ -1,0 +1,181 @@
+//! What is deleted after its period, and what has to stay (TRK-471). Invented data only.
+use crate::ai::{Rig, rig};
+use crate::approval_diff::{asking_first, asks};
+use crate::signature::{approve, line};
+use serde_json::{Value as J, json};
+use server::ai::calls::{self, NewCall};
+use sqlx::PgPool;
+use tools::Grant;
+use uuid::Uuid;
+
+async fn sql(rig: &Rig, text: &'static str) {
+    sqlx::query(text).execute(&rig.srv.state.pg).await.unwrap();
+}
+
+async fn count(rig: &Rig, text: &'static str) -> i64 {
+    sqlx::query_scalar(text)
+        .fetch_one(&rig.srv.state.pg)
+        .await
+        .unwrap()
+}
+
+/// Everything the agent did and said, moved `days` into the past.
+async fn age(rig: &Rig, days: i32) {
+    for table in ["ai_runs", "ai_messages", "ai_tool_calls"] {
+        let text =
+            format!("UPDATE {table} SET created_at = created_at - make_interval(days => $1)");
+        sqlx::query(sqlx::AssertSqlSafe(text))
+            .bind(days)
+            .execute(&rig.srv.state.pg)
+            .await
+            .unwrap();
+    }
+}
+
+async fn prune(rig: &Rig) {
+    server::ai::prune(&rig.srv.state.pg).await.unwrap();
+}
+
+async fn a_read(rig: &Rig, run: Option<Uuid>) {
+    let call = NewCall {
+        id: Uuid::now_v7(),
+        workspace: rig.ws,
+        on_behalf_of: rig.me,
+        grant: Grant {
+            read: true,
+            write: false,
+        },
+        run,
+        token: None,
+        app_grant: None,
+        tool: "get_issue".into(),
+        input: json!({"issue": "ENG-1"}),
+        model_ref: None,
+    };
+    calls::start(&rig.srv.state, call).await.unwrap();
+}
+
+const ASKED: &str = "SELECT count(*) FROM ai_runs WHERE prompt <> ''";
+const CALLS: &str = "SELECT count(*) FROM ai_tool_calls";
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn what_was_asked_goes_after_90_days_and_actions_after_a_year(pool: PgPool) {
+    let rig = rig(pool, 1).await;
+    let run = rig.a_run(rig.me).await;
+    a_read(&rig, Some(run)).await;
+    sql(
+        &rig,
+        "UPDATE ai_runs SET status = 'done', summary = 'invented answer',
+             recap = '{\"left\": \"nothing\"}', cost_micro_usd = 7",
+    )
+    .await;
+
+    age(&rig, 89).await;
+    prune(&rig).await;
+    assert_eq!(count(&rig, ASKED).await, 1);
+
+    age(&rig, 2).await;
+    prune(&rig).await;
+    assert_eq!(count(&rig, ASKED).await, 0);
+    let text = "SELECT count(*) FROM ai_runs WHERE summary IS NOT NULL OR recap IS NOT NULL";
+    assert_eq!(count(&rig, text).await, 0);
+    assert_eq!(count(&rig, "SELECT count(*) FROM ai_messages").await, 0);
+    // The run stays with what it cost, and the action with what it was given.
+    let paid = "SELECT count(*) FROM ai_runs WHERE cost_micro_usd = 7";
+    assert_eq!(count(&rig, paid).await, 1);
+    let given = "SELECT count(*) FROM ai_tool_calls WHERE input <> '{}'";
+    assert_eq!(count(&rig, given).await, 1);
+
+    age(&rig, 275).await;
+    prune(&rig).await;
+    assert_eq!(count(&rig, CALLS).await, 0);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_run_still_going_and_a_chat_in_use_keep_what_they_need(pool: PgPool) {
+    let rig = rig(pool, 1).await;
+    let old = rig.a_run(rig.me).await;
+    a_read(&rig, Some(old)).await;
+    age(&rig, 400).await;
+    // Still running: what was asked and done stays.
+    prune(&rig).await;
+    assert_eq!(count(&rig, ASKED).await, 1);
+    assert_eq!(count(&rig, CALLS).await, 1);
+
+    let next = rig.a_run(rig.me).await;
+    sqlx::query("UPDATE ai_runs SET chat = $1 WHERE id = $2")
+        .bind(old)
+        .bind(next)
+        .execute(&rig.srv.state.pg)
+        .await
+        .unwrap();
+    sql(&rig, "UPDATE ai_runs SET status = 'done'").await;
+    prune(&rig).await;
+    // The earlier run's words go; its action stays while the chat goes on.
+    assert_eq!(count(&rig, ASKED).await, 1);
+    assert_eq!(count(&rig, CALLS).await, 1);
+
+    age(&rig, 91).await;
+    prune(&rig).await;
+    assert_eq!(count(&rig, CALLS).await, 0);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_history_still_says_who_did_and_approved_a_change_after_a_year(pool: PgPool) {
+    let rig = asking_first(pool, 1).await;
+    let input = json!({"issue": "ENG-1", "state": "Done"});
+    let (id, asked) = asks(&rig, None, "move_state", input).await;
+    approve(&rig, id, &asked, json!({"approve": true})).await;
+    a_read(&rig, None).await;
+    let before = line(&rig, &rig.owner, "ENG-1", "state_id").await;
+    assert_eq!(before["signature"]["validated_by"], "ada", "{before}");
+
+    age(&rig, 366).await;
+    prune(&rig).await;
+    prune(&rig).await;
+
+    // The read signs nothing and goes; the change keeps its signature and loses its content.
+    assert_eq!(count(&rig, CALLS).await, 1);
+    let content = "SELECT count(*) FROM ai_tool_calls
+                   WHERE input <> '{}' OR result IS NOT NULL OR preview IS NOT NULL
+                      OR undo IS NOT NULL";
+    assert_eq!(count(&rig, content).await, 0);
+    let said = "SELECT count(*) FROM ai_approvals WHERE why <> '' OR preview <> '{}'";
+    assert_eq!(count(&rig, said).await, 0);
+    let after = line(&rig, &rig.owner, "ENG-1", "state_id").await;
+    assert_eq!(after["signature"], before["signature"], "{after}");
+    assert_ne!(after["signature"], J::Null);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn only_an_invitation_nobody_accepted_goes_30_days_after_it_expired(pool: PgPool) {
+    let rig = rig(pool, 1).await;
+    for (email, expired_days, accepted) in [
+        ("kept@example.test", 29, false),
+        ("gone@example.test", 31, false),
+        ("joined@example.test", 400, true),
+    ] {
+        sqlx::query(
+            "INSERT INTO invitations (token_hash, workspace_id, email, role, invited_by, expires_at,
+                                      accepted_at)
+             VALUES (convert_to($1, 'UTF8'), $2, $1, 2, $3, now() - make_interval(days => $4),
+                     CASE WHEN $5 THEN now() END)",
+        )
+        .bind(email)
+        .bind(rig.ws)
+        .bind(rig.me)
+        .bind(expired_days)
+        .bind(accepted)
+        .execute(&rig.srv.state.pg)
+        .await
+        .unwrap();
+    }
+    server::signin::prune(&rig.srv.state.pg).await.unwrap();
+    let left: Vec<String> = sqlx::query_scalar(
+        "SELECT email::text FROM invitations WHERE email LIKE '%@example.test' ORDER BY 1",
+    )
+    .fetch_all(&rig.srv.state.pg)
+    .await
+    .unwrap();
+    assert_eq!(left, ["joined@example.test", "kept@example.test"]);
+}

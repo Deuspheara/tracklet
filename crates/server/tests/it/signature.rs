@@ -12,7 +12,7 @@ use tools::Grant;
 use uuid::Uuid;
 
 /// The journal's line of `field` on issue `named`, as `session` is shown it.
-async fn line(rig: &Rig, session: &str, named: &str, field: &str) -> J {
+pub(crate) async fn line(rig: &Rig, session: &str, named: &str, field: &str) -> J {
     let all = journal(rig, session, "").await;
     let of_issue: Vec<J> = all
         .into_iter()
@@ -21,7 +21,7 @@ async fn line(rig: &Rig, session: &str, named: &str, field: &str) -> J {
     entry(&of_issue, "change", Some(field)).clone()
 }
 
-async fn approve(rig: &Rig, id: Uuid, asked: &J, body: J) {
+pub(crate) async fn approve(rig: &Rig, id: Uuid, asked: &J, body: J) {
     let (s, j) = decide(rig, asked, body).await;
     assert_eq!((s, j["decided"].as_str()), (200, Some("taken")), "{j}");
     let state = calls::advance(&rig.srv.state, id).await.unwrap();
