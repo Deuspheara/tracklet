@@ -112,10 +112,14 @@ async fn a_preview_shows_the_boards_figures_and_saves_nothing(pool: PgPool) {
 
     let options = get(&srv, &at("dashboard-options"), &ada).await;
     assert_eq!(options["kinds"], json!(["columns", "trend", "number"]));
-    assert_eq!(options["teams"], json!(["ENG"]), "{options}");
-    assert_eq!(options["views"], json!(["Urgent"]), "{options}");
+    assert_eq!(options["teams"][0]["key"], "ENG", "{options}");
+    assert_eq!(options["teams"].as_array().unwrap().len(), 1, "{options}");
+    assert_eq!(
+        options["views"],
+        json!([{"id": view["id"], "name": "Urgent"}])
+    );
     let all = get(&srv, &at("dashboard-options"), &reader).await;
-    assert_eq!(all["teams"], json!(["ENG", "HID"]), "{all}");
+    assert_eq!(all["teams"][1]["key"], "HID", "{all}");
 
     // An agent reads the same choices through its tool.
     let call = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
@@ -208,6 +212,17 @@ async fn a_preview_shows_the_boards_figures_and_saves_nothing(pool: PgPool) {
         assert_eq!(s, 400, "{j}");
         assert!(j.to_string().contains(said), "{j}");
     }
+    // The reader's date and no other.
+    let body = json!({"workspace": ws, "today": 1_000_000});
+    let (s, j) = srv
+        .call(
+            Method::POST,
+            "/api/v1/dashboard-preview",
+            Some(&reader),
+            Some(body),
+        )
+        .await;
+    assert_eq!(s, 400, "{j}");
     // Without charts, those a new dashboard starts with; and still no dashboard.
     let body = json!({"workspace": ws});
     let plain = post(&srv, "/api/v1/dashboard-preview", &reader, body).await;

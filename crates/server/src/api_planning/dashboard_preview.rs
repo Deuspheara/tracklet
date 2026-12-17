@@ -8,7 +8,7 @@ use super::{context, live};
 use crate::api::{View, Ws};
 use crate::api_doc::ErrorBody;
 use crate::web::Workspace;
-use crate::web::issues::{InsightParams, Insights, ListParams, figures};
+use crate::web::issues::{DAY_MS, InsightParams, ListParams, Selection, admitted, charted};
 use crate::{error::*, state::*};
 use axum::{
     Json, Router,
@@ -18,6 +18,7 @@ use axum::{
 use model::*;
 use serde::Deserialize;
 use serde_json::{Value as J, json};
+use std::collections::{HashMap, hash_map::Entry};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -39,14 +40,14 @@ pub(super) fn routes() -> Router<AppState> {
 )]
 async fn options(State(st): State<AppState>, a: Authed, Query(q): Query<Ws>) -> ApiResult<Json<J>> {
     let (_, v) = context(&st, &a, q.workspace).await?;
-    let named = |kind: ModelKind, field: &str, keep: fn(&Row) -> bool| {
-        let mut names: Vec<&str> = v
-            .of(kind)
-            .filter(|r| keep(r))
-            .map(|r| r.str(field))
-            .collect();
-        names.sort_by_key(|n| n.to_lowercase());
-        names
+    // With what names one apart: two projects or views may share a name.
+    let named = |kind: ModelKind, key: &str, keep: fn(&Row) -> bool| {
+        let mut found: Vec<&Row> = v.of(kind).filter(|r| keep(r)).collect();
+        found.sort_by_key(|r| (r.str(key).to_lowercase(), r.id));
+        found
+            .iter()
+            .map(|r| json!({ "id": r.id, key: r.str(key) }))
+            .collect::<Vec<J>>()
     };
     Ok(Json(json!({
         "kinds": KINDS,
@@ -67,7 +68,7 @@ struct Asked {
     workspace: Option<Uuid>,
     /// Absent: the charts a new dashboard starts with.
     tiles: Option<Vec<Tile>>,
-    /// The reader's date, as days since 1970-01-01.
+    /// The reader's date, as days since 1970-01-01: within a day of the server's.
     today: Option<i64>,
 }
 
@@ -91,24 +92,59 @@ async fn preview(
             "a preview takes 1 to {MOST_CHARTS} charts"
         )));
     }
+    // A reader's own date is at most a day from the server's.
+    let now = st.engine.clock.now_ms().div_euclid(DAY_MS);
+    if b.today.is_some_and(|day| day.abs_diff(now) > 1) {
+        return Err(ApiError::bad("today must be the reader's date"));
+    }
     let tiles = asked
         .iter()
         .map(|t| stored(&v, t))
         .collect::<ApiResult<Vec<J>>>()?;
     let ws = Workspace::open(st.clone(), a, ctx.workspace_id).await?;
-    let today = b.today;
-    let tiles = tiles
-        .into_iter()
-        .map(|tile| {
-            let figures = counted(&v, &ws, &tile, today)?;
-            Ok(json!({ "tile": tile, "figures": figures }))
-        })
-        .collect::<ApiResult<Vec<J>>>()?;
-    Ok(Json(json!({ "tiles": tiles })))
+    // Charts of the same issues pick them once.
+    let mut picked: HashMap<String, Selection> = HashMap::new();
+    for tile in &tiles {
+        if let Entry::Vacant(at) = picked.entry(tile["scope"].to_string()) {
+            at.insert(admitted(&ws, &counted(&v, tile, b.today), &[])?);
+        }
+    }
+    let shown = drawn(&ws, &picked, tiles, b.today)?;
+    Ok(Json(json!({ "tiles": shown })))
 }
 
-/// The figures of a stored chart, asked for as the browser app asks for them.
-fn counted(v: &View, ws: &Workspace, tile: &J, today: Option<i64>) -> ApiResult<Insights> {
+/// The figures of each chart, side by side: one after the other they are too slow to watch
+/// on a large workspace, and the browser app already asks for them all at once.
+fn drawn(
+    ws: &Workspace,
+    picked: &HashMap<String, Selection>,
+    tiles: Vec<J>,
+    today: Option<i64>,
+) -> ApiResult<Vec<J>> {
+    std::thread::scope(|scope| {
+        let drawing: Vec<_> = tiles
+            .into_iter()
+            .map(|tile| {
+                scope.spawn(move || {
+                    let selection = &picked[&tile["scope"].to_string()];
+                    let figures = charted(ws, selection, today, &asked_of(&tile)?)?;
+                    Ok(json!({ "tile": tile, "figures": figures }))
+                })
+            })
+            .collect();
+        drawing
+            .into_iter()
+            .map(|chart| {
+                chart
+                    .join()
+                    .unwrap_or_else(|_| Err(ApiError::internal("a chart failed")))
+            })
+            .collect()
+    })
+}
+
+/// The issues a stored chart counts, asked for as the browser app asks for them.
+fn counted(v: &View, tile: &J, today: Option<i64>) -> ListParams {
     let id = |of: &str| {
         tile["scope"][of]
             .as_str()
@@ -124,17 +160,21 @@ fn counted(v: &View, ws: &Workspace, tile: &J, today: Option<i64>) -> ApiResult<
         params.team = view.id_field("team_id");
         params.filter = Some(view.str("filter").to_string()).filter(|f| !f.is_empty());
     }
+    params
+}
+
+/// What a stored chart measures, and by what.
+fn asked_of(tile: &J) -> ApiResult<InsightParams> {
     // Columns alone are stacked, and only by another property than their own.
     let segment = tile["segment"]
         .as_str()
         .filter(|s| tile["kind"] == "columns" && Some(*s) != tile["slice"].as_str());
-    let asked: InsightParams = serde_json::from_value(json!({
+    serde_json::from_value(json!({
         "measure": tile["measure"],
         "by": tile["slice"].as_str().map(grouping_name),
         "segment": segment.map(grouping_name),
     }))
-    .map_err(|e| ApiError::internal(e.to_string()))?;
-    figures(ws, &params, &asked)
+    .map_err(|e| ApiError::internal(e.to_string()))
 }
 
 /// A slice as display options name their grouping: "status" is "Status".

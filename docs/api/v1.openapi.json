@@ -5766,7 +5766,7 @@
               "null"
             ],
             "format": "int64",
-            "description": "The reader's date, as days since 1970-01-01."
+            "description": "The reader's date, as days since 1970-01-01: within a day of the server's."
           },
           "workspace": {
             "type": [

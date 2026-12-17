@@ -5,7 +5,7 @@
 use super::display::{Display, Grouping};
 use super::group::{Grouper, Heading};
 use super::history;
-use super::select::{DAY_MS, ListParams, Selected, select};
+use super::select::{DAY_MS, ListParams, Selected, Selection, select};
 use crate::error::*;
 use crate::web::common::ErrorBody;
 use crate::web::workspace::Workspace;
@@ -108,9 +108,28 @@ pub async fn insights(
 }
 
 /// The figures of one chart, over what `ws`'s caller may read.
-pub(crate) fn figures(
-    ws: &Workspace,
+fn figures(ws: &Workspace, params: &ListParams, asked: &InsightParams) -> ApiResult<Insights> {
+    let by = asked.by.as_deref().map(grouping).transpose()?;
+    let segment = asked.segment.as_deref().map(grouping).transpose()?;
+    let needed: Vec<Grouping> = [by, segment].into_iter().flatten().collect();
+    charted(ws, &admitted(ws, params, &needed)?, params.today, asked)
+}
+
+/// The issues a chart of `params` counts. Charts with the same parameters can share them.
+pub(crate) fn admitted<'a>(
+    ws: &'a Workspace,
     params: &ListParams,
+    grouped_by: &[Grouping],
+) -> ApiResult<Selection<'a>> {
+    let display = Display::parse(params.display.as_deref());
+    select(ws, params, &display, grouped_by)
+}
+
+/// One chart of the issues already picked, as of the reader's `today`.
+pub(crate) fn charted(
+    ws: &Workspace,
+    selection: &Selection,
+    today: Option<i64>,
     asked: &InsightParams,
 ) -> ApiResult<Insights> {
     let by = match asked.by.as_deref() {
@@ -124,9 +143,6 @@ pub(crate) fn figures(
         .map(grouping)
         .transpose()?
         .filter(|segment| *segment != by && !durations);
-    let display = Display::parse(params.display.as_deref());
-    let needed: Vec<Grouping> = [Some(by), segment].into_iter().flatten().collect();
-    let selection = select(ws, params, &display, &needed)?;
     let grouper = Grouper::new(ws, &selection.facts);
     let started = match asked.measure {
         Measure::CycleTime => history::first_started(ws),
@@ -162,9 +178,7 @@ pub(crate) fn figures(
             name: heading.name,
         })
         .collect();
-    let today = params
-        .today
-        .unwrap_or_else(|| ws.now_ms().div_euclid(DAY_MS));
+    let today = today.unwrap_or_else(|| ws.now_ms().div_euclid(DAY_MS));
     let (period, trend) = trend(&all, today);
     Ok(Insights {
         issues: all.len(),
