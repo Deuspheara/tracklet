@@ -30,6 +30,7 @@ pub mod settings;
 pub(crate) mod signature;
 mod spend;
 mod stream;
+mod untrusted;
 mod workspace;
 
 use crate::state::AppState;
