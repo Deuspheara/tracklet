@@ -17,7 +17,14 @@ impl Tracklet {
         let id = p.id;
         let td = today();
         let chips = self.overview_chips(p, cx);
-        let menu = self.render_pd_menu(id, cx);
+        let menu = shared::popover::leaving(
+            self,
+            cx,
+            "pd-menu",
+            |t| t.proj.pd_menu,
+            |t, v| t.proj.pd_menu = v,
+            |t, cx| t.render_pd_menu(id, cx),
+        );
         let home = crate::app::DocHome {
             project: Some(id),
             ..Default::default()

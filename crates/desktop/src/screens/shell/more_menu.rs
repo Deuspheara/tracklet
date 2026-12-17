@@ -48,7 +48,14 @@ impl Tracklet {
             .flex_col()
             .flex_none()
             .child(row)
-            .children(self.render_more_menu(cx))
+            .children(shared::popover::leaving(
+                self,
+                cx,
+                "more-menu",
+                |t| t.nav.more_menu,
+                |t, v| t.nav.more_menu = v,
+                |t, cx| t.render_more_menu(cx),
+            ))
             .into_any_element()
     }
 

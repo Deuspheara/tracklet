@@ -25,6 +25,7 @@ impl Render for Root {
         if matches!(self.stage, Stage::Ready(_)) {
             return self.render_stage(window, cx);
         }
+        crate::screens::shared::presence::forget_all();
         div()
             .size_full()
             .relative()

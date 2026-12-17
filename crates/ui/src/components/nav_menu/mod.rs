@@ -144,7 +144,7 @@ pub fn nav_menu(
         gap: None,
         priority: 20,
         max_h: None,
-        exit: None,
+        exit: crate::components::focus::ghost_exit(),
         close: None,
         back: None,
         close_key: None,
@@ -223,7 +223,7 @@ impl NavMenu {
     }
     /// Closing: fade out over `dur`, inert.
     pub fn exit(mut self, dur: Option<Duration>) -> Self {
-        self.exit = dur;
+        self.exit = dur.or(self.exit);
         self
     }
     /// Close the owner's menu state (Esc, outside click, a modified shortcut).
@@ -320,7 +320,7 @@ impl RenderOnce for NavMenu {
                         .when(it.ring, |d| d.border_color(colors.border_focus))
                 })
                 .when(off, |d| d.opacity(0.4).cursor_default())
-                .when(!off, |d| {
+                .when(!off && !exiting, |d| {
                     d.on_mouse_move(move |_, window, cx| {
                         let moved = w1.update(cx, |s, cx| {
                             let moved = s.sel != Some(i);

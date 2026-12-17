@@ -41,3 +41,39 @@ fn wrong_type_yields_nothing() {
     r.stash("k", 1_u8, t0);
     assert!(r.begin::<u32>("k", D, t0).is_none());
 }
+
+#[test]
+fn an_overlay_closed_while_off_screen_does_not_come_back() {
+    let mut r = Registry::default();
+    let t0 = Instant::now();
+    r.next_frame();
+    r.remember("k", Some(&7_u32), t0);
+    // The owner is not drawn for a frame, then comes back.
+    r.next_frame();
+    r.next_frame();
+    r.remember::<u32>("k", None, t0);
+    assert!(r.begin::<u32>("k", D, t0).is_none());
+}
+
+#[test]
+fn an_overlay_closed_on_the_next_frame_fades() {
+    let mut r = Registry::default();
+    let t0 = Instant::now();
+    r.next_frame();
+    r.remember("k", Some(&7_u32), t0);
+    r.next_frame();
+    r.remember::<u32>("k", None, t0);
+    assert!(r.begin::<u32>("k", D, t0).is_some());
+}
+
+#[test]
+fn a_replaced_view_leaves_no_ghost_behind() {
+    let mut r = Registry::default();
+    let t0 = Instant::now();
+    r.next_frame();
+    r.remember("k", Some(&7_u32), t0);
+    r.forget_all();
+    r.next_frame();
+    r.remember::<u32>("k", None, t0);
+    assert!(r.begin::<u32>("k", D, t0).is_none());
+}

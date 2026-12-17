@@ -147,7 +147,18 @@ impl Tracklet {
             .flex()
             .child(main)
             .child(self.render_document_panel(id, cx))
-            .children(self.render_document_menu(id, doc.template, cx))
+            .children(shared::popover::leaving(
+                self,
+                cx,
+                "doc-menu",
+                |t| t.doc.as_ref().is_some_and(|d| d.menu),
+                |t, v| {
+                    if let Some(d) = &mut t.doc {
+                        d.menu = v;
+                    }
+                },
+                |t, cx| t.render_document_menu(id, doc.template, cx),
+            ))
             .into_any_element()
     }
 

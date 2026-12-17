@@ -89,9 +89,14 @@ impl Tracklet {
 
     /// Settings set pref.
     pub fn settings_set_pref(&mut self, f: impl FnOnce(&mut Prefs), cx: &mut Context<Self>) {
+        let was = (
+            self.settings.prefs.theme.clone(),
+            self.settings.prefs.font.clone(),
+        );
         f(&mut self.settings.prefs);
         self.settings.save_prefs();
-        if !capturing() {
+        // Offscreen, the theme asked on the command line stands until a script changes it.
+        if !capturing() || was.0 != self.settings.prefs.theme || was.1 != self.settings.prefs.font {
             apply_appearance(&self.settings.prefs, cx);
         }
         cx.notify();

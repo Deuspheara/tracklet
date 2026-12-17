@@ -155,9 +155,9 @@ pub(crate) fn saved_prefs() -> Option<Prefs> {
     serde_json::from_slice(&bytes).ok()
 }
 
-/// Capturing.
+/// Drawing offscreen (a picture or a clip): the user's saved preferences stay out of it.
 pub(crate) fn capturing() -> bool {
-    std::env::args().any(|a| a == "--capture")
+    std::env::args().any(|a| a == "--capture" || a == "--record")
 }
 
 /// Set the theme global from the preferences (system follows the OS appearance) and scale the
