@@ -100,7 +100,8 @@ impl Tracklet {
             .flex_col()
             .text_color(t.colors.text)
             .child(header)
-            .child(content);
+            .child(content)
+            .children(self.render_import_menu_exit(cx));
         self.render_modal(
             cx,
             i18n::t(i18n::MAC_IMPORT_IMPORT_ISSUES),
