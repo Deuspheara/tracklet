@@ -4,6 +4,7 @@
  */
 package app.tavren.tracklet.shared
 
+import app.tavren.tracklet.database.protectWhileLocked
 import app.tavren.tracklet.model.ATTACHMENT_BYTES_MAX
 import app.tavren.tracklet.model.SharedContent
 import app.tavren.tracklet.model.SharedFile
@@ -41,6 +42,8 @@ internal class SharedFolder(
     fun drain(): List<SharedContent> {
         val root = folder ?: return emptyList()
         val files = NSFileManager.defaultManager
+        // Also a share half written, or left by an earlier version of the app.
+        protectWhileLocked(root)
         val shares = files.contentsOfDirectoryAtPath(root, null).orEmpty().map { it.toString() }.sorted()
         // The extension writes under a name beginning with a dot and renames when all is there.
         return shares.filterNot { it.startsWith(".") }.mapNotNull { name ->

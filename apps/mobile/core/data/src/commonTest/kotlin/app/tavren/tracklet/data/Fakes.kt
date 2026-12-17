@@ -257,6 +257,13 @@ internal class FakeStores : LocalStores {
     val kept = mutableMapOf<String, FakeStore>()
     val deleted = mutableListOf<String>()
 
+    /** Set, it keeps what is kept unreadable until completed, as a locked iPhone does. */
+    var locked: CompletableDeferred<Unit>? = null
+
+    override suspend fun awaitReadable() {
+        locked?.await()
+    }
+
     override fun open(name: String) = kept.getOrPut(name) { FakeStore() }
 
     override suspend fun delete(name: String) {

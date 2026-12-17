@@ -35,10 +35,15 @@ class Places(private val stores: LocalStores) {
     private val lock = Mutex()
 
     /** Open what is kept of a workspace without going there, so that its unsent changes go. */
-    suspend fun open(account: String, workspace: String): Place = lock.withLock { opened(account, workspace) }
+    suspend fun open(account: String, workspace: String): Place {
+        stores.awaitReadable()
+        return lock.withLock { opened(account, workspace) }
+    }
 
-    suspend fun enter(account: String, workspace: String): Place =
-        lock.withLock { opened(account, workspace).also { current.value = it } }
+    suspend fun enter(account: String, workspace: String): Place {
+        stores.awaitReadable()
+        return lock.withLock { opened(account, workspace).also { current.value = it } }
+    }
 
     private fun opened(account: String, workspace: String): Place {
         held.value.firstOrNull { it.account == account && it.workspace == workspace }?.let { return it }

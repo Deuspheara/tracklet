@@ -7,6 +7,8 @@ import kotlin.test.assertEquals
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSFileProtectionComplete
+import platform.Foundation.NSFileProtectionKey
 import platform.Foundation.NSString
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUTF8StringEncoding
@@ -51,5 +53,9 @@ class SharedFolderTest {
         assertEquals(listOf("mine"), taken.map { it.text })
         assertEquals(emptyList(), taken.single().files)
         assertEquals(true, files.fileExistsAtPath("$root/.3-c"))
+        assertEquals(
+            NSFileProtectionComplete,
+            files.attributesOfItemAtPath("$root/.3-c/content.json", null)?.get(NSFileProtectionKey)
+        )
     }
 }
