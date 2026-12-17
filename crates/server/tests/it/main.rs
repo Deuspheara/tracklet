@@ -39,6 +39,7 @@ mod mail_stall;
 mod mcp;
 mod mcp_planning;
 mod moderation;
+mod notify_inactive;
 mod notify_mail;
 mod notify_one;
 mod notify_quota;
