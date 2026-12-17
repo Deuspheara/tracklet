@@ -108,7 +108,7 @@
   "mac.agent.dayTokens": "Tokens in a day",
   "mac.agent.dayTokensHint": "All runs of the workspace together.",
   "mac.agent.runRows": "Changes in a run",
-  "mac.agent.runRowsHint": "Rows an agent changes in one run, or with one key in an hour, before it asks.",
+  "mac.agent.runRowsHint": "How many rows an agent can change in each run before it asks for approval. For a tool connected with an API key, the number counts per hour.",
   "mac.agent.hourRows": "Changes in an hour",
   "mac.agent.hourRowsHint": "Rows changed for one person in an hour before an agent asks.",
   "mac.agent.batchRows": "Changes a batch covers",
