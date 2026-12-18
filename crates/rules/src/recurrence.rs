@@ -10,6 +10,11 @@ pub const RECUR_YEAR: i64 = 3;
 /// Largest step between two occurrences, in units.
 pub const MAX_EVERY: i64 = 365;
 
+/// The calendar a series is counted in, years 0 to 9999. A stored or sent date outside it is read
+/// as its nearest end, so counting up to it always ends.
+const FIRST_DAY: i64 = -719_528;
+const LAST_DAY: i64 = 2_932_896;
+
 /// `(year, month, day)` of a day counted from 1970-01-01.
 pub fn civil_date(day: i64) -> (i64, i64, i64) {
     let (y, m, d) = civil_from_days(day);
@@ -47,6 +52,9 @@ pub fn iso_day(text: &str) -> Option<i64> {
 /// anchor, so a monthly series on the 31st comes back to the 31st after a shorter month.
 pub fn next_occurrence(anchor: i64, unit: i64, every: i64, after: i64) -> i64 {
     let every = every.clamp(1, MAX_EVERY);
+    let anchor = anchor.clamp(FIRST_DAY, LAST_DAY);
+    // One day earlier than the calendar, so that the first day itself can still be next.
+    let after = after.clamp(FIRST_DAY - 1, LAST_DAY);
     if after < anchor {
         return anchor;
     }
@@ -115,5 +123,23 @@ mod tests {
             (2029, 2, 28)
         );
         assert_eq!(cadence_label(RECUR_MONTH, 3), "Every 3 months");
+    }
+
+    #[test]
+    fn a_date_far_outside_the_calendar_still_answers() {
+        let (done, answered) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let far = [i64::MIN, -1_000_000_000_000, 0, 1_000_000_000_000, i64::MAX];
+            for unit in [RECUR_DAY, RECUR_WEEK, RECUR_MONTH, RECUR_YEAR] {
+                for anchor in far {
+                    for after in far {
+                        next_occurrence(anchor, unit, 1, after);
+                    }
+                }
+            }
+            done.send(()).ok();
+        });
+        let limit = std::time::Duration::from_secs(20);
+        assert!(answered.recv_timeout(limit).is_ok(), "no answer in time");
     }
 }

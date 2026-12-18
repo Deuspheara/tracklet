@@ -17,6 +17,18 @@ use uuid::Uuid;
 
 pub const DAY_MS: i64 = 86_400_000;
 
+/// The date a write counts from for a caller whose date is `today`: theirs within a day of the
+/// server's, which covers every time zone, else the server's. A device with a wrong clock is not
+/// refused, and its date is never stored.
+pub fn writers_date(now_ms: i64, today: i64) -> i64 {
+    let server = now_ms.div_euclid(DAY_MS);
+    if today.abs_diff(server) > 1 {
+        server
+    } else {
+        today
+    }
+}
+
 /// Which part of the workflow a list shows.
 #[derive(Clone, Copy, Default, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -130,6 +142,16 @@ pub struct Selection<'a> {
     pub times: Arc<Times>,
 }
 
+impl ListParams {
+    /// The reader's date in days: never more than a day from the server's, whatever is sent,
+    /// as what is worked out from it grows with the distance.
+    pub(super) fn date(&self, now_ms: i64) -> i64 {
+        let server = now_ms.div_euclid(DAY_MS);
+        self.today
+            .map_or(server, |day| day.clamp(server - 1, server + 1))
+    }
+}
+
 /// The issues the parameters admit, in no particular order. Facts a grouping needs are read
 /// when `grouped_by` names it.
 pub fn select<'a>(
@@ -157,7 +179,7 @@ pub fn select<'a>(
     let context = Context {
         me: ws.user_id(),
         now_ms,
-        today: params.today.unwrap_or_else(|| now_ms.div_euclid(DAY_MS)),
+        today: params.date(now_ms),
         state_kinds: &state_kinds,
         state_since: &times.since,
         facts: &facts,
@@ -254,5 +276,21 @@ fn recent(completed: Completed, age_ms: i64) -> bool {
         Completed::Week => days <= 7,
         Completed::Month => days <= 30,
         Completed::None => false,
+    }
+}
+
+#[cfg(test)]
+mod writers_date_tests {
+    use super::*;
+
+    #[test]
+    fn a_callers_own_day_is_kept_and_a_far_one_gives_way() {
+        let now = 100 * DAY_MS;
+        for near in [99, 100, 101] {
+            assert_eq!(writers_date(now, near), near);
+        }
+        for far in [i64::MIN, 0, 98, 102, i64::MAX] {
+            assert_eq!(writers_date(now, far), 100, "{far}");
+        }
     }
 }

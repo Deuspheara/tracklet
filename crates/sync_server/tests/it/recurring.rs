@@ -103,3 +103,96 @@ fn the_next_issue_is_filed_once_the_due_date_has_passed() {
         assert!(kept.unwrap().is_some());
     });
 }
+
+#[test]
+fn a_creation_time_is_the_devices_within_what_the_server_can_date() {
+    block_on(async {
+        let store = MemStore::new();
+        let clock = Arc::new(ManualClock::default());
+        let e = Engine::new(
+            Arc::new(store.clone()),
+            Arc::new(MemoryBus::new()),
+            clock.clone(),
+        );
+        let now = 20_000 * DAY;
+        clock.0.store(now, Ordering::SeqCst);
+        let w = create_world(&e, Uuid::now_v7(), Uuid::now_v7()).await;
+        let ctx = user_ctx(w.ws, w.owner);
+        // (sent, kept). Work made offline, long ago or by a clock a little fast, stays as sent.
+        for (sent, kept) in [
+            (now - 400 * DAY, now - 400 * DAY),
+            (now + DAY / 2, now + DAY / 2),
+            (0, 0),
+            (i64::MIN, 0),
+            (-4_000_000_000_000_000, 0),
+            (i64::MAX, now + DAY),
+        ] {
+            let id = Uuid::now_v7();
+            let mut fields = new_issue_fields(w.team, w.states[0], w.owner, "offline", "a0");
+            fields.insert("created_at".into(), Value::Int(sent));
+            let r = e
+                .mutate(
+                    &ctx,
+                    tx(vec![Op::Insert {
+                        model: ModelKind::Issue,
+                        id,
+                        fields,
+                    }]),
+                )
+                .await
+                .unwrap();
+            assert!(matches!(r, ServerMsg::Ack { .. }), "{sent}: {r:?}");
+            let row = store.get(w.ws, ModelKind::Issue, id).await.unwrap();
+            let at = row.expect("written").int("created_at");
+            // The test clock moves a millisecond at each reading.
+            assert!((kept..kept + 1000).contains(&at), "{sent} was kept as {at}");
+        }
+    });
+}
+
+/// Rules written before dates were bounded are still in databases.
+#[test]
+fn a_stored_rule_with_far_dates_is_passed_over_quickly() {
+    block_on(async {
+        let store = MemStore::new();
+        let clock = Arc::new(ManualClock::default());
+        let e = Engine::new(
+            Arc::new(store.clone()),
+            Arc::new(MemoryBus::new()),
+            clock.clone(),
+        );
+        clock.0.store(20_000 * DAY, Ordering::SeqCst);
+        let w = create_world(&e, Uuid::now_v7(), Uuid::now_v7()).await;
+        let mut write = store.begin(w.ws).await.unwrap();
+        for (anchor, last_due) in [(i64::MIN, i64::MIN), (i64::MAX, 0), (0, i64::MIN)] {
+            let rule = RecurringIssue {
+                id: Uuid::now_v7(),
+                team_id: w.team,
+                title: "old".into(),
+                description: String::new(),
+                priority: 0,
+                assignee_id: None,
+                label_ids: vec![],
+                project_id: None,
+                estimate: None,
+                unit: RECUR_MONTH,
+                every: 1,
+                anchor,
+                last_due,
+                creator_id: w.owner,
+                created_at: i64::MIN,
+            };
+            let row = Row::new(ModelKind::RecurringIssue, rule.id, rule.to_fields());
+            write.put(row).await.unwrap();
+        }
+        write.commit().await.unwrap();
+        let started = std::time::Instant::now();
+        assert_eq!(e.run_recurrences(w.ws).await.unwrap(), 3);
+        assert_eq!(
+            e.run_recurrences(w.ws).await.unwrap(),
+            0,
+            "moved past today"
+        );
+        assert!(started.elapsed() < std::time::Duration::from_secs(10));
+    });
+}

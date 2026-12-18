@@ -101,9 +101,21 @@ impl Codec {
     }
 
     pub fn decode<T: DeserializeOwned>(&self, frame: &[u8]) -> Result<T, CodecError> {
+        self.decode_within(frame, MAX_FRAME)
+    }
+
+    /// [`Codec::decode`], refusing a payload over `max` bytes once inflated.
+    pub fn decode_within<T: DeserializeOwned>(
+        &self,
+        frame: &[u8],
+        max: usize,
+    ) -> Result<T, CodecError> {
         let (&flags, body) = frame.split_first().ok_or(CodecError::Short)?;
         if flags & !(F_ZSTD | F_DICT | F_JSON) != 0 {
             return Err(CodecError::Flags(flags));
+        }
+        if flags & F_ZSTD == 0 && body.len() > max {
+            return Err(CodecError::Decode("payload too large".into()));
         }
         if flags & F_JSON != 0 {
             return serde_json::from_slice(body).map_err(|e| CodecError::Decode(e.to_string()));
@@ -115,11 +127,10 @@ impl Codec {
             let d = self.dict.as_ref().ok_or(CodecError::NoDictionary)?;
             let mut dc = zstd::bulk::Decompressor::with_dictionary(d)
                 .map_err(|e| CodecError::Decode(e.to_string()))?;
-            dc.decompress(body, MAX_FRAME)
+            dc.decompress(body, max)
                 .map_err(|e| CodecError::Decode(e.to_string()))?
         } else {
-            zstd::bulk::decompress(body, MAX_FRAME)
-                .map_err(|e| CodecError::Decode(e.to_string()))?
+            zstd::bulk::decompress(body, max).map_err(|e| CodecError::Decode(e.to_string()))?
         };
         rmp_serde::from_slice(&raw).map_err(|e| CodecError::Decode(e.to_string()))
     }

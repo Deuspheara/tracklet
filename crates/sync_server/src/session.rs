@@ -277,8 +277,17 @@ impl Session {
         &self,
         tx: Transaction,
     ) -> impl std::future::Future<Output = Vec<ServerMsg>> + Send + 'static {
+        self.submit_tx_held(tx, Box::new(()))
+    }
+
+    /// [`Session::submit_tx`] with [`Engine::submit_held`].
+    pub fn submit_tx_held(
+        &self,
+        tx: Transaction,
+        held: crate::engine::Held,
+    ) -> impl std::future::Future<Output = Vec<ServerMsg>> + Send + 'static {
         let tx_id = tx.tx_id;
-        let pending = self.engine.submit(&self.ctx, tx);
+        let pending = self.engine.submit_held(&self.ctx, tx, held);
         async move {
             match pending.wait().await {
                 Ok(r) => vec![r],
