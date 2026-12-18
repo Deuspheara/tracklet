@@ -122,7 +122,7 @@
   },
   "phone.delete.everything": "Supprimer {workspace} et tout son contenu",
   "phone.delete.unsupported": "L’application ne peut pas encore supprimer un espace de travail en même temps que votre compte ; votre compte est donc conservé pour l’instant. Demandez à l’assistance de le supprimer, ou invitez quelqu’un, nommez cette personne propriétaire, puis revenez.",
-  "phone.delete.loneNote": "Ils n’ont aucun autre membre : ils disparaissent avec votre compte, avec tous leurs tickets.",
+  "phone.delete.loneNote": "Ils n’ont aucun autre membre : leur contenu et leurs fichiers sont supprimés avec votre compte, y compris ce que d’anciens membres y ont ajouté.",
   "phone.delete.codeSent": "Nous avons envoyé un code à {email}. Il est valable 15 minutes.",
   "phone.delete.needsOwner": "Rien n’a été supprimé : un espace de travail a encore besoin d’un autre propriétaire.",
   "phone.delete.changed": "Rien n’a été supprimé : ce qui serait supprimé a changé. Vérifiez à nouveau.",
