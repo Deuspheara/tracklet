@@ -49,6 +49,7 @@ pub mod oauth;
 pub mod operator;
 pub mod outgoing;
 pub mod passkeys;
+pub mod password;
 pub mod previews;
 pub mod public_pages;
 pub mod push;

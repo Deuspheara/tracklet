@@ -17,7 +17,7 @@ use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
 use std::time::Duration;
 
 mod security;
-pub use security::{passkey_message, second_factor_message};
+pub use security::{passkey_message, password_message, second_factor_message};
 
 /// Longest wait to open the connection. The library applies it to nothing else.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);

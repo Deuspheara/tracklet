@@ -166,7 +166,7 @@ pub(super) async fn take_challenge(
 /// did: a restore key answers on its own and does not count.
 pub(super) async fn proved_within(pg: &PgPool, session: Uuid, seconds: f64) -> sqlx::Result<bool> {
     sqlx::query_scalar(
-        "SELECT EXISTS(SELECT 1 FROM api_tokens WHERE id = $1 AND auth_method <> 'restore'
+        "SELECT EXISTS(SELECT 1 FROM api_tokens WHERE id = $1 AND auth_method NOT IN ('restore', 'password')
              AND authed_at > now() - make_interval(secs => $2))",
     )
     .bind(session)

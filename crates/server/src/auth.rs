@@ -97,6 +97,8 @@ pub(crate) const APP_TOKEN: &str = "app";
 pub(crate) enum Proof {
     /// A mailed code or link (or the development shortcut).
     Mail,
+    /// The account's password: less than the others, it changes nothing about signing in.
+    Password,
     /// This passkey.
     Passkey(Uuid),
     /// This restore key, which descends from `passkey` when it has one.

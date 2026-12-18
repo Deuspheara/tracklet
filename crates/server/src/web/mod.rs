@@ -41,6 +41,7 @@ pub mod issues;
 pub(crate) mod journal;
 mod moderation;
 mod passkeys;
+mod password;
 mod previews;
 mod projects;
 mod push;
@@ -130,6 +131,7 @@ fn api() -> OpenApiRouter<AppState> {
         .merge(session::routes())
         .merge(passkeys::routes())
         .merge(second_factor::routes())
+        .merge(password::routes())
         .merge(account::routes())
         .merge(billing::routes())
         .merge(billing_team::routes())

@@ -72,3 +72,38 @@ pub fn second_factor_message(public_url: &str, on: bool, lang: Lang) -> Mail {
         }),
     }
 }
+
+/// A password was set or removed.
+pub fn password_message(public_url: &str, set: bool, lang: Lang) -> Mail {
+    let (subject, title, intro) = if set {
+        (
+            i18n::MAIL_PASSWORD_SET_SUBJECT,
+            i18n::MAIL_PASSWORD_SET_TITLE,
+            i18n::MAIL_PASSWORD_SET_INTRO,
+        )
+    } else {
+        (
+            i18n::MAIL_PASSWORD_REMOVED_SUBJECT,
+            i18n::MAIL_PASSWORD_REMOVED_TITLE,
+            i18n::MAIL_PASSWORD_REMOVED_INTRO,
+        )
+    };
+    let intro = lang.t(intro);
+    let note = lang.t(i18n::MAIL_PASSWORD_NOTE);
+    Mail {
+        subject: lang.t(subject).to_string(),
+        body: format!(
+            "{intro}\n\n{note}\n\n{server}\n",
+            server = server_line(public_url, lang)
+        ),
+        html: render(&Layout {
+            icon: &icon_address(public_url),
+            preview: intro,
+            title: lang.t(title),
+            intro,
+            note,
+            footer: &sent_by(public_url, lang),
+            ..frame(lang)
+        }),
+    }
+}

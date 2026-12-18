@@ -47,6 +47,7 @@ pub(super) async fn insert_session(
         Proof::Mail => ("mail", None, None),
         Proof::Passkey(key) => ("passkey", Some(key), None),
         Proof::Restore { key, passkey } => ("restore", passkey, Some(key)),
+        Proof::Password => ("password", None, None),
     };
     sqlx::query(
         "INSERT INTO api_tokens (token_hash, account_id, kind, scopes, name, expires_at, workspace_id, auth_method, authed_at, credential_id, restore_key_id)
