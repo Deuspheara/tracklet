@@ -15,6 +15,35 @@ use ui::{CardSpec, attach_card, card_btn, image_placeholder, image_preview, prev
 use uuid::Uuid;
 
 impl Tracklet {
+    /// Hand the files of `issue` to the texts, so that a line linking to one shows its card.
+    /// Call it before those texts are built.
+    pub fn register_files(&mut self, issue: Uuid, cx: &mut Context<Self>) {
+        let rows: Vec<AttRow> = self.sync.read(|c| {
+            c.pool
+                .by_index(ModelKind::Attachment, "issue_id", issue)
+                .map(AttRow::from_record)
+                .filter(|r| !ui::has_thumbnail(&r.content_type))
+                .collect()
+        });
+        let app = cx.entity().downgrade();
+        for row in rows {
+            let app = app.clone();
+            let file = ui::input::RichFile {
+                name: row.name.clone().into(),
+                content_type: row.content_type.clone().into(),
+                size: row.size,
+                open: std::rc::Rc::new({
+                    let row = row.clone();
+                    move |cx| {
+                        let row = row.clone();
+                        let _ = app.update(cx, |t, cx| t.open_attachment(row, cx));
+                    }
+                }),
+            };
+            ui::input::set_rich_file(cx, row.id, file);
+        }
+    }
+
     /// Strip cards (synced + pending uploads) and inline image previews. `None` when empty.
     pub fn attachment_section(
         &mut self,
@@ -35,7 +64,12 @@ impl Tracklet {
         let mut cards: Vec<AnyElement> = vec![];
         let mut previews: Vec<AnyElement> = vec![];
         for r in rows {
+            let picture = ui::has_thumbnail(&r.content_type);
+            if picture {
+                self.ensure_image(r, cx);
+            }
             let spec = CardSpec {
+                thumbnail: thumbnail(r.id, cx),
                 name: r.name.clone().into(),
                 content_type: r.content_type.clone().into(),
                 size: r.size,
@@ -64,8 +98,7 @@ impl Tracklet {
                     }))
                     .into_any_element(),
             );
-            if r.content_type.starts_with("image/") && !r.content_type.contains("heic") {
-                self.ensure_image(r, cx);
+            if picture {
                 let orow = r.clone();
                 let st = global(cx).images.get(&r.id).cloned();
                 match st {
@@ -89,6 +122,7 @@ impl Tracklet {
         for u in &uploads {
             let uid = u.id;
             let spec = CardSpec {
+                thumbnail: thumbnail(uid, cx),
                 name: u.name.clone().into(),
                 content_type: u.content_type.clone().into(),
                 size: u.size,
@@ -157,5 +191,13 @@ impl Tracklet {
                     this.attach_paths(issue, p.paths().to_vec(), cx);
                 }),
             )
+    }
+}
+
+/// The decoded picture of attachment `id`, once it is there.
+fn thumbnail(id: Uuid, cx: &mut gpui::App) -> Option<std::sync::Arc<gpui::Image>> {
+    match global(cx).images.get(&id) {
+        Some(ImgState::Ready(picture, _)) => Some(picture.clone()),
+        _ => None,
     }
 }

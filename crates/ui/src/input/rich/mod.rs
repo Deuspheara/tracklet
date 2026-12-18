@@ -69,6 +69,12 @@ pub enum Art {
         height: Pixels,
     },
     Card(model::embed::LinkCard),
+    /// The card of a line that is a link to a file.
+    File {
+        id: model::Uuid,
+        icon: &'static str,
+        size: SharedString,
+    },
     Row {
         header: bool,
         columns: usize,
@@ -314,7 +320,7 @@ use art::{CELL_MENU, HANDLE, paint_chart};
 pub use blocks::ChartArt;
 use blocks::{CELL_PAD, CHART_PAD, around, image_size};
 pub(in crate::input) use interact::Resizing;
-pub use media::{Picture, rich_image, set_rich_image};
+pub use media::{Picture, RichFile, rich_file, rich_image, set_rich_file, set_rich_image};
 pub use read::rich_read;
 pub(in crate::input) use render::shape_lines;
 use tables::TableOp;

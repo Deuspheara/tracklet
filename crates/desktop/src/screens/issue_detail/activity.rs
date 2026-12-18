@@ -148,13 +148,7 @@ impl Tracklet {
             let attachments: Vec<crate::attach::AttRow> = c
                 .pool
                 .by_index(ModelKind::Attachment, "issue_id", id)
-                .map(|r| crate::attach::AttRow {
-                    id: r.id,
-                    name: r.str("filename").to_string(),
-                    size: r.int("size"),
-                    content_type: r.str("content_type").to_string(),
-                    key: r.str("s3_key").to_string(),
-                })
+                .map(crate::attach::AttRow::from_record)
                 .collect();
             let mut first_at: Vec<i64> = acts.iter().map(|a| a.at).collect();
             first_at.extend(

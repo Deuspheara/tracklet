@@ -1,6 +1,7 @@
 //! Read-only rendering of a stored rich value (comment bodies): text blocks, tables, images,
 //! link cards, diagrams and collapsible sections (closed until opened; not stored).
 //! Owns: `rich_read`. Not allowed: mutating the document.
+use super::media::file_line;
 use super::*;
 use crate::Pressable as _;
 use crate::i18n;
@@ -206,6 +207,61 @@ impl Reader<'_> {
                         .text_size(self.t.text.small)
                         .text_color(self.t.colors.text_tertiary)
                         .child(line.text.to_string()),
+                )
+                .into_any_element(),
+        )
+    }
+
+    /// The card of a line that is a link to a file: icon, name and size.
+    fn file(&self, line: &Line, cx: &App) -> Option<AnyElement> {
+        let id = file_line(self.layout, line.at..line.at + line.text.len())?;
+        let file = rich_file(cx, id)?;
+        let size = crate::fmt_size(file.size);
+        let about = format!("{}, {size}", line.text);
+        let open = file.open.clone();
+        Some(
+            div()
+                .id(ElementId::NamedInteger(
+                    format!("{}-file", self.key).into(),
+                    line.n as u64,
+                ))
+                .pressable(about)
+                .my(px(4.))
+                .px(px(12.))
+                .py(px(8.))
+                .flex()
+                .items_center()
+                .gap(px(10.))
+                .rounded(self.t.radii.md)
+                .border_1()
+                .border_color(self.t.colors.border_subtle)
+                .cursor_pointer()
+                .hover(|d| d.bg(self.t.colors.row_hover))
+                .on_click(move |_, _, cx| open(cx))
+                .child(crate::icon(
+                    crate::file_icon(&file.name, &file.content_type),
+                    18.,
+                    self.t.colors.text_quaternary,
+                ))
+                .child(
+                    div()
+                        .min_w_0()
+                        .flex_1()
+                        .flex()
+                        .flex_col()
+                        .child(
+                            div()
+                                .text_size(px(BODY))
+                                .text_color(self.t.colors.text)
+                                .truncate()
+                                .child(line.text.to_string()),
+                        )
+                        .child(
+                            div()
+                                .text_size(self.t.text.small)
+                                .text_color(self.t.colors.text_tertiary)
+                                .child(size),
+                        ),
                 )
                 .into_any_element(),
         )
@@ -477,8 +533,8 @@ pub fn rich_read(
             }
             block => {
                 let drawn = match block {
-                    Block::Image => reader.image(line, cx),
-                    Block::Paragraph => reader.card(line),
+                    Block::Image => reader.file(line, cx).or_else(|| reader.image(line, cx)),
+                    Block::Paragraph => reader.file(line, cx).or_else(|| reader.card(line)),
                     _ => None,
                 };
                 // A line of a closed section is not shown.

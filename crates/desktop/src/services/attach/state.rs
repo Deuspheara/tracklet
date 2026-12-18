@@ -55,6 +55,27 @@ pub struct AttRow {
     pub key: String,
 }
 
+impl AttRow {
+    pub fn from_record(r: &model::Row) -> Self {
+        AttRow {
+            id: r.id,
+            name: r.str("filename").to_string(),
+            size: r.int("size"),
+            content_type: r.str("content_type").to_string(),
+            key: r.str("s3_key").to_string(),
+        }
+    }
+}
+
+/// A file chosen for an issue that does not exist yet (the new-issue modal).
+#[derive(Clone)]
+pub struct NewFile {
+    pub name: String,
+    pub size: i64,
+    pub source: Source,
+    pub thumbnail: Option<Arc<gpui::Image>>,
+}
+
 pub(super) enum Ev {
     Progress(f32),
     Done(Result<(String, Option<Uuid>), String>),

@@ -21,6 +21,8 @@ pub struct CreateState {
     pub due: Option<i64>,
     pub estimate: Option<i64>,
     pub create_more: bool,
+    /// Files to attach once the issue exists. A saved draft keeps the text only.
+    pub files: Vec<crate::attach::NewFile>,
     /// How often the issue repeats, as `(unit, every)`.
     pub repeat: Option<(i64, i64)>,
     /// The saved draft this composer is editing.

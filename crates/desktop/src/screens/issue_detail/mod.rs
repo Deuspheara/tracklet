@@ -49,6 +49,7 @@ impl Tracklet {
             d.comment.clone(),
             d.scroll.clone(),
         );
+        self.register_files(id, cx);
         let IssueData {
             issue,
             acts,

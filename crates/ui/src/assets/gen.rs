@@ -82,6 +82,38 @@ pub static ICONS: &[(&str, &[u8])] = &[
         include_bytes!("../../../../assets/icons/lucide/eye.svg"),
     ),
     (
+        "icons/file-archive.svg",
+        include_bytes!("../../../../assets/icons/lucide/file-archive.svg"),
+    ),
+    (
+        "icons/file-code.svg",
+        include_bytes!("../../../../assets/icons/lucide/file-code.svg"),
+    ),
+    (
+        "icons/file-headphone.svg",
+        include_bytes!("../../../../assets/icons/lucide/file-headphone.svg"),
+    ),
+    (
+        "icons/file-image.svg",
+        include_bytes!("../../../../assets/icons/lucide/file-image.svg"),
+    ),
+    (
+        "icons/file-spreadsheet.svg",
+        include_bytes!("../../../../assets/icons/lucide/file-spreadsheet.svg"),
+    ),
+    (
+        "icons/file-type.svg",
+        include_bytes!("../../../../assets/icons/lucide/file-type.svg"),
+    ),
+    (
+        "icons/file-video-camera.svg",
+        include_bytes!("../../../../assets/icons/lucide/file-video-camera.svg"),
+    ),
+    (
+        "icons/file.svg",
+        include_bytes!("../../../../assets/icons/lucide/file.svg"),
+    ),
+    (
         "icons/filter.svg",
         include_bytes!("../../../../assets/icons/lucide/filter.svg"),
     ),

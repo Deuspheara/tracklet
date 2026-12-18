@@ -128,6 +128,13 @@ impl Tracklet {
         pictures
     }
 
+    /// Attach what the new-issue modal holds to the issue it created.
+    pub fn send_new_files(&mut self, issue: Uuid, files: Vec<NewFile>, cx: &mut Context<Self>) {
+        for f in files {
+            self.begin_upload(issue, f.name, f.size.max(0) as usize, f.source, cx);
+        }
+    }
+
     /// An image pasted from the clipboard.
     pub fn attach_pasted_image(
         &mut self,
@@ -248,6 +255,19 @@ impl Tracklet {
             None
         };
         let failed = error.is_some();
+        // The card shows the picture while the file is still on its way.
+        if !failed && ct.is_some_and(ui::has_thumbnail) {
+            let bytes = match &source {
+                #[cfg(not(target_family = "wasm"))]
+                Source::Path(p) => std::fs::read(p).ok(),
+                #[cfg(target_family = "wasm")]
+                Source::Path(_) => None,
+                Source::Bytes(b) => Some(b.as_ref().clone()),
+            };
+            if let Some(bytes) = bytes {
+                keep_image(id, ready(bytes), cx);
+            }
+        }
         // Pictures an editor can show in its text.
         let picture = (!failed
             && ct.is_some_and(|c| c.starts_with("image/") && !c.contains("heic")))
@@ -279,11 +299,24 @@ impl Tracklet {
         let api = ApiClient::from_sync(&self.sync);
         let (tx, mut rx) = futures::channel::mpsc::unbounded::<Ev>();
         let tx2 = tx.clone();
-        rt().spawn(async move {
-            let r = do_upload(api, u, tx2).await;
-            let _ = tx.unbounded_send(Ev::Done(r));
-        });
         cx.spawn(async move |this, cx| {
+            // The server only takes a file for an issue it knows: a new one is sent first.
+            while this
+                .update(cx, |t, _| t.unsent_issue(u.issue))
+                .is_ok_and(|unsent| unsent)
+            {
+                cx.background_executor()
+                    .timer(std::time::Duration::from_secs(1))
+                    .await;
+            }
+            let wanted = this.update(cx, |_, cx| global(cx).uploads.iter().any(|x| x.id == id));
+            if !wanted.is_ok_and(|w| w) {
+                return;
+            }
+            rt().spawn(async move {
+                let r = do_upload(api, u, tx2).await;
+                let _ = tx.unbounded_send(Ev::Done(r));
+            });
             while let Some(ev) = rx.next().await {
                 let done = matches!(ev, Ev::Done(_));
                 if this.update(cx, |t, cx| t.upload_event(id, ev, cx)).is_err() || done {
@@ -294,6 +327,14 @@ impl Tracklet {
         .detach();
     }
 
+    fn unsent_issue(&self, issue: Uuid) -> bool {
+        self.sync.read(|c| {
+            c.pending_txs().flat_map(|p| &p.tx.ops).any(
+                |op| matches!(op, Op::Insert { model: ModelKind::Issue, id, .. } if *id == issue),
+            )
+        })
+    }
+
     fn upload_event(&mut self, id: Uuid, ev: Ev, cx: &mut Context<Self>) {
         match ev {
             Ev::Progress(p) => {
@@ -302,8 +343,13 @@ impl Tracklet {
                 }
             }
             Ev::Done(Err(e)) => {
+                let shown = self.detail.as_ref().map(|d| d.id);
                 if let Some(u) = global(cx).uploads.iter_mut().find(|u| u.id == id) {
-                    u.error = Some(e);
+                    u.error = Some(e.clone());
+                    if Some(u.issue) != shown {
+                        let note = format!("{}: {e}", u.name);
+                        self.toasts.push((note, Instant::now()));
+                    }
                 }
             }
             Ev::Done(Ok((key, team))) => {
