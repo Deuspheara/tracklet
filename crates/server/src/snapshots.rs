@@ -14,9 +14,10 @@ use axum::{
     Json,
     extract::{Query, State},
 };
+use futures::TryStreamExt;
 use model::*;
 use object_store::{
-    ObjectStoreExt,
+    ObjectMeta, ObjectStore, ObjectStoreExt,
     aws::{AmazonS3, AmazonS3Builder},
     path::Path as OPath,
     signer::Signer,
@@ -24,7 +25,8 @@ use object_store::{
 use protocol::*;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
+use sync_server::Store as _;
 use uuid::Uuid;
 
 pub struct Blobs {
@@ -197,11 +199,140 @@ async fn refresh_snapshots(st: &AppState, ws: Uuid) -> Result<(), ApiError> {
     Ok(())
 }
 
+/// How long a replaced file stays: a client may still be downloading it (its address lasts 15
+/// minutes).
+pub const SUPERSEDED_KEPT: Duration = Duration::from_secs(3600);
+
+/// The operator command that counts what would be deleted.
+pub const COUNT_OLD: &str = "--count-old-snapshots";
+
+/// Database connections that refuse every write.
+pub async fn read_only(url: &str) -> sqlx::Result<sqlx::PgPool> {
+    let options: sqlx::postgres::PgConnectOptions = url.parse()?;
+    let options = options.options([("default_transaction_read_only", "on")]);
+    sqlx::postgres::PgPoolOptions::new()
+        .connect_with(options)
+        .await
+}
+
+/// Print how many files the pruning of every workspace would delete now, and change nothing:
+/// no migration is applied and the database connections refuse writes.
+pub async fn count_old(cfg: crate::config::Config) -> anyhow::Result<()> {
+    anyhow::ensure!(
+        cfg.s3.is_some(),
+        "no object storage is set up: nothing to count"
+    );
+    let pg = read_only(&cfg.database_url).await?;
+    anyhow::ensure!(
+        store::has_tables(&pg).await?,
+        "this database has no snapshot tables: nothing was counted or changed"
+    );
+    let bus = Arc::new(bus::MemoryBus::new());
+    let st = &crate::state_from_pool(cfg, pg, bus, None)?;
+    anyhow::ensure!(
+        st.blobs.is_some(),
+        "the object storage settings are not usable"
+    );
+    let mut files = 0;
+    for ws in st.store.list_workspaces().await? {
+        files += prune_snapshots(st, ws, SUPERSEDED_KEPT, false)
+            .await
+            .map_err(|e| anyhow::anyhow!("{e:?}"))?;
+    }
+    println!("{files} snapshot files are no longer used; none was deleted");
+    Ok(())
+}
+
+/// Delete the snapshot files of `ws` that nobody is served any more, so that what was since
+/// deleted or erased does not stay in them: those replaced at least `kept` ago, and those of
+/// groups that are no more. With `delete` false, only count them.
+pub async fn prune_snapshots(
+    st: &AppState,
+    ws: Uuid,
+    kept: Duration,
+    delete: bool,
+) -> Result<usize, ApiError> {
+    let files = snapshot_files(st, ws).await?;
+    prune_listed(st, ws, files, kept, delete).await
+}
+
+/// The snapshot files of `ws` in the object store.
+pub async fn snapshot_files(st: &AppState, ws: Uuid) -> Result<Vec<ObjectMeta>, ApiError> {
+    let Some(blobs) = &st.blobs else {
+        return Ok(Vec::new());
+    };
+    let prefix = OPath::from(format!("snapshots/{ws}"));
+    let files = blobs.s3.list(Some(&prefix)).try_collect().await;
+    files.map_err(ApiError::internal)
+}
+
+/// [`prune_snapshots`] on files listed before: what was written since is not touched.
+pub async fn prune_listed(
+    st: &AppState,
+    ws: Uuid,
+    mut files: Vec<ObjectMeta>,
+    kept: Duration,
+    delete: bool,
+) -> Result<usize, ApiError> {
+    let Some(blobs) = &st.blobs else { return Ok(0) };
+    // Listed first: a group made since is then known to be live.
+    let live = workspace_groups(st, ws).await?;
+    files.sort_by_key(|f| f.last_modified);
+    let mut groups: HashMap<String, Vec<_>> = HashMap::new();
+    for f in files {
+        if let Some(group) = f.location.parts().nth(2) {
+            let group = group.as_ref().to_string();
+            groups.entry(group).or_default().push(f);
+        }
+    }
+    let old = |at| SystemTime::from(at) <= SystemTime::now() - kept;
+    let mut unused = Vec::new();
+    for (group, files) in groups {
+        match live.iter().find(|g| g.to_string() == group) {
+            Some(g) => {
+                // Without a noted file nothing says which one is current: all stay.
+                let Some(newest) = store::newest(&st.pg, ws, *g).await? else {
+                    continue;
+                };
+                // Replaced when the next one was written; the last written has no next.
+                for pair in files.windows(2) {
+                    if pair[0].location.as_ref() != newest.object_key && old(pair[1].last_modified)
+                    {
+                        unused.push(pair[0].location.clone());
+                    }
+                }
+            }
+            None => unused.extend(
+                files
+                    .into_iter()
+                    .filter(|f| old(f.last_modified))
+                    .map(|f| f.location),
+            ),
+        }
+    }
+    if delete {
+        for location in &unused {
+            match blobs.s3.delete(location).await {
+                Ok(()) | Err(object_store::Error::NotFound { .. }) => {}
+                Err(e) => return Err(ApiError::internal(e)),
+            }
+            store::forget(&st.pg, ws, location.as_ref()).await?;
+        }
+    }
+    Ok(unused.len())
+}
+
 /// Snapshot, then drop log entries older than the retention window. Snapshots are always
 /// written first so a client past `min_retained_sync_id` can re-bootstrap.
 pub async fn compact(st: &AppState, ws: Uuid) -> Result<u64, ApiError> {
     use sync_server::Store;
     refresh_snapshots(st, ws).await?;
+    // A failure here leaves files for the next run; the log is shortened all the same.
+    match prune_snapshots(st, ws, SUPERSEDED_KEPT, true).await {
+        Ok(0) => {}
+        Ok(deleted) => tracing::info!(%ws, deleted, "replaced snapshot files deleted"),
+        Err(e) => tracing::warn!(?e, %ws, "deleting replaced snapshot files failed"),
+    }
     let cutoff = st.engine.clock.now_ms() - st.cfg.retention_days * 86_400_000;
     let upto = store::last_before(&st.pg, ws, cutoff).await?;
     if upto == 0 {

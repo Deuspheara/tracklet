@@ -108,7 +108,9 @@ test("a workspace without another owner, or with nobody else, stops the deletion
     "href",
     "/acme/settings/members",
   );
-  expect(screen.getByText(/only member: it is deleted with your account/)).toBeVisible();
+  expect(
+    screen.getByText(/are deleted with your account, including what former members added there/),
+  ).toBeVisible();
   expect(screen.getByRole("status")).toHaveTextContent(/another member owner/);
   expect(screen.getByRole("button", { name: "Send code" })).toBeDisabled();
 });

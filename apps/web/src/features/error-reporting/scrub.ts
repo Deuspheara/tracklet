@@ -27,6 +27,8 @@ const KNOWN_TOKEN = new RegExp(
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 const IPV4 = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
 const IPV6 = /\b(?:[0-9A-Fa-f]{1,4}:){3,7}[0-9A-Fa-f]{1,4}\b/g;
+/** A run of letters, digits and colons: where a shortened address (`::`) is looked for. */
+const COLONS = /[0-9A-Za-z_:]+/g;
 const PG_DETAIL = /\(([^()\n]*)\)=\([^()\n]*\)/g;
 const DOUBLE_QUOTED = /"[^"\n]+"/g;
 const CURLY_DOUBLE = /\u201c[^\u201d\n]+\u201d/g;
@@ -35,6 +37,29 @@ const GUILLEMETS = /\u00ab[^\u00bb\n]+\u00bb/g;
 const CURLY_SINGLE = /\u2018(?:[^\u2019\n]|\u2019[\p{L}\p{N}])+\u2019/gu;
 const LONG_RUN = /[A-Za-z0-9+/=_-]{32,}/g;
 const UUID = /[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}/g;
+
+/**
+ * `run` with a shortened IPv6 address in it masked. One without a digit is left: it reads as a
+ * path in code (`Add::add`).
+ */
+function shortenedIpv6(run: string): string {
+  if (!run.includes("::")) return run;
+  // Words before it (`peer:`), and a colon after it that ends the phrase.
+  let from = 0;
+  for (let colon = run.indexOf(":"); colon >= 0; colon = run.indexOf(":", from)) {
+    if (/^[0-9A-Fa-f]*$/.test(run.slice(from, colon))) break;
+    from = colon + 1;
+  }
+  const to = run.endsWith(":") && !run.endsWith("::") ? run.length - 1 : run.length;
+  const halves = run.slice(from, to).split("::");
+  const groups = halves.flatMap((half) => (half ? half.split(":") : []));
+  const address =
+    halves.length === 2 &&
+    groups.length <= 7 &&
+    groups.every((group) => /^[0-9A-Fa-f]{1,4}$/.test(group)) &&
+    groups.some((group) => /[0-9]/.test(group));
+  return address ? `${run.slice(0, from)}[ip]${run.slice(to)}` : run;
+}
 
 /**
  * `text` with URL credentials, queries and fragments, tokens, `name=value` secrets, addresses,
@@ -50,6 +75,7 @@ export function scrubText(text: string): string {
     .replace(KNOWN_TOKEN, "[token]")
     .replace(EMAIL, "[email]")
     .replace(IPV4, "[ip]")
+    .replace(COLONS, shortenedIpv6)
     .replace(IPV6, "[ip]")
     .replace(PG_DETAIL, "($1)=([text])")
     .replace(DOUBLE_QUOTED, '"[text]"')

@@ -179,7 +179,7 @@
     "one": "Vous en êtes le seul propriétaire et {count} autre personne en est membre : désignez-la d’abord comme propriétaire.",
     "other": "Vous en êtes le seul propriétaire et {count} autres personnes en sont membres : désignez d’abord l’une d’elles comme propriétaire."
   },
-  "admin.delete.outcome.deleted": "Vous en êtes le seul membre : il est supprimé avec votre compte.",
+  "admin.delete.outcome.deleted": "Vous en êtes le seul membre : tout l’espace de travail, son contenu et ses fichiers sont supprimés avec votre compte, y compris ce que d’anciens membres y ont ajouté.",
   "admin.delete.sessions": {
     "one": "{count} navigateur ou application connectés",
     "other": "{count} navigateurs et applications connectés"

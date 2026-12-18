@@ -1,6 +1,6 @@
 //! The queries behind snapshots and compaction.
 //!
-//! Owns: the SQL of `snapshots` (its table; `entities` and `sync_actions`, read only).
+//! Owns: the SQL of `snapshots` (its table; `entities`, `sync_actions` and the catalog, read only).
 //! Not allowed: routes, or object storage.
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -62,5 +62,25 @@ pub(super) async fn newest(pg: &PgPool, ws: Uuid, group: Uuid) -> sqlx::Result<O
         group
     )
     .fetch_optional(pg)
+    .await
+}
+
+/// Drop the note of a file that is gone.
+pub(super) async fn forget(pg: &PgPool, ws: Uuid, key: &str) -> sqlx::Result<()> {
+    sqlx::query("DELETE FROM snapshots WHERE workspace_id = $1 AND object_key = $2")
+        .bind(ws)
+        .bind(key)
+        .execute(pg)
+        .await?;
+    Ok(())
+}
+
+/// Whether the tables that counting the unused files reads are there.
+pub(super) async fn has_tables(pg: &PgPool) -> sqlx::Result<bool> {
+    sqlx::query_scalar(
+        "SELECT to_regclass('workspace_sync_state') IS NOT NULL \
+         AND to_regclass('entities') IS NOT NULL AND to_regclass('snapshots') IS NOT NULL",
+    )
+    .fetch_one(pg)
     .await
 }

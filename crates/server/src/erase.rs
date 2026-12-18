@@ -129,7 +129,8 @@ pub async fn plan(st: &AppState, account: Uuid) -> anyhow::Result<Plan> {
         r#"SELECT w.workspace_id AS "id!", w.slug AS "slug!", w.name AS "name!",
                   w.deleting_at IS NOT NULL AS "deleting!",
                   (SELECT count(*) FROM workspace_members o JOIN accounts a ON a.id = o.account_id
-                   WHERE o.workspace_id = w.workspace_id AND a.kind = 0 AND a.id <> $1) AS "others!"
+                   WHERE o.workspace_id = w.workspace_id AND a.kind = 0 AND a.id <> $1
+                     AND holds_role(o.workspace_id, o.account_id)) AS "others!"
            FROM workspaces_index w
            JOIN workspace_members m ON m.workspace_id = w.workspace_id
            WHERE m.account_id = $1 ORDER BY w.slug"#,

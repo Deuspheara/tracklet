@@ -22,6 +22,8 @@ use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, Instant};
 use tracing_subscriber::{Layer, filter::LevelFilter, registry::LookupSpan};
 
+mod ipv6;
+
 /// Events of one kind per window.
 pub const PER_KIND: u32 = 10;
 /// Events of all kinds per window.
@@ -342,8 +344,6 @@ static KNOWN_TOKEN: LazyLock<Regex> = LazyLock::new(|| {
 static EMAIL: LazyLock<Regex> =
     LazyLock::new(|| re(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}"));
 static IPV4: LazyLock<Regex> = LazyLock::new(|| re(r"\b(?:\d{1,3}\.){3}\d{1,3}\b"));
-static IPV6: LazyLock<Regex> =
-    LazyLock::new(|| re(r"\b(?:[0-9A-Fa-f]{1,4}:){3,7}[0-9A-Fa-f]{1,4}\b"));
 static PG_DETAIL: LazyLock<Regex> = LazyLock::new(|| re(r"\(([^()\n]*)\)=\([^()\n]*\)"));
 static DOUBLE_QUOTED: LazyLock<Regex> = LazyLock::new(|| re(r#""[^"\n]+""#));
 static CURLY_DOUBLE: LazyLock<Regex> = LazyLock::new(|| re("\u{201c}[^\u{201d}\n]+\u{201d}"));
@@ -373,7 +373,7 @@ pub fn mask(text: &str) -> String {
     let t = KNOWN_TOKEN.replace_all(&t, "[token]");
     let t = EMAIL.replace_all(&t, "[email]");
     let t = IPV4.replace_all(&t, "[ip]");
-    let t = IPV6.replace_all(&t, "[ip]");
+    let t = ipv6::mask(&t);
     let t = PG_DETAIL.replace_all(&t, "(${1})=([text])");
     let t = DOUBLE_QUOTED.replace_all(&t, "\"[text]\"");
     let t = CURLY_DOUBLE.replace_all(&t, "\u{201c}[text]\u{201d}");

@@ -20,6 +20,7 @@
 //! input (GitLab's read-only personal access token), so it never appears in a command line;
 //! `--oauth-client <name> <redirect>...` registers an automation platform's OAuth client (its
 //! id and secret are printed once) and `--oauth-clients` lists them, secrets never;
+//! `--count-old-snapshots` (run by `cli`, read only) counts the unused snapshot files;
 //! `--mail-volumes [days]` prints the mails sent by day, kind and workspace: counts only.
 //! `--ai-security [days]` is `ai::security`'s.
 //!
@@ -61,7 +62,8 @@ const USAGE: &str = "usage: server --adopt-workspace --into <slug> [--from <slug
                      \x20      server --connect-token <slug> <provider>   (token on standard input)\n\
                      \x20      server --oauth-client <name> <redirect address>...\n\
                      \x20      server --oauth-clients\n\
-                     \x20      server --mail-volumes [days]";
+                     \x20      server --mail-volumes [days]\n\
+                     \x20      server --count-old-snapshots";
 
 /// Run the operator command in `args`.
 pub async fn run(st: &AppState, args: &[String]) -> anyhow::Result<()> {

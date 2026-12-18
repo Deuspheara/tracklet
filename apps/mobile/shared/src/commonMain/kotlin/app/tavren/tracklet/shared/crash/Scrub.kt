@@ -33,6 +33,11 @@ private val KNOWN_TOKEN = Regex(
 private val EMAIL = Regex("""[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}""")
 private val IPV4 = Regex("""\b(?:\d{1,3}\.){3}\d{1,3}\b""")
 private val IPV6 = Regex("""\b(?:[0-9A-Fa-f]{1,4}:){3,7}[0-9A-Fa-f]{1,4}\b""")
+
+/** A run of letters, digits and colons: where a shortened address (`::`) is looked for. */
+private val COLONS = Regex("""[0-9A-Za-z_:]+""")
+private val HEX_WORD = Regex("""[0-9A-Fa-f]*""")
+private val HEX_GROUP = Regex("""[0-9A-Fa-f]{1,4}""")
 private val PG_DETAIL = Regex("""\(([^()\n]*)\)=\([^()\n]*\)""")
 private val DOUBLE_QUOTED = Regex(""""[^"\n]+"""")
 private val CURLY_DOUBLE = Regex("“[^”\n]+”")
@@ -55,6 +60,29 @@ private val REMOVED =
 /** What a stack frame may say beyond where it is: values and the source around it. */
 private val FRAME_EXTRAS = setOf("vars", "pre_context", "context_line", "post_context")
 
+/**
+ * `run` with a shortened IPv6 address in it masked. One without a digit is left: it reads as a
+ * path in code (`Add::add`).
+ */
+private fun shortenedIpv6(run: String): String {
+    if ("::" !in run) return run
+    // Words before it (`peer:`), and a colon after it that ends the phrase.
+    var from = 0
+    var colon = run.indexOf(':')
+    while (colon >= 0 && !HEX_WORD.matches(run.substring(from, colon))) {
+        from = colon + 1
+        colon = run.indexOf(':', from)
+    }
+    val to = if (run.endsWith(":") && !run.endsWith("::")) run.length - 1 else run.length
+    val halves = run.substring(from, to).split("::")
+    val groups = halves.flatMap { if (it.isEmpty()) emptyList() else it.split(":") }
+    val address = halves.size == 2 &&
+        groups.size <= 7 &&
+        groups.all { HEX_GROUP.matches(it) } &&
+        groups.any { group -> group.any { it.isDigit() } }
+    return if (address) "${run.substring(0, from)}[ip]${run.substring(to)}" else run
+}
+
 object Scrub {
     /**
      * `text` with URL credentials, queries and fragments, tokens, `name=value` secrets, addresses,
@@ -70,6 +98,7 @@ object Scrub {
             .replace(KNOWN_TOKEN, "[token]")
             .replace(EMAIL, "[email]")
             .replace(IPV4, "[ip]")
+            .replace(COLONS) { shortenedIpv6(it.value) }
             .replace(IPV6, "[ip]")
             .replace(PG_DETAIL, "($1)=([text])")
             .replace(DOUBLE_QUOTED, "\"[text]\"")
