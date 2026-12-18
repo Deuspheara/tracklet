@@ -1,13 +1,17 @@
-//! Cycle automation rules as pure planning code: create the next cycles and roll unfinished issues over.
-//! Owns: `Rule`, `Cyc`, `Plan`, `plan`, `cycle_id`. No pool access, no rendering.
+//! Cycle automation rules as pure planning code: create the next cycles and roll unfinished issues
+//! over. The Mac app's daily job writes what it plans; the server only shows it beforehand.
+//! Owns: `Rule`, `Cyc`, `TeamNode`, `Plan`, `plan`, `inherit_rules`, `unfinished`. No IO.
 //! Idempotency: cycle ids are derived from `(team, number)` and a plan is computed from the current
 //! state only, so applying it and planning again yields an empty plan; two clients planning the same
 //! state produce identical rows.
+use crate::entities::{INHERIT_CYCLES, STATE_DONE, cycle_id};
+use crate::row::Row;
+use crate::value::Value;
 use uuid::Uuid;
 
 /// Per-team automation settings (mirrors the `CycleRule` entity).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Rule {
+pub struct Rule {
     pub team: Uuid,
     pub cadence_weeks: i64,
     /// Create the next cycles automatically (one current and one upcoming at all times).
@@ -20,7 +24,7 @@ pub(crate) struct Rule {
 
 /// Existing cycle (days since epoch, inclusive end).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Cyc {
+pub struct Cyc {
     pub id: Uuid,
     pub team: Uuid,
     pub number: i64,
@@ -29,11 +33,11 @@ pub(crate) struct Cyc {
 }
 
 /// A cycle the plan creates.
-pub(crate) type NewCycle = Cyc;
+pub type NewCycle = Cyc;
 
 /// What to write: cycles first, then issue moves `(issue, to_cycle)`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(crate) struct Plan {
+pub struct Plan {
     pub new_cycles: Vec<NewCycle>,
     pub moves: Vec<(Uuid, Uuid)>,
 }
@@ -44,14 +48,71 @@ impl Plan {
     }
 }
 
-pub(crate) use model::cycle_id;
+impl Rule {
+    /// A `CycleRule` row; `None` without a team.
+    pub fn read(r: &Row) -> Option<Rule> {
+        Some(Rule {
+            team: r.id_field("team_id")?,
+            cadence_weeks: r.int("cadence_weeks"),
+            auto_start: matches!(r.get("auto_start"), Some(Value::Bool(true))),
+            cooldown_days: r.int("cooldown_days"),
+            rollover: matches!(r.get("rollover"), Some(Value::Bool(true))),
+        })
+    }
+}
+
+impl Cyc {
+    /// A `Cycle` row; `None` without a team.
+    pub fn read(r: &Row) -> Option<Cyc> {
+        Some(Cyc {
+            id: r.id,
+            team: r.id_field("team_id")?,
+            number: r.int("number"),
+            starts: r.int("starts_at"),
+            ends: r.int("ends_at"),
+        })
+    }
+}
+
+/// Where a team stands: its parent and what it takes from it (`INHERIT_*`).
+#[derive(Clone, Copy, Debug)]
+pub struct TeamNode {
+    pub id: Uuid,
+    pub parent: Option<Uuid>,
+    pub inherits: i64,
+}
+
+/// A sub-team that inherits cycles makes none: the server copies its parent's. Its unfinished
+/// issues roll over as the parent's do.
+pub fn inherit_rules(rules: &mut Vec<Rule>, teams: impl IntoIterator<Item = TeamNode>) {
+    for t in teams {
+        if t.inherits & INHERIT_CYCLES == 0 {
+            continue;
+        }
+        let parents = rules.iter().find(|r| Some(r.team) == t.parent).copied();
+        rules.retain(|r| r.team != t.id);
+        if let Some(rule) = parents {
+            rules.push(Rule {
+                team: t.id,
+                auto_start: false,
+                ..rule
+            });
+        }
+    }
+}
+
+/// Whether an issue in an ended cycle is moved on: live, and neither done nor canceled.
+pub fn unfinished(issue: &Row, state_kind: Option<i64>) -> bool {
+    matches!(issue.get("archived_at"), Some(Value::Null))
+        && state_kind.is_none_or(|kind| kind < STATE_DONE)
+}
 
 /// Maximum cycles created per run per team (guards against a corrupt calendar).
 const MAX_NEW: usize = 6;
 
 /// Plan the automation for `today` (days since epoch). `open` lists `(issue, cycle)` of live issues
 /// that are neither done, canceled nor archived and sit in a cycle.
-pub(crate) fn plan(today: i64, rules: &[Rule], cycles: &[Cyc], open: &[(Uuid, Uuid)]) -> Plan {
+pub fn plan(today: i64, rules: &[Rule], cycles: &[Cyc], open: &[(Uuid, Uuid)]) -> Plan {
     let mut out = Plan::default();
     let mut all: Vec<Cyc> = cycles.to_vec();
     for rule in rules {
@@ -73,18 +134,18 @@ pub(crate) fn plan(today: i64, rules: &[Rule], cycles: &[Cyc], open: &[(Uuid, Uu
                 if !need {
                     break;
                 }
-                let mut starts = last.map_or(today, |l| l.ends + 1 + gap);
+                let mut starts = last.map_or(today, |l| l.ends.saturating_add(1 + gap));
                 // A stale calendar restarts today instead of back-filling history.
-                if starts + len - 1 < today {
+                if starts.saturating_add(len - 1) < today {
                     starts = today;
                 }
-                let number = last.map_or(1, |l| l.number + 1);
+                let number = last.map_or(1, |l| l.number.saturating_add(1));
                 let c = Cyc {
                     id: cycle_id(rule.team, number),
                     team: rule.team,
                     number,
                     starts,
-                    ends: starts + len - 1,
+                    ends: starts.saturating_add(len - 1),
                 };
                 mine.push(c);
                 out.new_cycles.push(c);

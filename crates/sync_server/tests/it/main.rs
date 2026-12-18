@@ -7,6 +7,7 @@ mod activity;
 mod automations;
 mod cycle_add;
 mod cycle_archive;
+mod cycle_preview;
 mod dashboards;
 mod description_versions;
 mod documents;
