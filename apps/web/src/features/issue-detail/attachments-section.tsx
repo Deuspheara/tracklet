@@ -1,26 +1,15 @@
 /** The files of an issue: open one, add some, take one away. */
 
-import { Paperclip, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import type { IssueAttachment } from "@/api/generated";
 import { remove, useRecords, useWrite } from "@/api/records";
 import { ConfirmButton } from "@/components/tracklet/form";
 import { IconButton } from "@/components/tracklet/icon-button";
+import { FilePreview, fileSize } from "@/features/files/file-preview";
 import { fileHref } from "@/features/files/links";
 import { useWorkspace } from "@/features/workspace/context";
-import { locale, t } from "@/i18n";
+import { t } from "@/i18n";
 import { ADMIN, mayDelete } from "@/lib/roles";
-
-/** "51.52 KB", with two decimals as on the Mac. */
-const size = (bytes: number) => {
-  const mega = bytes >= 1024 * 1024;
-  return t(mega ? "file.mb" : "file.kb", {
-    size: (bytes / (mega ? 1024 * 1024 : 1024)).toLocaleString(locale(), {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-      useGrouping: false,
-    }),
-  });
-};
 
 export function AttachmentsSection({
   issueId,
@@ -55,10 +44,14 @@ export function AttachmentsSection({
             rel="noreferrer"
             className="flex min-w-0 flex-1 items-center gap-3 px-4 py-2"
           >
-            <Paperclip size={14} className="text-fg-tertiary" />
+            <FilePreview
+              filename={file.filename}
+              contentType={file.content_type}
+              src={fileHref(ws, file.id)}
+            />
             <span className="flex min-w-0 flex-col">
               <span className="truncate text-fg">{file.filename}</span>
-              <span className="text-xs text-fg-tertiary">{size(file.size)}</span>
+              <span className="text-xs text-fg-tertiary">{fileSize(file.size)}</span>
             </span>
           </a>
           {removable(file.id) && (

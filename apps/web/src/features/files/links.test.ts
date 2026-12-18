@@ -11,6 +11,7 @@ describe("file links", () => {
 
   it("refuse what is not an attached file", () => {
     expect(parseFileLink("attachment:nope")).toBeNull();
+    expect(parseFileLink(`attachment:${"-".repeat(36)}`)).toBeNull();
     expect(parseFileLink("https://example.com")).toBeNull();
     expect(parseFileLink(null)).toBeNull();
   });
