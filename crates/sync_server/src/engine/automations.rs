@@ -113,15 +113,23 @@ fn due(rows: &[Row], now: i64, until_quiet: bool) -> Plan {
         ..Plan::default()
     };
     plan.purge.sort_unstable();
-    // Each ruled team: its delays, and the status a closed issue takes.
-    let rules: HashMap<Uuid, (i64, i64, Option<Uuid>)> = all(K::TeamAutomation)
-        .filter_map(|rule| {
-            let team = rule.id_field("team_id")?;
-            let close_after = rule.int("close_after_days");
-            let archive_after = rule.int("archive_after_days");
-            Some((team, (close_after, archive_after, closed_status(team))))
-        })
-        .collect();
+    // Each ruled team: its delays, and the status a closed issue takes. A team has one rule row;
+    // should it have more, the soonest delay of each kind applies.
+    let soonest = |a: i64, b: i64| match (a > 0, b > 0) {
+        (true, true) => a.min(b),
+        (true, false) => a,
+        _ => b,
+    };
+    let mut rules: HashMap<Uuid, (i64, i64, Option<Uuid>)> = HashMap::new();
+    for rule in all(K::TeamAutomation) {
+        if let Some(team) = rule.id_field("team_id") {
+            let of_team = rules
+                .entry(team)
+                .or_insert_with(|| (0, 0, closed_status(team)));
+            of_team.0 = soonest(of_team.0, rule.int("close_after_days"));
+            of_team.1 = soonest(of_team.1, rule.int("archive_after_days"));
+        }
+    }
     let mut queue: Vec<&Row> = all(K::Issue).filter(|i| live(i)).collect();
     // What this call has closed or archived itself.
     let mut closed: HashSet<Uuid> = HashSet::new();

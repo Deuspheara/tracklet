@@ -463,3 +463,19 @@ fn a_preview_writes_nothing_and_names_what_the_runs_then_do() {
         assert_eq!((preview.close, preview.archive), (closed, archived));
     });
 }
+
+#[test]
+fn a_second_rule_row_of_a_team_does_not_hide_the_first() {
+    block_on(async {
+        let c = Ctx::new().await;
+        for _ in 0..8 {
+            let mut off = draft(c.w.team, 0, 0);
+            off.id = Uuid::now_v7();
+            c.insert(ModelKind::TeamAutomation, off).await;
+        }
+        let stale = c.issue(TODO, &[]).await;
+        c.clock.0.fetch_add(31 * DAY, Ordering::SeqCst);
+        c.automate().await;
+        assert_eq!(c.status(stale).await, CANCELED);
+    });
+}
