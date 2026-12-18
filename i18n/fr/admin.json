@@ -217,5 +217,23 @@
   "automations.webhooks": "Webhooks dans Connexions",
   "automations.teamLink": "Ce qui se fait tout seul",
   "automations.teamLink.description": "Clôture, archivage, cycles et tickets récurrents.",
-  "automations.teamLink.open": "Ouvrir les automatisations"
+  "automations.teamLink.open": "Ouvrir les automatisations",
+  "automations.try": "Essayer sans rien changer",
+  "automations.try.description": "Choisissez des valeurs pour voir ce qu’elles feraient maintenant. Rien n’est enregistré.",
+  "automations.try.close": "Fermeture des tickets inchangés",
+  "automations.try.archive": "Archivage des tickets fermés",
+  "automations.try.run": "Voir l’aperçu",
+  "automations.try.closed": {
+    "one": "Fermerait {count} ticket",
+    "other": "Fermerait {count} tickets"
+  },
+  "automations.try.archived": {
+    "one": "Archiverait {count} ticket",
+    "other": "Archiverait {count} tickets"
+  },
+  "automations.try.hidden": {
+    "one": "{count} autre non affiché : vous n’y avez pas accès",
+    "other": "{count} autres non affichés : vous n’y avez pas accès"
+  },
+  "automations.try.direct": "Seules les actions directes sont montrées, pas les notifications ni les webhooks qui suivent."
 }

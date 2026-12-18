@@ -5,6 +5,7 @@ import { Select } from "@/components/tracklet/form";
 import { List, Section, Setting } from "@/components/tracklet/page";
 import { Switch } from "@/components/ui/switch";
 import { t } from "@/i18n";
+import { RulePreview } from "./rule-preview";
 
 const DAYS = [0, 30, 60, 90, 180, 365];
 const after = (days: number) =>
@@ -99,6 +100,7 @@ export function TeamRules({ teamId, editable }: { teamId: string; editable: bool
             </Setting>,
           ]}
         </List>
+        {open.closing && <RulePreview teamId={teamId} saved={closing} days={DAYS} label={after} />}
       </Section>
       <Section title={t("nav.cycles")}>
         <List empty="">
