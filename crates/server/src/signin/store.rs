@@ -190,7 +190,8 @@ pub(super) async fn retire_erase_codes(pg: &PgPool, email: &str) -> sqlx::Result
     Ok(())
 }
 
-/// Delete sign-in mails and counters older than a day, and dead sessions.
+/// Delete sign-in mails and counters older than a day, dead sessions, and invitations nobody
+/// accepted, 30 days after they expired.
 pub(super) async fn delete_expired(pg: &PgPool) -> sqlx::Result<()> {
     sqlx::query!("DELETE FROM magic_links WHERE expires_at < now() - interval '1 day'")
         .execute(pg)
@@ -201,5 +202,11 @@ pub(super) async fn delete_expired(pg: &PgPool) -> sqlx::Result<()> {
     sqlx::query!("DELETE FROM api_tokens WHERE kind = 'session' AND expires_at < now()")
         .execute(pg)
         .await?;
+    sqlx::query(
+        "DELETE FROM invitations
+         WHERE accepted_at IS NULL AND expires_at < now() - interval '30 days'",
+    )
+    .execute(pg)
+    .await?;
     Ok(())
 }
