@@ -235,5 +235,21 @@
     "one": "{count} d’entre eux ne vous est pas visible",
     "other": "{count} d’entre eux ne vous sont pas visibles"
   },
-  "automations.try.direct": "Seules les actions directes sont montrées, pas les notifications ni les webhooks qui suivent."
+  "automations.try.direct": "Seules les actions directes sont montrées, pas les notifications ni les webhooks qui suivent.",
+  "automations.try.cycles.description": "Voyez ce que la tâche quotidienne ferait aujourd’hui. Cette règle est exécutée par le Mac d’un admin, pas par le serveur. Rien n’est enregistré.",
+  "automations.try.cycles.length": "Durée des cycles",
+  "automations.try.cycles.rollover": "Reporter les tickets non finis",
+  "automations.try.cycles.inherited": "Cette équipe suit les cycles de son équipe parente : la règle enregistrée de celle-ci est utilisée.",
+  "automations.try.cycles.nobody": "Rien ne sera exécuté : aucun admin n’est membre de cette équipe (ou de son équipe parente, pour des cycles hérités), donc aucun Mac n’applique cette règle.",
+  "automations.try.cycles.nothing": "Il ne se passerait rien aujourd’hui.",
+  "automations.try.cycles.created": {
+    "one": "{count} cycle serait créé",
+    "other": "{count} cycles seraient créés"
+  },
+  "automations.try.cycles.span": "{from} – {to}",
+  "automations.try.cycles.moved": {
+    "one": "{count} ticket serait reporté au cycle {from} – {to}",
+    "other": "{count} tickets seraient reportés au cycle {from} – {to}"
+  },
+  "automations.try.cycles.direct": "Seules les actions directes sont montrées, pas les notifications ni les webhooks qui suivent. Le numéro d’un cycle est donné à sa création."
 }

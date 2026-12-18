@@ -5,9 +5,13 @@ import { Select } from "@/components/tracklet/form";
 import { List, Section, Setting } from "@/components/tracklet/page";
 import { Switch } from "@/components/ui/switch";
 import { t } from "@/i18n";
+import { CyclePreview } from "./cycle-preview";
 import { RulePreview } from "./rule-preview";
 
 const DAYS = [0, 30, 60, 90, 180, 365];
+const WEEKS = [0, 1, 2, 3, 4, 6];
+const every = (weeks: number) =>
+  weeks === 0 ? t("admin.workflow.byHand") : t("admin.workflow.everyWeeks", { count: weeks });
 const after = (days: number) =>
   days === 0 ? t("admin.workflow.never") : t("admin.workflow.afterDays", { count: days });
 
@@ -110,13 +114,7 @@ export function TeamRules({ teamId, editable }: { teamId: string; editable: bool
                 t("automations.createCycles"),
                 open.cycles,
                 cycles.cadence_weeks,
-                [0, 1, 2, 3, 4, 6].map((value) => ({
-                  value,
-                  label:
-                    value === 0
-                      ? t("admin.workflow.byHand")
-                      : t("admin.workflow.everyWeeks", { count: value }),
-                })),
+                WEEKS.map((value) => ({ value, label: every(value) })),
                 (cadence_weeks) => setCycles({ cadence_weeks, auto_start: cadence_weeks > 0 }),
               )}
             </Setting>,
@@ -132,6 +130,9 @@ export function TeamRules({ teamId, editable }: { teamId: string; editable: bool
             joins("completed", t("automations.addCompleted")),
           ]}
         </List>
+        {open.cycles && (
+          <CyclePreview teamId={teamId} saved={cycles} lengths={WEEKS} label={every} />
+        )}
       </Section>
     </>
   );

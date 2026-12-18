@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { send, signIn, test, workspace } from "./support";
 
 test.beforeEach(async ({ page }) => {
@@ -11,7 +11,9 @@ test("a rule can be tried with typed values, and nothing is saved", async ({ pag
   const before = await stored();
 
   await page.goto("/demo/settings/automations?team=ENG");
-  await page.getByRole("button", { name: "Try without changing anything" }).click();
+  await section(page, "Issues")
+    .getByRole("button", { name: "Try without changing anything" })
+    .click();
   await page.getByLabel("Close unchanged issues").selectOption("30");
   await page.getByLabel("Archive closed issues").selectOption("30");
   const asked = page.waitForResponse((r) => r.url().endsWith(`/${team.id}/automation/preview`));
@@ -36,6 +38,15 @@ test("a rule can be tried with typed values, and nothing is saved", async ({ pag
   await expect(page.getByText(/^Would close/)).toHaveCount(0);
 });
 
+const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
+
+async function openCycleTry(page: Page) {
+  await page.goto("/demo/settings/automations?team=ENG");
+  const cycles = section(page, "Cycles");
+  await cycles.getByRole("button", { name: "Try without changing anything" }).click();
+  return cycles;
+}
+
 const issue = (n: number) => ({
   id: `00000000-0000-7000-8000-00000000000${n}`,
   identifier: `ENG-999${n}`,
@@ -59,7 +70,9 @@ test("a preview shows it is loading, then announces what it cannot show", async 
     });
   });
   await page.goto("/demo/settings/automations?team=ENG");
-  await page.getByRole("button", { name: "Try without changing anything" }).click();
+  await section(page, "Issues")
+    .getByRole("button", { name: "Try without changing anything" })
+    .click();
   // Screen readers only announce what appears inside a region that was already there.
   const announced = page
     .getByRole("region", { name: "Issues", exact: true })
@@ -77,4 +90,102 @@ test("a preview shows it is loading, then announces what it cannot show", async 
   await expect(page.getByRole("list", { name: "Would close 3 issues" })).toHaveCount(0);
   const archived = page.getByRole("list", { name: "Would archive 23 issues" });
   await expect(archived.getByRole("listitem")).toHaveCount(5);
+});
+
+test("the cycle rule can be tried with typed values, and nothing is saved", async ({ page }) => {
+  const { ws, team } = await workspace(page);
+  const stored = async () =>
+    Promise.all(
+      ["cycle_rule", "cycle"].map((model) =>
+        send(page, "GET", `/workspaces/${ws}/records/${model}`),
+      ),
+    );
+  const before = await stored();
+
+  const cycles = await openCycleTry(page);
+  await cycles.getByLabel("Cycle length").selectOption("6");
+  await cycles.getByLabel("Move unfinished issues", { exact: true }).click();
+  const asked = page.waitForResponse((r) => r.url().endsWith(`/${team.id}/cycle-rule/preview`));
+  await cycles.getByRole("button", { name: "Preview" }).click();
+  const answer = await asked;
+  expect(answer.request().postDataJSON()).toMatchObject({
+    cadence_weeks: 6,
+    auto_start: true,
+    rollover: false,
+  });
+  const found = await answer.json();
+  expect(found.mac_will_run).toBe(true);
+  const created = found.new_cycles.length;
+  await expect(
+    cycles.getByText(
+      created ? new RegExp(`^Would create ${created} cycles?$`) : /^Nothing would happen today\.$/,
+    ),
+  ).toBeVisible();
+  await expect(cycles.getByText(/Cycle numbers are given/)).toBeVisible();
+  expect(await stored()).toEqual(before);
+
+  // An answer does not stay beside values it was not asked for.
+  await cycles.getByLabel("Cycle length").selectOption("2");
+  await expect(cycles.getByText(/Cycle numbers are given/)).toHaveCount(0);
+});
+
+test("a cycle preview lists new cycles and the issues that would move", async ({ page }) => {
+  await page.route("**/cycle-rule/preview", (route) =>
+    route.fulfill({
+      json: {
+        mac_will_run: true,
+        // 2026-03-02 to 2026-03-15.
+        new_cycles: [{ starts_on: 20514, ends_on: 20527 }],
+        moves: [
+          {
+            starts_on: 20514,
+            ends_on: 20527,
+            total: 8,
+            hidden: 1,
+            examples: [1, 2, 3, 4, 5].map(issue),
+          },
+        ],
+      },
+    }),
+  );
+  const cycles = await openCycleTry(page);
+  await cycles.getByRole("button", { name: "Preview" }).click();
+  await expect(cycles.getByRole("list", { name: "Would create 1 cycle" })).toContainText(
+    /Mar 2.+Mar 15/,
+  );
+  const moved = cycles.getByRole("list", { name: /^Would move 8 issues to Mar 2.+Mar 15/ });
+  await expect(moved.getByRole("listitem")).toHaveCount(5);
+  await expect(cycles.getByText("1 of them you cannot see")).toBeVisible();
+});
+
+test("a cycle rule no Mac runs is not reported as having nothing to do", async ({ page }) => {
+  await page.route("**/cycle-rule/preview", (route) =>
+    route.fulfill({ json: { mac_will_run: false, new_cycles: [], moves: [] } }),
+  );
+  const cycles = await openCycleTry(page);
+  await cycles.getByRole("button", { name: "Preview" }).click();
+  await expect(cycles.getByText(/^Nothing will run: no admin/)).toBeVisible();
+  await expect(cycles.getByText(/Nothing would happen/)).toHaveCount(0);
+});
+
+test("a team that follows its parent's cycles is tried with the parent's rule", async ({
+  page,
+}) => {
+  const { team } = await workspace(page);
+  const rows = [{ id: team.id, team_id: team.id, parent_id: team.id, inherits: 8 }];
+  // Listings are asked for alone or together: answer the profile one either way.
+  await page.route(/\/records[/?]/, async (route) => {
+    const url = new URL(route.request().url());
+    const response = await route.fetch();
+    const json = await response.json();
+    const of = url.searchParams.get("of")?.split(",");
+    if (!of && url.pathname.endsWith("/team_profile")) json.rows = rows;
+    of?.forEach((asked, index) => {
+      if (asked.startsWith("team_profile:")) json.listings[index].rows = rows;
+    });
+    await route.fulfill({ response, json });
+  });
+  const cycles = await openCycleTry(page);
+  await expect(cycles.getByText(/follows its parent’s cycles/)).toBeVisible();
+  await expect(cycles.getByLabel("Cycle length")).toHaveCount(0);
 });

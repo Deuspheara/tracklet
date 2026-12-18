@@ -235,5 +235,21 @@
     "one": "{count} of them you cannot see",
     "other": "{count} of them you cannot see"
   },
-  "automations.try.direct": "Only direct changes are shown, not the notifications or webhooks that follow."
+  "automations.try.direct": "Only direct changes are shown, not the notifications or webhooks that follow.",
+  "automations.try.cycles.description": "See what the daily job would do today. This rule is run by an admin’s Mac, not by the server. Nothing is saved.",
+  "automations.try.cycles.length": "Cycle length",
+  "automations.try.cycles.rollover": "Move unfinished issues",
+  "automations.try.cycles.inherited": "This team follows its parent’s cycles: the parent’s saved rule is used.",
+  "automations.try.cycles.nobody": "Nothing will run: no admin is a member of this team (or of its parent, for inherited cycles), so no Mac runs this rule.",
+  "automations.try.cycles.nothing": "Nothing would happen today.",
+  "automations.try.cycles.created": {
+    "one": "Would create {count} cycle",
+    "other": "Would create {count} cycles"
+  },
+  "automations.try.cycles.span": "{from} – {to}",
+  "automations.try.cycles.moved": {
+    "one": "Would move {count} issue to {from} – {to}",
+    "other": "Would move {count} issues to {from} – {to}"
+  },
+  "automations.try.cycles.direct": "Only direct changes are shown, not the notifications or webhooks that follow. Cycle numbers are given when a cycle is written."
 }
