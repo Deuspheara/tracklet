@@ -1,7 +1,7 @@
 /**
  * Writes `src/styles/tokens.css` from the desktop app's theme (`crates/ui/src/theme.rs`), so that
  * both apps share one source of colour and size, and the same values as `tokens.json` (plain data
- * for tools and for the Mac/web comparison, `docs/look-mac-web.md`). `--check` fails when either
+ * for tools). `--check` fails when either
  * file is out of date.
  */
 import { readFileSync, writeFileSync } from "node:fs";

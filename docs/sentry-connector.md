@@ -78,12 +78,7 @@ Press **Disconnect** on the connection, then check in Sentry that the integratio
 Links already on issues stay. If the integration is uninstalled in Sentry first, Tracklet shows
 that access was removed; press **Connect again**.
 
-## What is not yet confirmed
+## Testing
 
-Everything above is built and tested against a stand-in for Sentry. Against the real Sentry
-(trial plan, December 2026), connecting, choosing a project, creating an issue from a Sentry issue
-and creating one from an alert have been seen to work. Not yet confirmed there:
-
-- statuses following each other, in either direction;
-- the link to the Tracklet issue appearing in Sentry for an issue made by an alert;
-- anything on Sentry's free plan.
+The connector's automated tests run against a stand-in for Sentry's API. Check the behaviour
+against a real Sentry project before you rely on it.

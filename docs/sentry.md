@@ -1,13 +1,13 @@
-# Sentry: our own error reports
+# Sentry: Tracklet's own error reports
 
-Tracklet reports its own errors to the Sentry organisation `pixelvortex` (EU region). This page
+Tracklet reports its own errors to Sentry (EU region). This page
 is about that. Connecting a workspace to Sentry, the connector, is in
 [`sentry-connector.md`](sentry-connector.md); its server setup is in `deploy/README.md` ("Sentry")
 and ADR 0032.
 
 Nothing here turns reporting on by itself. A surface sends nothing without its DSN: the server
 and the browser app only on a server whose `.env` names one; the Mac and phone apps only when
-built by the release workflow, which has ours.
+built by the release workflow, which has the project's DSN.
 
 ## Projects
 
@@ -83,7 +83,7 @@ for the crash reporter. Builds without a DSN show no switch and send nothing.
   reporter (`Tracklet Crash Reporter` in Activity Monitor), writes a minidump of the crashed app
   and sends it. A minidump holds the crashed threads' registers and stack memory, which this
   filter cannot reach; Sentry reads the stack from it, and with **Store Native Crash Reports**
-  off (checklist, step 4) the minidump itself is not kept.
+  off (see "Sentry settings" below) the minidump itself is not kept.
 - The same filter as the server, then the home folder written `~` everywhere in the event (frame
   and library paths included) and `/Users/<name>` of any other account `/Users/[user]`.
 - No computer name, sessions, breadcrumbs or user. At most 10 events of a kind per hour, and at
@@ -102,7 +102,7 @@ table of cases, `crates/telemetry/tests/scrub_cases.json`, so they cannot drift 
 - `contexts`, except `os`, `runtime` (the Rust SDK names it `rust`), `device` and `app`; from
   `device`, the name. On the server, the `error` field of an `error!` call is masked and added
   to the message (`<message>: <error>`); its other fields are removed with their context.
-- The user's IP address: never sent, and Sentry is told not to store one (checklist, step 4).
+- The user's IP address: never sent, and Sentry is told not to store one (see "Sentry settings" below).
 
 ### Masked
 
@@ -155,7 +155,7 @@ unchanged; a release, environment and `commit` tag come out unchanged.
 
 ## The phone apps
 
-`apps/mobile/shared/src/commonMain/kotlin/app/tavren/tracklet/shared/crash/` (TRK-190):
+`apps/mobile/shared/src/commonMain/kotlin/app/tavren/tracklet/shared/crash/`:
 
 - The Kotlin Multiplatform SDK (`sentry-kotlin-multiplatform`), which runs Sentry's Android SDK
   and, on iOS, Sentry Cocoa: the app takes it through SwiftPM at the version the Kotlin SDK is
@@ -173,11 +173,26 @@ unchanged; a release, environment and `commit` tag come out unchanged.
 - The throttle is the server's (10 of a kind, 60 in all an hour), and a phone sends at most 30 a
   day, counted across launches: a crash at each launch would otherwise send 10 a launch.
 
+## Sentry settings
+
+The organisation's own switches, which the privacy behaviour above depends on. Set them in Sentry
+(Organization Settings, Security & Privacy, unless noted):
+
+- **Require Data Scrubber** and **Require Using Default Scrubbers**: on.
+- **Prevent Storing of IP Addresses**: on.
+- **Store Native Crash Reports**: off (the default).
+- In `tracklet-desktop` (Project Settings, Security & Privacy, Advanced Data Scrubbing): a Replace
+  rule for `@userpath` in file paths, from all fields. It covers paths that Sentry reads out of a
+  minidump, which the app's own filter never sees.
+- **Spike protection**: on for every project. Inbound filters: on for browser extensions, legacy
+  browsers, localhost and, for `tracklet-web`, web crawlers.
+- `tracklet-web` **Allowed domains** (Project Settings, General, Client Security): the domain of
+  your server, not `*`.
+
 ## Quota
 
-The free Developer plan gives 5,000 errors a month to the whole organisation, about 160 a day.
-Once spent, Sentry drops every further event until the month ends: we see nothing, and pay
-nothing (no pay-as-you-go budget is set). What keeps us under it:
+A Sentry organisation has a monthly error quota. Once it is spent, Sentry drops every further
+event until the month ends. What keeps a project under it:
 
 | Guard | Where |
 |---|---|
@@ -185,14 +200,9 @@ nothing (no pay-as-you-go budget is set). What keeps us under it:
 | At most 30 events a day per phone | the phone apps |
 | Handled errors of the browser app sampled at 0.25 | the browser app's SDK setup |
 | No DSN, no events: self-hosted servers and local builds send nothing | settings |
-| Inbound filters (below): dropped events do not count | Sentry, per project |
+| Inbound filters, set per project in Sentry: dropped events do not count | Sentry, per project |
 | Allowed domains on `tracklet-web`: its DSN, public in every page, is refused elsewhere | Sentry, `tracklet-web` |
-| Spike protection | Sentry, per project, if the Developer plan keeps it |
-
-Not available on the Developer plan: a rate limit per DSN (Business and Enterprise only) and
-custom inbound filters (by message, release or IP). The trial shows Business features until
-about 2026-12-17: settings that need them work during the trial and stop after it, so nothing
-here relies on them.
+| Spike protection | Sentry, per project, where the plan offers it |
 
 ## Secrets and settings
 
@@ -208,58 +218,3 @@ here relies on them.
 showing it; an empty answer keeps what is stored. The connector's `SENTRY_URL` and
 `SENTRY_CLIENT_*` are different settings. Never run `sentry-cli` on the server: it reads
 `SENTRY_URL` too.
-
-## Checklist for the organisation's owner
-
-None of this is done by code. Where it stood on 2026-12-08:
-
-| Step | State |
-|---|---|
-| 1. Projects | done for the five below (each has taken a DSN or a release) |
-| 2. Inbound filters | `tracklet-server` and `tracklet-web` done (2026-12-06); `tracklet-desktop`, `tracklet-ios`, `tracklet-android` and `tracklet-e2e` not confirmed |
-| 3. Allowed domains | done (2026-12-06) |
-| 4. Security and privacy | organisation switches and the `tracklet-desktop` rule done (2026-12-06); Store Native Crash Reports not confirmed |
-| 5. Spike protection | not confirmed |
-| 6. Quota emails | not confirmed |
-| 7. Token and app DSNs | done: v0.2.0-beta.4 recorded its Mac and Android releases and sent their debug information |
-| 8. Server DSNs | the browser app's is set in production; the server's own is not confirmed |
-
-The release workflow has not built the iOS app with reporting yet (its job runs only when the
-repository variable `RELEASE_IOS` is `true`), so no iOS release or dSYM has reached Sentry.
-
-In Sentry, organisation `pixelvortex`:
-
-1. **Projects**: create `tracklet-server` (Rust), `tracklet-web` (React), `tracklet-desktop`
-   (Rust), `tracklet-ios` (Apple iOS) and `tracklet-android` (Android). Default alert rules are
-   fine.
-2. **Inbound filters**, in each project (Project Settings, Inbound Filters): turn on
-   - errors from browser extensions;
-   - errors from legacy browsers (all of them);
-   - errors from localhost;
-   - web crawlers (`tracklet-web`; harmless elsewhere).
-
-   The same in `tracklet-e2e`, the project used to try the connector: its events count against
-   the same quota.
-3. **Allowed domains** of `tracklet-web` (Project Settings, General, Client Security): set to
-   `tracklet.tavren.app`, replacing `*`.
-4. **Security and privacy** (Organization Settings, Security & Privacy): turn on
-   Require Data Scrubber, Require Using Default Scrubbers and Prevent Storing of IP Addresses.
-   Leave **Store Native Crash Reports** off (it is off by default). In `tracklet-desktop`
-   (Project Settings, Security & Privacy, Advanced Data Scrubbing) add a rule: Replace, Usernames
-   in filepaths (`@userpath`), from all fields: it covers the paths Sentry reads out of a
-   minidump, which the app's own filter never sees.
-5. **Spike protection** (Organization Settings, Spike Protection): on for every project.
-6. **Quota emails** (User Settings, Notifications, Quota): on, so 80 % and 100 % of the month's
-   errors send a mail.
-7. **Tokens and DSNs**: an organisation token (Organization Settings, Developer Settings,
-   Organization Tokens), then each app project's DSN (Project Settings, Client Keys). Run
-   `scripts/ci_secrets.sh sentry` and paste them when it asks.
-8. **The server**: `SENTRY_DSN` and `SENTRY_WEB_DSN` go in `deploy/.env` when reporting is
-   deployed, then `./ctl.sh upgrade`.
-
-After the trial ends (about 2026-12-17), check:
-
-- spike protection is still on (if the Developer plan has none, the in-app limits are the
-  guard);
-- the inbound filters are still on;
-- Subscription shows no pay-as-you-go budget.
