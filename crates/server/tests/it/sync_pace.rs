@@ -1,11 +1,14 @@
 //! A client sending faster than its allowance is slowed down, never refused: installed apps drop
 //! a refused change for good.
 use crate::support;
+use futures::stream::{FuturesUnordered, StreamExt};
 use model::*;
 use protocol::{Op, RejectReason, ServerMsg, Transaction};
 use reqwest::Method;
 use serde_json::json;
 use sqlx::PgPool;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use uuid::Uuid;
 
@@ -76,6 +79,45 @@ impl Rig {
     }
 }
 
+/// The sync allowance of a session kept used up: while this lives, whatever it sends next waits,
+/// unless the whole test process stops for most of the time one change takes to be allowed.
+struct Exhausted {
+    stop: Arc<AtomicBool>,
+    drain: Option<std::thread::JoinHandle<()>>,
+}
+
+impl Exhausted {
+    fn new(rig: &Rig) -> Self {
+        let limiter = rig.srv.state.limiter.clone();
+        // The key the gateway counts sync changes under.
+        let key = [b"sync:".as_slice(), &server::state::hash_token(&rig.token)].concat();
+        let drain = move || while limiter.allow_n(&key, 0.1) {};
+        drain();
+        let stop = Arc::new(AtomicBool::new(false));
+        let stopped = stop.clone();
+        // A thread of its own, so that a busy test runtime does not delay it.
+        let drain = std::thread::spawn(move || {
+            while !stopped.load(Ordering::Relaxed) {
+                drain();
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        });
+        Exhausted {
+            stop,
+            drain: Some(drain),
+        }
+    }
+}
+
+impl Drop for Exhausted {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        if let Some(drain) = self.drain.take() {
+            let _ = drain.join();
+        }
+    }
+}
+
 fn acked(answer: &ServerMsg, tx: &Transaction) -> bool {
     matches!(answer, ServerMsg::Ack { tx_id, .. } if *tx_id == tx.tx_id)
 }
@@ -94,7 +136,9 @@ async fn changes_sent_too_fast_are_all_applied_in_order(pool: PgPool) {
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn with_no_place_left_what_was_applied_is_answered_before_closing(pool: PgPool) {
-    let rig = rig(pool, 5.0).await;
+    // A burst of 2, then one a second.
+    let rig = rig(pool, 1.0).await;
+    tokio::time::sleep(Duration::from_secs(2)).await;
     let (status, me) = rig
         .srv
         .call(Method::GET, "/me", Some(&rig.token), None)
@@ -106,7 +150,12 @@ async fn with_no_place_left_what_was_applied_is_answered_before_closing(pool: Pg
         .collect();
     assert_eq!(places.len(), 4);
 
-    let txs = rig.renames(30);
+    // For the two connections opened below.
+    tokio::time::sleep(Duration::from_secs(2)).await;
+
+    // One more than the burst: nothing is left unread when the server closes, which could reset
+    // the connection and lose the answers on their way.
+    let txs = rig.renames(3);
     let mut socket = rig.socket().await;
     socket.send_all(&txs).await;
     let mut applied = 0;
@@ -114,7 +163,7 @@ async fn with_no_place_left_what_was_applied_is_answered_before_closing(pool: Pg
         assert!(acked(&answer, &txs[applied]), "{answer:?}");
         applied += 1;
     }
-    assert!((10..30).contains(&applied), "{applied} answered");
+    assert_eq!(applied, 2);
 
     // Sent again on a new connection, as the client does, nothing is missing.
     drop(places);
@@ -127,49 +176,56 @@ async fn with_no_place_left_what_was_applied_is_answered_before_closing(pool: Pg
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn of_many_connections_over_the_allowance_only_a_few_wait(pool: PgPool) {
-    let rig = rig(pool, 10.0).await;
+    let rig = rig(pool, 1.0).await;
     let mut sockets = vec![];
     for _ in 0..6 {
-        sockets.push((rig.socket().await, rig.renames(15)));
+        // Opening a connection takes from the allowance of HTTP calls.
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        sockets.push((rig.socket().await, rig.renames(1)));
     }
+    let exhausted = Exhausted::new(&rig);
     for (socket, txs) in &mut sockets {
         socket.send_all(txs).await;
     }
-    let answered = futures::future::join_all(sockets.iter_mut().map(|(socket, txs)| async {
-        for (n, tx) in txs.iter().enumerate() {
-            match socket.answer().await {
-                Some(answer) => assert!(acked(&answer, tx), "{answer:?}"),
-                None => return n,
-            }
-        }
-        txs.len()
-    }))
-    .await;
-    // Four places: at least four connections are served to the end, the others are closed.
-    let closed = answered.iter().filter(|n| **n < 15).count();
-    assert!((1..=2).contains(&closed), "{answered:?}");
+    let mut answers: FuturesUnordered<_> = sockets
+        .iter_mut()
+        .map(|(socket, txs)| async { (socket.answer().await, &txs[0]) })
+        .collect();
+    // Four places: two connections are closed while the other four wait.
+    for _ in 0..2 {
+        let (answer, _) = answers.next().await.unwrap();
+        assert!(answer.is_none(), "{answer:?}");
+    }
+    drop(exhausted);
+    while let Some((answer, tx)) = answers.next().await {
+        let answer = answer.expect("a connection that waited was closed");
+        assert!(acked(&answer, tx), "{answer:?}");
+    }
 }
 
 #[sqlx::test(migrations = "../../migrations")]
 async fn a_change_held_back_is_not_applied_after_sign_out(pool: PgPool) {
-    // A burst of 2, then one a second.
+    // A burst of 2: the connection and the sign-out.
     let rig = rig(pool, 1.0).await;
     tokio::time::sleep(Duration::from_secs(2)).await;
-    let txs = rig.renames(3);
+    let txs = rig.renames(2);
     let mut socket = rig.socket().await;
-    socket.pipeline(&txs[..2]).await;
-    socket.send_all(&txs[2..]).await;
-    tokio::time::sleep(Duration::from_millis(50)).await;
+    socket.pipeline(&txs[..1]).await;
+    let exhausted = Exhausted::new(&rig);
+    socket.send_all(&txs[1..]).await;
+    // Time for the server to read it; it cannot apply it before the allowance comes back.
+    tokio::time::sleep(Duration::from_secs(2)).await;
     let (status, out) = rig
         .srv
         .call(Method::POST, "/auth/sign-out", Some(&rig.token), None)
         .await;
     assert_eq!(status, 200, "{out}");
+    drop(exhausted);
     assert!(
         socket
             .rejected_within(Duration::from_secs(5), RejectReason::Unauthorized)
             .await
     );
     let again = rig.srv.sign_in(&rig.mail, "ada@example.com").await;
-    assert_eq!(rig.title(&again).await, "2");
+    assert_eq!(rig.title(&again).await, "1");
 }

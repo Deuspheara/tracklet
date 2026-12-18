@@ -372,12 +372,22 @@ impl Socket {
         }
     }
 
-    /// The next answer to a transaction; `None` once the connection is closed or silent.
+    /// The next answer to a transaction; `None` once the connection is closed. Panics when it
+    /// stays open and silent.
     pub async fn answer(&mut self) -> Option<ServerMsg> {
         loop {
-            let m = self.next(Duration::from_secs(10)).await?;
-            if matches!(m, ServerMsg::Ack { .. } | ServerMsg::Nack { .. }) {
-                return Some(m);
+            let frame = tokio::time::timeout(Duration::from_secs(10), self.socket.next())
+                .await
+                .expect("no answer, and the connection is still open");
+            match frame {
+                Some(Ok(Message::Binary(b))) => {
+                    let m = self.codec.decode::<ServerMsg>(&b).unwrap();
+                    if matches!(m, ServerMsg::Ack { .. } | ServerMsg::Nack { .. }) {
+                        return Some(m);
+                    }
+                }
+                Some(Ok(Message::Close(_))) | Some(Err(_)) | None => return None,
+                Some(Ok(_)) => {}
             }
         }
     }
