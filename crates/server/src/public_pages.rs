@@ -25,13 +25,37 @@ const CHANGE_LOG_KEPT: &str = "The log of changes keeps what it recorded until i
 /// Added to the privacy page of a server whose members can ask an agent to act.
 const AGENT_KEPT: &str = "<li>What you asked an agent run to do, its messages and its final \
 answer, deleted after 90 days, or, while their conversation goes on, 90 days after the last \
-request made in it.</li><li>What agents did for you (each action, with what it was \
+request made in it.</li>";
+/// Said of every server: a member\u{2019}s own key lets a tool act without a model set up here.
+const ACTIONS_KEPT: &str = "<li>What agents and connected tools did for you (each action, with what it was \
 given and what it returned, and who approved it), deleted after a year, or later while its \
-conversation is in use. Where an action created an issue or a comment, or changed an issue, who did it \
-and who approved it stay with that issue's history.</li>";
-const AGENT_SENT: &str = "<li>If a member asks the agent to do something, the request and what the \
-agent reads to do it (issues, and the titles and descriptions of pull requests) are sent to \
-Anthropic, which runs the model.</li>";
+conversation is in use. Where an action created an issue or a comment, or changed an issue, who \
+did it and who approved it stay with that issue's history.</li>";
+const AGENT_SENT: &str = "<li>If a member asks the agent to do something, or an event starts a \
+run, the request and what the agent reads to do it (such as issues and comments, documents, \
+projects, members\u{2019} names, and the titles and descriptions of pull requests) are sent to \
+Anthropic, which runs the model. Members\u{2019} email addresses are removed from what the agent\u{2019}s \
+workspace tools answer; an address written in a text it reads is sent with that text.</li>";
+/// Said only of what this server is set up to do.
+const MAIL_IN_KEPT: &str = "<li>For mail sent to the server: for 30 days, what became of each \
+one, with a fingerprint of the mail but neither the mail nor its sender; and for up to 90 days, \
+what lets you reply to a notification mail.</li>";
+const MAIL_IN_SENT: &str = "<li>A mail to a team\u{2019}s address, or a reply to a notification, \
+passes through the mail provider that receives it, which hands it to the server to make an issue \
+or a comment.</li>";
+const SLACK_KEPT: &str = "<li>If you link your Slack account, your name and identifier there.</li>";
+const SLACK_SENT: &str = "<li>Notifications you choose to get in Slack, and what you ask for or \
+link to there, are sent to Slack.</li>";
+const NEWS_SENT: &str = "<li>A team\u{2019}s news is posted to the Slack or Microsoft Teams channels \
+chosen for it.</li>";
+const PREVIEWS_SENT: &str = "<li>A link to Figma, Loom, YouTube, Vimeo or Miro is sent by the \
+server to that provider to get its title and thumbnail. The server keeps the answer with the \
+workspace.</li>";
+const SERVER_REPORTS: &str = "<li>The server\u{2019}s own error reports go to Sentry; email and \
+network addresses, keys and quoted text are masked first.</li>";
+const WEB_REPORTS: &str = "<li>The browser app\u{2019}s error reports go to Sentry through this \
+server; email addresses, keys and quoted text are masked first.</li>";
+const VAULT: &str = " The keys that let the server read connected services are stored encrypted.";
 /// Said only where something is sold.
 const PAYING: &str = "<li>If you pay for the plan or for credits, you do so on pages of \
 Stripe, which takes your payment details; this server never sees them. The first time you pay for \
@@ -111,11 +135,15 @@ fn contact(operator: &Operator) -> String {
 fn backups(cfg: &Config) -> String {
     match cfg.backup_keep_days {
         Some(days) => format!(
-            "Backups made by the server are deleted after {days} days; a copy kept elsewhere by \
-             whoever runs the server may last longer."
+            "Backups made by the server are deleted after {days} days, except that the latest few are \
+             kept; a copy kept elsewhere by whoever runs the server may last longer."
         ),
         None => "Backups of the server may hold it for longer, until they are deleted.".into(),
     }
+}
+
+fn only_if(on: bool, text: &'static str) -> &'static str {
+    if on { text } else { "" }
 }
 
 fn privacy(cfg: &Config, operator: &Operator) -> String {
@@ -131,16 +159,39 @@ them.</li>",
             escaped(provider.trim())
         )
     });
-    let (kept, sent) = if cfg.model.is_some() {
-        (AGENT_KEPT, AGENT_SENT)
-    } else {
-        ("", "")
-    };
-    let paying = if matches!(cfg.billing, crate::billing::BillingConfig::Stripe(_)) {
-        PAYING
-    } else {
-        ""
-    };
+    let front = cfg
+        .front_provider
+        .as_deref()
+        .map_or_else(String::new, |provider| {
+            format!(
+                "<li>Traffic to this server passes through {}, a service in front of it that can \
+read it on the way.</li>",
+                escaped(provider.trim())
+            )
+        });
+    let ai = cfg.model.is_some();
+    let (kept, sent) = (only_if(ai, AGENT_KEPT), only_if(ai, AGENT_SENT));
+    let mail_in = cfg.inbound_mail.is_some();
+    let (mail_kept, mail_sent) = (
+        only_if(mail_in, MAIL_IN_KEPT),
+        only_if(mail_in, MAIL_IN_SENT),
+    );
+    // Only Slack links people; Teams gets a team's news and nothing about one person.
+    let slack = cfg.slack.is_some();
+    let (slack_kept, slack_sent) = (only_if(slack, SLACK_KEPT), only_if(slack, SLACK_SENT));
+    let news = only_if(slack || cfg.teams.is_some(), NEWS_SENT);
+    let previews = only_if(cfg.link_previews, PREVIEWS_SENT);
+    let server_reports = only_if(cfg.error_reports.is_some(), SERVER_REPORTS);
+    let web_reports = only_if(cfg.web_dsn.is_some(), WEB_REPORTS);
+    let vault = only_if(cfg.vault_keys.is_some(), VAULT);
+    let second = only_if(
+        cfg.smtp_fallback.is_some(),
+        " (or a second one, when the first fails)",
+    );
+    let paying = only_if(
+        matches!(cfg.billing, crate::billing::BillingConfig::Stripe(_)),
+        PAYING,
+    );
     format!(
         "<p>Tracklet is a tool for planning work. This policy covers the Tracklet server at \
 {host} and the desktop, browser and phone apps when they are signed in to it. {name} decides what \
@@ -159,21 +210,29 @@ address, removed within two days. Sign-in codes are kept as hashes and expire af
 <li>The list of people you block.</li>\
 <li>If you report content, the report, the reported text and who sent it, for up to 12 months.\
 </li>\
-<li>An invitation nobody accepted, deleted 30 days after it expires.</li>{kept}</ul>\
+<li>An invitation nobody accepted, deleted 30 days after it expires.</li>\
+<li>Which agent or connected tool made a change, and who approved it where approval was asked.\
+</li>\
+<li>If mail to your address bounced or was reported as spam, the address, so that no more \
+notification mail goes to it.</li>\
+<li>The server\u{2019}s technical logs, which can name accounts and network addresses.</li>\
+{kept}{ACTIONS_KEPT}{mail_kept}{slack_kept}</ul>\
 <h2>Who sees it</h2><p>Members of a workspace see what is in it, within the teams they may read. \
 Tools that a member connects with a key can read what that key allows. Whoever runs the server can \
 read what it holds. Nothing is sold, and neither the server nor the apps contain advertising or \
 analytics that follow you.</p>\
 <h2>What leaves the server</h2><ul>\
 <li>Sign-in, invitation and notification emails pass through the mail provider the server \
-uses.</li>\
+uses{second}.</li>\
 <li>A report of content is mailed to whoever runs the server, through the same mail provider.\
 </li>\
 <li>A phone notification, with its title and text, passes through Apple or Google. An Android app \
 built with notifications includes Firebase Messaging, which registers the installation with \
 Google.</li>\
 <li>A workspace's administrators may connect it to other services (such as GitHub or a web \
-address of theirs), which then receive what the connection sends.</li>{sent}{paying}{copies}</ul>\
+address of theirs), which then receive what the connection sends. A member\u{2019}s key or connected \
+app can also have events sent to an address.</li>{mail_sent}{slack_sent}{news}{previews}{sent}{paying}\
+{front}{copies}{server_reports}{web_reports}</ul>\
 <h2>Crash reports from the official apps</h2><p>The official iPhone and Android apps send crash \
 reports to Tracklet's makers through Sentry, unless you turn off \u{201c}Send crash reports\u{201d} \
 in the app's settings. A report says what failed in the app and on which kind of phone and system; \
@@ -189,10 +248,12 @@ built by anyone else send nothing.</p>\
 network. Signing out removes it. The phone apps use the camera or your photos only when you choose \
 to attach one.</p>\
 <h2>How long it is kept</h2><p>Content stays until it is deleted in the workspace or the workspace \
-is. The log that apps catch up from is shortened after about {retention} days. {backups}</p>\
+is. Something deleted can be restored for at least about 30 days. The log that apps catch up from is \
+shortened after about {retention} days. {backups}</p>\
 <h2>Your choices</h2><p>You may ask to see, correct, export or delete what concerns you: write to \
 {contact}. <a href=\"account-deletion\">Deleting your account</a> says what that removes. The \
-connection between the apps and the server is encrypted (HTTPS).</p>\
+connection between the apps and the server is encrypted (HTTPS).{vault} Apart from what this \
+page calls encrypted, Tracklet does not itself encrypt what the server stores.</p>\
 <p class=\"small\">Last changed {UPDATED}.</p>"
     )
 }
@@ -254,11 +315,14 @@ browser, choose \"Delete account\" and type the code mailed to your address. You
 <li>Every signed-in device, key, connected app and registered phone.</li>\
 <li>Sign-in mails and invitations to your address.</li>\
 <li>Your memberships, notifications, favorites, drafts, reminders, settings and private views.</li>\
+<li>Links to your chat accounts.</li>\
 <li>The list of people you blocked, and the reports you sent. Reports about what you wrote are \
 kept for up to 12 months.</li>\
 {plan}</ul>\
 <h2>What stays</h2><p>Issues, comments, documents and files you added where others read them stay \
-in the workspace, shown as written by \"{deleted}\". Ask if something among them should go too. If \
+in the workspace, shown as written by \"{deleted}\". So does the record of changes made there, \
+including those an agent made. The log of actions by agents and connected tools, with what each was \
+given and returned, stays for up to a year, or longer while its conversation is in use. Ask if something among them should go too. If \
 you are the only owner of a workspace that has other members, make one of them owner first. If \
 you are the only member of a workspace, tick it when you delete your account: the workspace, \
 everything in it and its files are deleted with your account.</p>\

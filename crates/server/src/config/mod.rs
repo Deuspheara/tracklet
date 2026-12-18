@@ -89,6 +89,9 @@ pub struct Config {
     /// `OFFSITE_PROVIDER`: who keeps the deployment's copies of backups elsewhere, for the
     /// privacy page to say. Set only where such copies are made (`deploy/compose.offsite.yml`).
     pub offsite_provider: Option<String>,
+    /// `FRONT_PROVIDER`: whose service the traffic to this server passes through before reaching
+    /// it, for the privacy page to say.
+    pub front_provider: Option<String>,
     /// `REVIEW_EMAIL`, `REVIEW_CODE`, `REVIEW_WORKSPACE`: the store reviewers' way in
     /// (`review`). Off unless all three are set.
     pub review: Option<ReviewConfig>,
@@ -261,6 +264,7 @@ impl Config {
             operator_name: var("OPERATOR_NAME"),
             backup_keep_days: var("BACKUP_KEEP_DAYS").and_then(|v| v.parse().ok()),
             offsite_provider: var("OFFSITE_PROVIDER").filter(|v| !v.trim().is_empty()),
+            front_provider: var("FRONT_PROVIDER").filter(|v| !v.trim().is_empty()),
             review: ReviewConfig::read(&var),
             inbound_mail: InboundMailConfig::read(&var),
             secret_key: var("SECRET_KEY"),
