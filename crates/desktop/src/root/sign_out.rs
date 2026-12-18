@@ -206,7 +206,7 @@ fn holds_unsent_changes(path: &Path, workspace: Uuid) -> bool {
         return true;
     };
     let unsent = match store.load() {
-        Ok(state) => state.is_some_and(|s| !s.outbox.is_empty()),
+        Ok(state) => state.is_some_and(|s| !s.outbox.is_empty() || s.held > 0),
         Err(_) => true,
     };
     store.close();

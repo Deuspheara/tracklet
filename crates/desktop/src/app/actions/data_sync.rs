@@ -10,11 +10,14 @@ use std::sync::Arc;
 use sync_client::{Change, ChangeKind, LiveQuery};
 use web_time::Instant;
 
-/// The sync client reports a refused change in English; the reason is the server's own text.
-fn refusal_words(toast: String) -> String {
-    match toast.strip_prefix("Change rejected: ") {
-        Some(why) => i18n::fill(i18n::t(i18n::MAC_APP_CHANGE_REJECTED), "reason", why),
-        None => toast,
+/// The sync client speaks English; a refusal's reason is the server's own text.
+fn sync_words(toast: String) -> String {
+    if let Some(why) = toast.strip_prefix("Change rejected: ") {
+        i18n::fill(i18n::t(i18n::MAC_APP_CHANGE_REJECTED), "reason", why)
+    } else if let Some(n) = toast.strip_prefix("Unsent changes kept aside: ") {
+        i18n::fill(i18n::t(i18n::MAC_APP_UNSENT_KEPT), "count", n)
+    } else {
+        toast
     }
 }
 
@@ -41,6 +44,13 @@ fn family<'a>(
 
 impl Tracklet {
     // ------------------------------------------------------------------ data flow
+    /// Show what the sync runtime has to say. Also called at start: offline, no data arrives.
+    pub(crate) fn show_sync_notices(&mut self) {
+        for t in self.sync.drain_toasts() {
+            self.toasts.push((sync_words(t), Instant::now()));
+        }
+    }
+
     /// Called whenever the runtime queued messages: apply once, update derived data incrementally.
     pub fn on_data(&mut self, cx: &mut Context<Self>) {
         self.sync.pump();
@@ -69,9 +79,7 @@ impl Tracklet {
         self.notify_arrivals(&changes, cx);
         // Once, as soon as a full sync has come in: an older build's local choices move over.
         self.move_local_subscriptions(cx);
-        for t in self.sync.drain_toasts() {
-            self.toasts.push((refusal_words(t), Instant::now()));
-        }
+        self.show_sync_notices();
         if changes.is_empty() {
             cx.notify();
             return;
