@@ -196,3 +196,86 @@ fn a_stored_rule_with_far_dates_is_passed_over_quickly() {
         assert!(started.elapsed() < std::time::Duration::from_secs(10));
     });
 }
+
+/// What is told before is what happens: walking the days, the issue appears on the day said,
+/// with the due date said, and asking has moved nothing on.
+#[test]
+fn a_preview_names_the_day_and_due_date_of_the_issue_then_filed() {
+    block_on(async {
+        let start = 20_000;
+        // (unit, every, anchor, last due), around the day of asking.
+        for (unit, every, anchor, last_due) in [
+            (RECUR_DAY, 1, start, start),
+            (RECUR_DAY, 3, start - 10, start - 10),
+            (RECUR_WEEK, 1, start + 2, start + 2),
+            (RECUR_WEEK, 2, start - 1, start - 1),
+            (RECUR_MONTH, 1, start - 40, start - 9),
+            (RECUR_YEAR, 1, start, start),
+        ] {
+            let store = MemStore::new();
+            let clock = Arc::new(ManualClock::default());
+            let e = Engine::new(
+                Arc::new(store.clone()),
+                Arc::new(MemoryBus::new()),
+                clock.clone(),
+            );
+            clock.0.store(start * DAY, Ordering::SeqCst);
+            let w = create_world(&e, Uuid::now_v7(), Uuid::now_v7()).await;
+            let id = Uuid::now_v7();
+            let rule = RecurringIssue {
+                id,
+                team_id: w.team,
+                title: "Rotate the keys".into(),
+                description: String::new(),
+                priority: 0,
+                assignee_id: None,
+                label_ids: vec![],
+                project_id: None,
+                estimate: None,
+                unit,
+                every,
+                anchor,
+                last_due,
+                creator_id: w.owner,
+                created_at: 0,
+            };
+            let insert = Op::Insert {
+                model: ModelKind::RecurringIssue,
+                id,
+                fields: rule.to_fields(),
+            };
+            let r = e
+                .mutate(&user_ctx(w.ws, w.owner), tx(vec![insert]))
+                .await
+                .unwrap();
+            assert!(matches!(r, ServerMsg::Ack { .. }), "{r:?}");
+
+            let next = e
+                .preview_recurrence(w.ws, &rule)
+                .await
+                .unwrap()
+                .expect("something to file");
+            assert!(next.created_on >= start, "{next:?}");
+            let kept = store.get(w.ws, ModelKind::RecurringIssue, id).await;
+            assert_eq!(kept.unwrap().unwrap().int("last_due"), last_due);
+
+            let case = (unit, every, anchor, last_due);
+            for day in start..next.created_on {
+                clock.0.store(day * DAY, Ordering::SeqCst);
+                assert_eq!(e.run_recurrences(w.ws).await.unwrap(), 0, "{case:?} {day}");
+            }
+            clock.0.store(next.created_on * DAY, Ordering::SeqCst);
+            assert_eq!(e.run_recurrences(w.ws).await.unwrap(), 1, "{case:?}");
+            let issue = recurrence_issue_id(id, next.due_date);
+            let filed = store.get(w.ws, ModelKind::Issue, issue).await.unwrap();
+            let filed = filed.expect("due on the date told");
+            assert_eq!(filed.get("due_date"), Some(&Value::Int(next.due_date)));
+
+            // A team without a status can be given nothing.
+            let mut nowhere = rule.clone();
+            nowhere.team_id = Uuid::now_v7();
+            let none = e.preview_recurrence(w.ws, &nowhere).await.unwrap();
+            assert!(none.is_none(), "{none:?}");
+        }
+    });
+}

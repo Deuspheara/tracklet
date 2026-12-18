@@ -1393,6 +1393,13 @@ export type NewTeam = {
     name: string;
 };
 
+export type NextRecurrence = {
+    created_on: number;
+    due_on: number;
+    team_id: string;
+    title: string;
+};
+
 /**
  * Why nothing was undone, and the issue to look at.
  */
@@ -1685,6 +1692,30 @@ export type Records = {
     rows: Array<{
         [key: string]: unknown;
     }>;
+};
+
+/**
+ * The rule's values; days are counted since 1970.
+ */
+export type RecurringDraft = {
+    /**
+     * The first day of the series.
+     */
+    anchor: number;
+    every: number;
+    /**
+     * The due date of the latest issue of the series: `anchor` for a new one.
+     */
+    last_due: number;
+    title: string;
+    /**
+     * 0 day, 1 week, 2 month, 3 year.
+     */
+    unit: number;
+};
+
+export type RecurringPreview = {
+    next?: NextRecurrence | null;
 };
 
 /**
@@ -4356,6 +4387,31 @@ export type PreviewAutomationResponses = {
 };
 
 export type PreviewAutomationResponse = PreviewAutomationResponses[keyof PreviewAutomationResponses];
+
+export type PreviewRecurringData = {
+    body: RecurringDraft;
+    path: {
+        ws: string;
+        team: string;
+    };
+    query?: never;
+    url: '/api/web/workspaces/{ws}/teams/{team}/recurring/preview';
+};
+
+export type PreviewRecurringErrors = {
+    400: ErrorBody;
+    401: ErrorBody;
+    403: ErrorBody;
+    404: ErrorBody;
+};
+
+export type PreviewRecurringError = PreviewRecurringErrors[keyof PreviewRecurringErrors];
+
+export type PreviewRecurringResponses = {
+    200: RecurringPreview;
+};
+
+export type PreviewRecurringResponse = PreviewRecurringResponses[keyof PreviewRecurringResponses];
 
 export type ListTriageData = {
     body?: never;
