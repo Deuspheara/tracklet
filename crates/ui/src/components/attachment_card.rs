@@ -1,26 +1,20 @@
-//! 48 px attachment strip card and the file card (icon, name, size, progress, actions); `fmt_size`.
+//! 48 px attachment strip card and the file card (thumbnail or icon, name, size, progress, actions); `fmt_size`.
 //! Props: filename, size, content type, upload progress, trailing actions (`CardSpec`).
 //! States: rest, hover (border), uploading (progress), error.
-//! Entry points: `attach_card`, `attachment_card`, `fmt_size`, `file_icon`.
+//! Entry points: `attach_card`, `attachment_card`, `fmt_size`.
+use super::file_kind::file_icon;
 use super::icon::icon;
 use crate::i18n;
 use crate::theme::*;
 use gpui::prelude::*;
-use gpui::{AnyElement, App, Div, FontWeight, SharedString, Stateful, div, px};
-
-/// Glyph for a content type.
-pub fn file_icon(content_type: &str) -> &'static str {
-    if content_type.starts_with("image/") {
-        "image"
-    } else {
-        "file-text"
-    }
-}
+use gpui::{AnyElement, App, Div, FontWeight, ObjectFit, SharedString, Stateful, div, img, px};
 
 /// What a strip card shows.
 pub struct CardSpec {
     pub name: SharedString,
     pub content_type: SharedString,
+    /// The picture itself, drawn in place of the icon.
+    pub thumbnail: Option<std::sync::Arc<gpui::Image>>,
     pub size: i64,
     /// `Some(0..=1)` while uploading.
     pub progress: Option<f32>,
@@ -48,10 +42,10 @@ pub fn attach_card(
         .id(id)
         .relative()
         .h(px(48.))
-        .px(px(12.))
+        .px(px(8.))
         .flex()
         .items_center()
-        .gap(px(12.))
+        .gap(px(10.))
         .rounded(t.radii.lg)
         .overflow_hidden()
         .bg(t.colors.raised)
@@ -61,15 +55,7 @@ pub fn attach_card(
         } else {
             t.colors.border_subtle
         })
-        .child(icon(
-            if failed {
-                "file-text"
-            } else {
-                file_icon(&spec.content_type)
-            },
-            16.,
-            t.colors.text_quaternary,
-        ))
+        .child(leading(spec, cx))
         .child(
             div()
                 .min_w_0()
@@ -114,6 +100,30 @@ pub fn attach_card(
                     .bg(t.colors.accent),
             )
         })
+}
+
+/// The 32 px square at the left of a card.
+fn leading(spec: &CardSpec, cx: &App) -> Div {
+    let t = theme(cx);
+    let square = div()
+        .size(px(32.))
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center();
+    match &spec.thumbnail {
+        Some(picture) if spec.error.is_none() => square.child(
+            img(picture.clone())
+                .size_full()
+                .rounded(t.radii.md)
+                .object_fit(ObjectFit::Cover),
+        ),
+        _ => square.child(icon(
+            file_icon(&spec.name, &spec.content_type),
+            18.,
+            t.colors.text_quaternary,
+        )),
+    }
 }
 
 /// "51.52 KB" style size used on attachment cards.

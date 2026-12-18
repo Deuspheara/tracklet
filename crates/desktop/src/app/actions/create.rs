@@ -87,6 +87,7 @@ impl Tracklet {
             due: None,
             estimate: None,
             create_more: false,
+            files: vec![],
             template: None,
             applied: None,
             _subs: subs,
@@ -119,18 +120,20 @@ impl Tracklet {
             cx.notify();
             return;
         }
-        let Some(c) = self.create.take() else { return };
+        let Some(mut c) = self.create.take() else {
+            return;
+        };
         let desc = c.desc.read(cx).text().to_string();
         let id = self.create_issue(&c, title.trim().to_string(), desc, cx);
-        if id.is_some() {
+        if let Some(id) = id {
             self.forget_open_draft(c.draft, cx);
+            self.send_new_files(id, std::mem::take(&mut c.files), cx);
         }
         if let Some(id) = id {
             // One-time highlight for the new row (list) / card (board).
             ui::motion::flash([id.as_u128()]);
         }
         if c.create_more {
-            let mut c = c;
             c.draft = None;
             // Keep the modal open with the other properties retained.
             c.title.update(cx, |i, cx| i.set_text("", cx));

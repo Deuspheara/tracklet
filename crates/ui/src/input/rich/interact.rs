@@ -38,6 +38,7 @@ impl TextInput {
         enum Hit {
             Fold(usize, usize),
             Column(usize),
+            File(Uuid),
             Corner(Resizing),
         }
         let left = self.last_bounds.map_or(px(0.), |b| b.left());
@@ -51,6 +52,11 @@ impl TextInput {
                 match &lb.art {
                     Art::Toggle { section, .. } if on_text && local.x < lb.indent => {
                         Some(Hit::Fold(*section, lb.end()))
+                    }
+                    Art::File { id, .. }
+                        if local.x < lb.indent && local.y >= lb.y && local.y < lb.bottom() =>
+                    {
+                        Some(Hit::File(*id))
                     }
                     Art::Row {
                         header: true,
@@ -96,6 +102,11 @@ impl TextInput {
                     self.selected_range = summary_end..summary_end;
                 }
                 cx.notify();
+            }
+            Some(Hit::File(id)) => {
+                if let Some(file) = rich_file(cx, id) {
+                    (file.open)(cx);
+                }
             }
             Some(Hit::Column(at)) => {
                 self.selected_range = at..at;

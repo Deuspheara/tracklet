@@ -387,6 +387,10 @@ impl TextInput {
                     // A link other people wrote: web, mail and app addresses only.
                     if may_open(&url) {
                         cx.open_url(&url);
+                    } else if let Some((id, _)) = model::embed::parse_image_url(&url)
+                        && let Some(file) = crate::input::rich_file(cx, id)
+                    {
+                        (file.open)(cx);
                     }
                     return;
                 }

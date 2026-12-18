@@ -1,5 +1,6 @@
 //! Shaping the lines of an editor with their block metrics (`shape_lines`). Not allowed:
 //! mutating the document.
+use super::media::file_of;
 use super::*;
 use model::embed::{link_card, parse_image_url};
 use std::rc::Rc;
@@ -143,7 +144,29 @@ pub(in crate::input) fn shape_lines(
         };
         let mut extra = px(0.);
         let mut art = Art::None;
+        // A line that links to a file shows its card, however the line was stored.
+        let links = i
+            .runs
+            .iter()
+            .filter_map(|r| Some((&r.range, r.attrs.link.as_deref()?)));
+        let file = matches!(block, Block::Paragraph | Block::Image)
+            .then(|| file_of(links, range.clone()))
+            .flatten()
+            .filter(|_| i.rich)
+            .and_then(|id| Some((id, rich_file(cx, id)?)));
         match block {
+            _ if file.is_some() => {
+                if let Some((id, file)) = file {
+                    indent = px(40.);
+                    pad += px(6.);
+                    extra = bl + px(6.);
+                    art = Art::File {
+                        id,
+                        icon: crate::file_icon(&file.name, &file.content_type),
+                        size: crate::fmt_size(file.size).into(),
+                    };
+                }
+            }
             Block::Image => {
                 let linked = i
                     .runs

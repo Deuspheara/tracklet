@@ -18,7 +18,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `components/anchored_popover.rs` (593) - The one popover primitive: a panel anchored to a trigger (or a point) that floats above the page,
 - `components/anchored_popover_ghost_tests.rs` (63) - A popover built for a closed owner fades out.
 - `components/anchors.rs` (148) - Window-space bounds probes so pickers/popovers anchor to elements; capture probes; onboarding marker.
-- `components/attachment_card.rs` (177) - 48 px attachment strip card and the file card (icon, name, size, progress, actions); `fmt_size`.
+- `components/attachment_card.rs` (187) - 48 px attachment strip card and the file card (thumbnail or icon, name, size, progress, actions); `fmt_size`.
 - `components/avatar.rs` (198) - Companion avatar (TRK-270): a small drawn character on a tinted tile, round for people,
 - `components/badge.rs` (22) - Tiny accent-soft text badge.
 - `components/button.rs` (104) - 28 px pill button with kinds (primary, secondary, ghost, danger); focus ring, disabled.
@@ -30,6 +30,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `components/diamond.rs` (42) - Canvas-drawn diamond marker (milestone, start / target dates).
 - `components/disclosure.rs` (37) - Disclosure caret of a section or folder: a chevron that turns when it opens.
 - `components/empty_state.rs` (40) - Line-drawn globe for empty states.
+- `components/file_kind.rs` (107) - What a file is, for its preview: a thumbnail for a picture, an icon for the rest. The same
 - `components/focus.rs` (416) - Keyboard focus: focus-visible ring, tab stops, arrow-key roving, focus trap with restore.
 - `components/health.rs` (79) - Project health enum with glyph and pill.
 - `components/hollow_switch.rs` (36) - 24x14 switch whose off knob is a hollow ring (the display popover).
@@ -42,7 +43,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `components/loading.rs` (74) - Loading placeholders: skeleton block with shimmer and the spinner.
 - `components/markdown.rs` (555) - Markdown as a reading column: what a chat answer looks like. Blocks stand apart, code sits in
 - `components/menu.rs` (63) - 32 px menu entry for popover menus.
-- `components/mod.rs` (164) - Presentational components (props in, elements out; no Tracklet entities). One file per
+- `components/mod.rs` (166) - Presentational components (props in, elements out; no Tracklet entities). One file per
 - `components/overlay_motion.rs` (41) - Overlay enter animation and scrim (honours reduced motion).
 - `components/pointer_aim.rs` (57) - Pointer safety for a submenu: a pointer crossing sibling rows on its way into the submenu must
 - `components/popover.rs` (30) - Popover panel shell and anchor-below helper. Floating, entering and leaving are
@@ -77,25 +78,25 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `i18n/mod.rs` (93) - Words in the user's language, or else English. Translations live in `i18n/` at the
 - `input/mod.rs` (210) - Text input module: single- or multi-line, wrapped, grapheme-aware, IME-capable `TextInput`
 - `input/tests.rs` (430) - Text input behaviour on GPUI's `TestAppContext`: typing, cursor movement, selection, clipboard, events.
-- `input/rich/art.rs` (247) - Painting what blocks show besides their text: section chevrons, images, link cards, table
+- `input/rich/art.rs` (267) - Painting what blocks show besides their text: section chevrons, images, link cards, table
 - `input/rich/blocks.rs` (150) - What blocks other than plain text need while they are shaped: a line's neighbours (sections,
 - `input/rich/decorations.rs` (245) - Rich-text per-line decorations: inline runs from marks, selection rectangles, block decorations
 - `input/rich/geometry.rs` (129) - Where the bytes of one shaped line sit, and the reverse. A table row holds one shaped text
-- `input/rich/interact.rs` (227) - What can be done to the drawn parts of blocks: folding a section, opening a column's menu,
+- `input/rich/interact.rs` (238) - What can be done to the drawn parts of blocks: folding a section, opening a column's menu,
 - `input/rich/marks.rs` (129) - Rich-text inline marks and blocks: toggling bold / italic / code / strike / link and block kinds,
-- `input/rich/media.rs` (28) - The pictures editors and rich text can show. The app hands them over by attachment id as it
+- `input/rich/media.rs` (99) - The pictures and files editors and rich text can show. The app hands them over by
 - `input/rich/menu.rs` (394) - Rich-text slash and mention menus: query tracking, filtering, keyboard navigation, applying
-- `input/rich/mod.rs` (326) - Rich-text support for [`TextInput`](super::TextInput): per-line shaping with block metrics,
+- `input/rich/mod.rs` (332) - Rich-text support for [`TextInput`](super::TextInput): per-line shaping with block metrics,
 - `input/rich/presence.rs` (55) - Rich-text presence: painting of remote collaborators' cursors and selections.
-- `input/rich/read.rs` (495) - Read-only rendering of a stored rich value (comment bodies): text blocks, tables, images,
-- `input/rich/render.rs` (273) - Shaping the lines of an editor with their block metrics (`shape_lines`). Not allowed:
+- `input/rich/read.rs` (551) - Read-only rendering of a stored rich value (comment bodies): text blocks, tables, images,
+- `input/rich/render.rs` (296) - Shaping the lines of an editor with their block metrics (`shape_lines`). Not allowed:
 - `input/rich/setters.rs` (104) - Rich-text configuration and queries on `TextInput` (enable rich mode, styles, content, remote
 - `input/rich/shortcuts.rs` (175) - Rich-text keyboard shortcuts: markdown-style typing triggers (`- `, `1. `, `**`), Enter /
 - `input/rich/tables.rs` (279) - Editing tables, which are lines of tab-separated cells: moving between cells, Enter and
 - `input/text_input/a11y.rs` (68) - What assistive technology is told about a field: a text field (single or multi line) called by
 - `input/text_input/a11y_text.rs` (270) - A field's text as AccessKit text runs: what a screen reader needs to read the text, the caret
 - `input/text_input/blink.rs` (45) - The caret blinks while its field has the keyboard and stays lit while the text or the caret
-- `input/text_input/editing.rs` (480) - Editing behaviour of `TextInput`: key actions (move, select, delete, enter, clipboard, rich
+- `input/text_input/editing.rs` (484) - Editing behaviour of `TextInput`: key actions (move, select, delete, enter, clipboard, rich
 - `input/text_input/history.rs` (161) - Text undo of a plain `TextInput` (Cmd-Z / Cmd-Shift-Z): snapshots grouped the way editors do
 - `input/text_input/ime.rs` (218) - IME / platform text-input support for `TextInput`: UTF-8 <-> UTF-16 offset conversion, grapheme
 - `input/text_input/layout.rs` (309) - Layout and painting of `TextInput`: point / offset geometry, the GPUI `Element` that shapes and
@@ -125,7 +126,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/agent.rs` (294) - "Start an agent on this issue": which tool, in which folder, with what it is told.
 - `app/actions/comments.rs` (232) - Comments: submit the composer, reply threads, edit and delete own comments, fold threads.
 - `app/actions/copy.rs` (124) - Copy helpers for issues: identifier, URL, git branch name (configurable pattern), title.
-- `app/actions/create.rs` (235) - Create-issue modal: open, submit, picker results for the draft.
+- `app/actions/create.rs` (238) - Create-issue modal: open, submit, picker results for the draft.
 - `app/actions/cycle_extras.rs` (226) - More about cycles: starting one early, its description, the capacity expected from the last
 - `app/actions/cycles.rs` (14) - Cycles: manual "roll over" command (palette) on top of the automation job.
 - `app/actions/dashboards.rs` (146) - Dashboard mutations: make, rename, delete, and the charts of one.
@@ -133,7 +134,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/detail.rs` (240) - Issue detail pane: open/close, title flush, sync from pool.
 - `app/actions/document_comments.rs` (142) - Comments on a passage of the open document: quoting the selection, replying, resolving.
 - `app/actions/documents.rs` (452) - Documents: creating (blank or from a template), opening and keeping the open one in step,
-- `app/actions/drafts.rs` (200) - Saved drafts of new issues: closing the composer offers to keep what was written, the
+- `app/actions/drafts.rs` (201) - Saved drafts of new issues: closing the composer offers to keep what was written, the
 - `app/actions/email_prefs.rs` (50) - Which notifications reach me by email (my synced `EmailPrefs` row; the server sends them).
 - `app/actions/export.rs` (196) - CSV export: what is listed, what is selected or a whole team, to a file the user names.
 - `app/actions/favorites.rs` (116) - Favourites: star/unstar the current issue, project, view or cycle, reorder, open from the sidebar.
@@ -168,11 +169,11 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/switcher.rs` (218) - Switching between siblings: the "go to" dropdown (project, initiative, cycle, saved view) of
 - `app/actions/tabs.rs` (123) - Opening, switching, closing and pinning tabs, and bringing the pinned ones back.
 - `app/actions/team_display.rs` (120) - A team's default display options: its list and board open with them for whoever has not
-- `app/actions/templates.rs` (428) - Issue templates: apply one to the create modal's draft, create from one, and edit, save,
+- `app/actions/templates.rs` (429) - Issue templates: apply one to the create modal's draft, create from one, and edit, save,
 - `app/actions/triage.rs` (289) - Leaving a triage queue: accept, decline, mark duplicate or snooze, each with an optional
 - `app/actions/undo.rs` (70) - Undo and redo of local mutations, and the toasts that offer them.
 - `app/actions/views.rs` (502) - Saved views: create from the current filter, rename, edit, duplicate, delete, share, and the
-- `app/state/create.rs` (54) - Create-issue modal draft state; the same modal edits an issue template.
+- `app/state/create.rs` (56) - Create-issue modal draft state; the same modal edits an issue template.
 - `app/state/detail.rs` (59) - Issue detail pane state (editors, rich replicas, pending flushes).
 - `app/state/document.rs` (46) - The open document page: its editors, the local replica of the text, and the side panel.
 - `app/state/favorites.rs` (126) - Favourites: starred issues, projects, views and cycles shown in the sidebar.
@@ -336,7 +337,8 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/bulk_bar/mod.rs` (208) - Floating bulk action bar shown while issues are multi-selected: count, status / assignee /
 - `screens/create_issue/draft.rs` (82) - The composer's draft controls: "Save as draft", and the question asked on closing.
 - `screens/create_issue/empty_scene.rs` (106) - Empty Active-tab scene painted behind the create modal when the list is empty.
-- `screens/create_issue/mod.rs` (501) - Create-issue modal: title, description, sub-issues, property chips and footer. It doubles as
+- `screens/create_issue/files.rs` (69) - The files of the issue being written: the paperclip and one card per chosen file.
+- `screens/create_issue/mod.rs` (498) - Create-issue modal: title, description, sub-issues, property chips and footer. It doubles as
 - `screens/create_issue/template.rs` (174) - What templates add to the create modal: the template chip, the editor's scope chip and name
 - `screens/cycles/actions.rs` (236) - Cycle mutations: open dialog, save, rollover incomplete issues.
 - `screens/cycles/add_issues.rs` (224) - "Add issues to cycle" multi-picker: search the team's open issues, tick several, add them at once.
@@ -397,7 +399,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/inbox/persist.rs` (89) - Persisted triage state of notifications (snooze / archive) as `NotificationState` rows.
 - `screens/inbox/preview_actions.rs` (144) - Buttons of the inbox preview header and chip row: issue menu, favourite, subscribe, copy, and
 - `screens/inbox/preview_comment.rs` (109) - One comment of the inbox preview: author, time, text and its reaction chips.
-- `screens/inbox/preview_pane.rs` (579) - Inbox preview pane: embedded issue view for the selected notification.
+- `screens/inbox/preview_pane.rs` (588) - Inbox preview pane: embedded issue view for the selected notification.
 - `screens/inbox/priority.rs` (128) - The inbox tabs (All, Priority, Other) and the menu that says what Priority holds.
 - `screens/inbox/row.rs` (239) - Inbox list row and its label helpers.
 - `screens/inbox/state.rs` (128) - Inbox screen state: menus, undo, local snooze / archive sets and the `NRow` view model.
@@ -428,13 +430,13 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/insights/parts/panel.rs` (180) - The panel's frame: header with the issue count and close button, tabs, selectors, and the
 - `screens/insights/parts/table.rs` (291) - The values of the breakdown as a table: one row per value, its segments when expanded.
 - `screens/insights/parts/trend.rs` (158) - The time series: created vs completed per day, week or month, as grouped columns and a
-- `screens/issue_detail/activity.rs` (543) - Activity feed: collects comments, history events, sub-issues and attachments, merges consecutive events and renders the feed.
+- `screens/issue_detail/activity.rs` (537) - Activity feed: collects comments, history events, sub-issues and attachments, merges consecutive events and renders the feed.
 - `screens/issue_detail/comment_card.rs` (268) - One comment of the activity feed: author header with hover actions, rich body, reply thread controls.
 - `screens/issue_detail/composer.rs` (122) - Comment composer at the end of the issue's activity.
 - `screens/issue_detail/content.rs` (194) - Scrolling content column of the issue detail: title, description, attachments, sub-issues, activity.
 - `screens/issue_detail/description_history.rs` (345) - The history of an issue's description (TRK-209): one activity entry per kept version ("edited
 - `screens/issue_detail/git_links.rs` (558) - Code section of the issue detail: the branch each person or agent works on (TRK-208), with a
-- `screens/issue_detail/mod.rs` (161) - Issue detail pane: orchestrates the content column, composer and properties rail (its bar is
+- `screens/issue_detail/mod.rs` (162) - Issue detail pane: orchestrates the content column, composer and properties rail (its bar is
 - `screens/issue_detail/properties_panel.rs` (598) - Properties rail of the issue detail (status, priority, assignee, labels, project, cycle, due date).
 - `screens/issue_detail/property_names.rs` (20) - What a screen reader calls a row of the issue's properties.
 - `screens/issue_detail/relations.rs` (152) - Relations section of the issue detail: blocks / blocked by / related / duplicate rows with remove.
@@ -656,11 +658,12 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/updater.rs` (202) - Updates of the installed Mac app, through Sparkle: it reads the feed named in `Info.plist`,
 - `services/window_state.rs` (281) - Persisted shell state: window bounds, sidebar, last route, per-route list memory, favourites.
 - `services/attach/cache.rs` (297) - Preview images: header sniffing, decode, disk cache, presigned GET, open in the system viewer.
-- `services/attach/mod.rs` (25) - Attachments on the desktop: pick / drop / paste, presigned upload with progress, optimistic
+- `services/attach/mod.rs` (26) - Attachments on the desktop: pick / drop / paste, presigned upload with progress, optimistic
+- `services/attach/new_files.rs` (97) - Files of an issue being written: chosen or dropped in the new-issue modal, sent once it is
 - `services/attach/safety.rs` (229) - Files that came from someone else: their names are cleaned, their copies on disk are marked as
-- `services/attach/section.rs` (161) - Render of the attachments strip (cards + inline previews) and the drop target wrapper.
-- `services/attach/state.rs` (111) - Attachment data types: uploads in flight, preview states, the `AttachUi` global, content types.
-- `services/attach/upload.rs` (374) - Upload flow: pick/drop/paste intake, presigned PUT with progress, retry, dismiss, delete.
+- `services/attach/section.rs` (203) - Render of the attachments strip (cards + inline previews) and the drop target wrapper.
+- `services/attach/state.rs` (132) - Attachment data types: uploads in flight, preview states, the `AttachUi` global, content types.
+- `services/attach/upload.rs` (420) - Upload flow: pick/drop/paste intake, presigned PUT with progress, retry, dismiss, delete.
 - `services/notify/decide.rs` (330) - Notification policy: which arrivals fire, as pure functions of prefs, focus and history.
 - `services/notify/deliver.rs` (172) - Notification delivery: native banners (`Sink`, `Osascript`) and the `Tracklet` glue that feeds
 - `services/notify/mod.rs` (21) - Native + in-app notifications for new unread Notification rows arriving via sync.

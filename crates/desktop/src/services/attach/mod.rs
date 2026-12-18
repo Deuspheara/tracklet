@@ -11,6 +11,7 @@
 //! (image decode, disk cache, open), `safety` (names and kinds of downloaded files), `section` (attachments strip render).
 //! Entry points: `Tracklet::attach_paths`, `attachment_section`, `attach_drop_target`.
 mod cache;
+mod new_files;
 mod safety;
 mod section;
 mod state;
