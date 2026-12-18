@@ -6,6 +6,7 @@
 //! Depends on: `empty_scene`, `template`, `shared::modal`.
 mod draft;
 mod empty_scene;
+mod files;
 mod template;
 
 use super::*;
@@ -288,8 +289,15 @@ impl Tracklet {
         };
         let name_field = name.map(|n| self.render_template_name(n, cx));
         let sub_field = listing.then(|| self.render_sub_issue_field(sub_issues, cx));
+        let new_files = self.render_new_files(cx);
         let body = div()
             .key_context("CreateModal")
+            .id("create-modal")
+            .when(!template, |d| {
+                d.on_drop(cx.listener(|this, p: &gpui::ExternalPaths, _, cx| {
+                    this.add_new_files(p.paths().to_vec(), cx)
+                }))
+            })
             .on_action(cx.listener(|this, _: &PickTemplate, window, cx| {
                 if this.create.as_ref().is_some_and(|c| c.template.is_none()) {
                     this.open_picker(PickerKind::Template, window, cx)
@@ -369,6 +377,7 @@ impl Tracklet {
                     .with_scrollbar(),
             )
             .children(sub_field)
+            .children(new_files)
             .child(
                 div()
                     // One line in a window; on a phone the chips wrap.
@@ -398,19 +407,7 @@ impl Tracklet {
                     .px(px(16.))
                     .flex()
                     .items_center()
-                    .when(!template, |d| {
-                        d.child(
-                            div()
-                                .size(px(28.))
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .rounded_full()
-                                .border_1()
-                                .border_color(t.colors.border_panel)
-                                .child(icon("paperclip", 14., t.colors.text_tertiary)),
-                        )
-                    })
+                    .when(!template, |d| d.child(files::attach_button(cx)))
                     .child(div().flex_1())
                     .children((!template).then(|| {
                         div()

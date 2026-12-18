@@ -212,6 +212,26 @@ impl TextInput {
                 let (size, color) = (lb.size * 0.88, t.colors.text_tertiary);
                 label(&about, spot, size, lb.lh, color, false, window, cx);
             }
+            Art::File { icon, size, .. } => {
+                let area =
+                    Bounds::from_corners(at(px(0.), lb.y - px(5.)), at(wide, lb.bottom() - px(1.)));
+                let clear = gpui::transparent_black();
+                boxed(area, t.radii.md, clear, t.colors.border_subtle, window);
+                let side = px(18.);
+                let top = area.center().y - side * 0.5;
+                let glyph = Bounds::new(point(area.left() + px(12.), top), gpui::size(side, side));
+                let _ = window.paint_svg(
+                    glyph,
+                    format!("icons/{icon}.svg").into(),
+                    None,
+                    gpui::TransformationMatrix::unit(),
+                    t.colors.text_quaternary,
+                    cx,
+                );
+                let spot = at(lb.indent, lb.y + lb.text_h);
+                let (small, color) = (lb.size * 0.88, t.colors.text_tertiary);
+                label(size, spot, small, lb.lh, color, false, window, cx);
+            }
             Art::Row {
                 header,
                 columns,

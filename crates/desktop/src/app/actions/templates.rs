@@ -296,6 +296,7 @@ impl Tracklet {
             due: None,
             estimate: t.and_then(|t| t.estimate),
             create_more: false,
+            files: vec![],
             template: Some(TemplateEdit {
                 id,
                 name: name.clone(),
