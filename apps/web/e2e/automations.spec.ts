@@ -303,3 +303,53 @@ test("a cycle rule with no admin in the team reads as not running", async ({ pag
     );
   }
 });
+
+test("Git rules and webhooks say whether they run, and their switch turns them off", async ({
+  page,
+}) => {
+  const { team } = await workspace(page);
+  const rule = { id: team.id, name: "Engineering", key: "ENG", states: [] };
+  const moves = { enabled: true, on_start: null, on_review: null, on_merge: team.id };
+  const sent: unknown[] = [];
+  await page.route(
+    /\/core\/workspaces\/[^/]+\/(github|webhooks|connectors|integrations)/,
+    (route) => {
+      const request = route.request();
+      if (request.method() === "PUT") {
+        sent.push(request.postDataJSON());
+        return route.fulfill({ status: 204 });
+      }
+      const path = new URL(request.url()).pathname;
+      if (path.endsWith("/integrations/github")) {
+        const app = { configured: true, background: true, delayed_since: null };
+        return route.fulfill({ json: { ...app, connections: [], teams: [{ ...rule, ...moves }] } });
+      }
+      if (path.endsWith("/connectors")) {
+        return route.fulfill({ json: { background: true, connectors: [] } });
+      }
+      if (path.endsWith("/webhooks")) {
+        const hook = { events: ["issue"], enabled: true, waiting: 0, failed: 0, latest: null };
+        return route.fulfill({
+          json: {
+            configured: true,
+            webhooks: [
+              { ...hook, id: "a", url: "https://one.example/in", creator_is_admin: true },
+              { ...hook, id: "b", url: "https://two.example/in", creator_is_admin: false },
+            ],
+          },
+        });
+      }
+      const hooked = { configured: true, connected: false, local_only: false, webhook_url: null };
+      return route.fulfill({ json: { ...hooked, teams: [] } });
+    },
+  );
+  await page.goto("/demo/settings/automations?team=ENG");
+  const line = (text: string) =>
+    section(page, "At a glance").getByRole("listitem").filter({ hasText: text });
+  await expect(line("move the linked issue")).toContainText("Not running: nothing connected");
+  await expect(line("one.example").getByText("On", { exact: true })).toBeVisible();
+  await expect(line("two.example")).toContainText("Not running: paused");
+  await line("move the linked issue").getByRole("switch").click();
+  await line("one.example").getByRole("switch").click();
+  await expect.poll(() => sent).toEqual([{ enabled: false }, { enabled: false }]);
+});

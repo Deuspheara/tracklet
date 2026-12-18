@@ -180,21 +180,23 @@ export function Overview({ teamId }: { teamId: string }) {
               <p className="break-words text-fg">{line.title}</p>
               {line.detail && <p className="text-xs text-fg-tertiary">{line.detail}</p>}
             </div>
-            <span
-              className={`rounded-full border border-subtle px-2 py-0.5 text-xs ${BADGES[line.state].tone}`}
-            >
-              {BADGES[line.state].text}
-            </span>
-            {/* The empty box keeps the badges in one column. */}
-            <span className="flex w-8 justify-end">
-              {line.toggle && (
-                <Switch
-                  aria-label={t("automations.overview.switch", { rule: line.title })}
-                  checked={line.toggle.checked}
-                  onCheckedChange={line.toggle.change}
-                />
-              )}
-            </span>
+            <div className="ml-auto flex items-center gap-3">
+              <span
+                className={`rounded-full border border-strong px-2 py-0.5 text-xs ${BADGES[line.state].tone}`}
+              >
+                {BADGES[line.state].text}
+              </span>
+              {/* The empty box keeps the badges in one column. */}
+              <span className="flex w-8 justify-end">
+                {line.toggle && (
+                  <Switch
+                    aria-label={t("automations.overview.switch", { rule: line.title })}
+                    checked={line.toggle.checked}
+                    onCheckedChange={line.toggle.change}
+                  />
+                )}
+              </span>
+            </div>
           </Row>
         ))}
       </List>
