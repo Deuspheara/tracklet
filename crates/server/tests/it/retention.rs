@@ -1,10 +1,13 @@
 //! What is deleted after its period, and what has to stay (TRK-471). Invented data only.
 use crate::ai::{Rig, rig};
 use crate::approval_diff::{asking_first, asks};
+use crate::billing::{can_run, ok, sign_in, workspace};
 use crate::signature::{approve, line};
+use crate::support::{replica, text as text_of};
 use reqwest::Method;
 use serde_json::{Value as J, json};
 use server::ai::calls::{self, NewCall};
+use server::billing::BillingConfig;
 use sqlx::PgPool;
 use tools::Grant;
 use uuid::Uuid;
@@ -93,7 +96,7 @@ async fn what_was_asked_goes_after_90_days_and_actions_after_a_year(pool: PgPool
 }
 
 #[sqlx::test(migrations = "../../migrations")]
-async fn a_chat_in_use_keeps_its_actions_and_a_stuck_run_does_not_keep_its_words(pool: PgPool) {
+async fn a_chat_in_use_keeps_what_it_holds_until_90_days_without_a_request(pool: PgPool) {
     let rig = rig(pool, 1).await;
     let old = rig.a_run(rig.me).await;
     a_read(&rig, Some(old)).await;
@@ -106,9 +109,8 @@ async fn a_chat_in_use_keeps_its_actions_and_a_stuck_run_does_not_keep_its_words
         .await
         .unwrap();
     prune(&rig).await;
-    // The earlier run never finished: its words go all the same. Its action stays while the
-    // chat goes on.
-    assert_eq!(count(&rig, ASKED).await, 1);
+    // The chat goes on: what was said and done in it stays, however old.
+    assert_eq!(count(&rig, ASKED).await, 2);
     assert_eq!(count(&rig, CALLS).await, 1);
 
     age(&rig, 91).await;
@@ -253,4 +255,53 @@ async fn an_old_chat_says_it_was_deleted_and_a_large_backlog_goes_whole(pool: Pg
         assert_eq!(status, 200, "{body}");
         assert_eq!(body.pointer(field), Some(&json!(gone)), "{path}: {body}");
     }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_turn_from_long_ago_still_feeds_a_chat_in_use(pool: PgPool) {
+    // A model that keeps what it was sent.
+    let sent = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
+    let keep = sent.clone();
+    let answer = move |body: String| {
+        *keep.lock().unwrap() = body;
+        async {
+            axum::Json(json!({
+                "model": "claude-opus-5-5",
+                "stop_reason": "end_turn",
+                "content": [{ "type": "text", "text": "Done." }],
+                "usage": { "input_tokens": 1, "output_tokens": 1 },
+            }))
+        }
+    };
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let app = axum::Router::new().route("/v1/messages", axum::routing::post(answer));
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+
+    let srv = replica(pool.clone(), |c| {
+        can_run(c, &[]);
+        c.billing = BillingConfig::Off;
+        c.model.as_mut().unwrap().api_url = url.clone();
+    })
+    .await;
+    let owner = sign_in(&srv, "owner@example.test").await;
+    let (ws, _) = workspace(&srv, &owner, "mine").await;
+    let path = format!("/workspaces/{ws}/ai/runs");
+    let first = Some(json!({ "prompt": "The invented word is heliotrope" }));
+    let first = ok(&srv, Method::POST, &path, &owner, first).await;
+    for text in [
+        "UPDATE ai_runs SET status = 'done', created_at = now() - interval '400 days'",
+        "UPDATE ai_messages SET created_at = now() - interval '400 days'",
+    ] {
+        sqlx::query(text).execute(&pool).await.unwrap();
+    }
+    let next = Some(json!({ "prompt": "Which word was it?", "chat": first["id"] }));
+    let next = ok(&srv, Method::POST, &path, &owner, next).await;
+
+    server::ai::prune(&pool).await.unwrap();
+    server::ai::runs::model_turn(&srv.state, text_of(&next["id"]).parse().unwrap())
+        .await
+        .unwrap();
+    let sent = sent.lock().unwrap().clone();
+    assert!(sent.contains("heliotrope"), "{sent}");
 }

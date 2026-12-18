@@ -24,7 +24,8 @@ const UPDATED: &str = "18 December 2026";
 const CHANGE_LOG_KEPT: &str = "The log of changes keeps what it recorded until it is shortened.";
 /// Added to the privacy page of a server whose members can ask an agent to act.
 const AGENT_KEPT: &str = "<li>What you asked an agent run to do, its messages and its final \
-answer, deleted after 90 days.</li><li>What agents did for you (each action, with what it was \
+answer, deleted after 90 days, or, while their conversation goes on, 90 days after the last \
+request made in it.</li><li>What agents did for you (each action, with what it was \
 given and what it returned, and who approved it), deleted after a year, or later while its \
 conversation is in use. Where an action created an issue or a comment, or changed an issue, who did it \
 and who approved it stay with that issue's history.</li>";
