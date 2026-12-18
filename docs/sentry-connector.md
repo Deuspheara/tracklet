@@ -77,13 +77,3 @@ An issue you only linked never changes status because of Sentry.
 Press **Disconnect** on the connection, then check in Sentry that the integration is uninstalled.
 Links already on issues stay. If the integration is uninstalled in Sentry first, Tracklet shows
 that access was removed; press **Connect again**.
-
-## What is not yet confirmed
-
-Everything above is built and tested against a stand-in for Sentry. Against the real Sentry
-(trial plan, December 2026), connecting, choosing a project, creating an issue from a Sentry issue
-and creating one from an alert have been seen to work. Not yet confirmed there:
-
-- statuses following each other, in either direction;
-- the link to the Tracklet issue appearing in Sentry for an issue made by an alert;
-- anything on Sentry's free plan.

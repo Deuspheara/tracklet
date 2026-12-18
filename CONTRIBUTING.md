@@ -15,6 +15,7 @@ Behaviour: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Security problems: [SECURIT
 not a public issue.
 
 ## Set up
+
 `docs/DEVELOPMENT.md` lists the prerequisites. Then `just hooks` turns on the commit checks; they need
 [gitleaks](https://github.com/gitleaks/gitleaks) (`brew install gitleaks`).
 

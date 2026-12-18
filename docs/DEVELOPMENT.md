@@ -1,10 +1,8 @@
 # Developing Tracklet
 
-How to build, run and check the code. What Tracklet is: the [README](../README.md).
+How to build, run and check the code. Tracklet is a fast, keyboard-first, local-first issue tracker for teams and AI agents (Rust + GPUI): every change applies locally at once, works offline, and converges across clients in real time. What it is for: the [README](../README.md).
 
 ## Run it
-
-A fast, keyboard-first, local-first issue tracker for teams and AI agents (Rust + GPUI). Every interaction is applied locally within a frame, works offline, and converges across clients in real time.
 
 `just demo` does everything at once (Docker, server, demo data the first time, app signed in); `just demo-stop` stops its server. Step by step:
 
@@ -18,6 +16,7 @@ Prerequisites: Docker, [`just`](https://github.com/casey/just), Rust ≥ 1.96 (G
 **Linux build dependencies for GPUI** (also installed in CI): `libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libxcb1-dev libfontconfig-dev libfreetype-dev libvulkan-dev libasound2-dev libssl-dev pkg-config cmake clang libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev`.
 
 ## Apps
+
 | App | Where | Start |
 |---|---|---|
 | Desktop (macOS, Linux) | `crates/desktop` | `just desktop` |
@@ -80,7 +79,7 @@ Not repaired: sub-issue and relation links someone made to an issue they could n
 `C` create · `J/K` move · `X` select · `Enter` open · `A` assign · `S` status · `P` priority · `L` labels · `E` archive · `⌘K` palette · `⌘Z / ⇧⌘Z` undo/redo · `G I/M/V/B/P/C` go to inbox/my issues/team/board/projects/cycles · `⌃⇧D` debug panel · `⇧⌘L` theme. Override in `~/.config/tracklet/keymap.json` (format of `crates/desktop/keymap.default.json`).
 
 ## Docs
-[Architecture](ARCHITECTURE.md) · [Code map](CODE_MAP.md) · [Code structure](CODE_STRUCTURE.md) · [Decisions](adr) · [Monitoring](monitoring.md) · [Contributing and CI](../CONTRIBUTING.md)
+[Architecture](ARCHITECTURE.md) · [Code map](CODE_MAP.md) · [Code structure](CODE_STRUCTURE.md) · [Decisions](adr) · [Hosting](../deploy/README.md) · [Monitoring](monitoring.md) · [Releases](releases.md) · [Error reports](sentry.md) · [Contributing and CI](../CONTRIBUTING.md)
 
 ## Building your own copy
 The release settings name the owner's hosted server, so change them before you give a build to

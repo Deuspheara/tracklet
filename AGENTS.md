@@ -11,5 +11,5 @@ If `AGENTS.local.md` exists beside this file, read it first: it holds the rules 
 6. Disk: `target/` grows large. Check `df -h .` before large builds; keep to `target/` and at most one extra `CARGO_TARGET_DIR=target/agents` (remove it when done); never delete `target/release` while someone may run it.
 7. Browser app: `apps/web` (read its `README.md` first), API in `crates/server/src/web`; check with `bun run check` and `bun run e2e` there.
 8. Mobile app: `apps/mobile` (Kotlin Multiplatform, read its `README.md` first; files are listed in `docs/CODE_MAP.md`). Screen logic: `feature/<name>` (`commonMain`); interfaces: SwiftUI in `iosApp`, Jetpack Compose in each module's `androidMain` and `core/designsystem`; what both say: `core/presentation`; data and offline queue: `core/data`. Check with `just mobile-check` (one command, needs macOS); `just mobile-format`, `just mobile-screenshots`.
-9. Never launch the GUI interactively or raise windows; never `lsof|xargs kill` (it once killed Docker).
+9. Never launch the GUI interactively or raise windows; never kill processes by port (`lsof | xargs kill`).
 10. Commits follow Conventional Commits (`CONTRIBUTING.md`); `just hooks` installs the checks. Secrets never go in the repository.
