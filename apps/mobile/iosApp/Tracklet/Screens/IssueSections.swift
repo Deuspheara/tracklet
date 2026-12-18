@@ -37,7 +37,7 @@ private struct Entry<Mark: View>: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                mark.frame(width: 20)
+                mark.frame(minWidth: 20)
                 Text(words).font(.subheadline).foregroundStyle(.primary).lineLimit(1)
                 Spacer(minLength: 0)
                 if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
@@ -136,7 +136,7 @@ struct Files: View {
                 Entry(words: file.filename, detail: PageWordsKt.fileSize(bytes: file.size)) {
                     model.openFile(attachmentId: file.id)
                 } mark: {
-                    Image(systemName: "paperclip").foregroundStyle(.secondary)
+                    FileMark(name: file.filename, contentType: file.contentType, link: "attachment:\(file.id)")
                 }
             }
             ForEach(page.codeLinks) { link in
@@ -144,7 +144,10 @@ struct Files: View {
                     // Only an address that leaves the app safely is opened.
                     if link.url.hasPrefix("https://"), let url = URL(string: link.url) { openURL(url) }
                 } mark: {
-                    Image(systemName: "arrow.triangle.pull").foregroundStyle(.secondary)
+                    Image(systemName: "arrow.triangle.pull")
+                        .foregroundStyle(.secondary)
+                        // As wide as a file's mark when there are files above, so the words line up.
+                        .frame(width: page.attachments.isEmpty ? nil : fileMarkSide)
                 }
             }
         }

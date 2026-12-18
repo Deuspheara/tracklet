@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,6 +50,7 @@ import app.tavren.tracklet.designsystem.Avatar
 import app.tavren.tracklet.designsystem.Chip
 import app.tavren.tracklet.designsystem.CircleButton
 import app.tavren.tracklet.designsystem.Dot
+import app.tavren.tracklet.designsystem.FileMark
 import app.tavren.tracklet.designsystem.GlyphButton
 import app.tavren.tracklet.designsystem.LocalWallClock
 import app.tavren.tracklet.designsystem.MarkupEditor
@@ -64,8 +66,11 @@ import app.tavren.tracklet.designsystem.WordButton
 import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.Priority
 import app.tavren.tracklet.model.StateKind
+import app.tavren.tracklet.model.contentTypeFor
+import app.tavren.tracklet.model.hasThumbnail
 import app.tavren.tracklet.presentation.IssueProperty
 import app.tavren.tracklet.presentation.SharedWords
+import app.tavren.tracklet.presentation.fileSize
 import app.tavren.tracklet.presentation.formatDay
 import app.tavren.tracklet.presentation.label
 import app.tavren.tracklet.presentation.message
@@ -81,7 +86,7 @@ fun NewIssueScreen(onClose: () -> Unit, underStatusBar: Boolean = true, model: N
             model.sent()
         }
     }
-    NewIssueContent(state, model::on, onClose, underStatusBar)
+    NewIssueContent(state, model::on, onClose, underStatusBar, model::fileBytes)
 }
 
 @Composable
@@ -89,12 +94,13 @@ internal fun NewIssueContent(
     state: NewIssueState,
     on: (NewIssueEvent) -> Unit,
     onClose: () -> Unit,
-    underStatusBar: Boolean
+    underStatusBar: Boolean,
+    fileBytes: suspend (id: String) -> ByteArray? = { null }
 ) {
     val title = remember { FocusRequester() }
     LaunchedEffect(Unit) { title.requestFocus() }
     Box(Modifier.fillMaxSize()) {
-        Sheet(state, on, onClose, underStatusBar, title)
+        Sheet(state, on, onClose, underStatusBar, title, fileBytes)
         if (state.attaching) {
             AttachCard(
                 { name, bytes -> on(NewIssueEvent.FilePicked(name, bytes)) },
@@ -121,7 +127,8 @@ private fun Sheet(
     on: (NewIssueEvent) -> Unit,
     onClose: () -> Unit,
     underStatusBar: Boolean,
-    title: FocusRequester
+    title: FocusRequester,
+    fileBytes: suspend (id: String) -> ByteArray?
 ) {
     Screen(underStatusBar = underStatusBar) {
         Row(
@@ -181,13 +188,7 @@ private fun Sheet(
                         Removable(SharedWords.composeRemoveFile(file.name), {
                             on(NewIssueEvent.FileRemoved(file.id))
                         }) {
-                            Text(
-                                file.name,
-                                style = Tracklet.type.secondary,
-                                color = Tracklet.colors.text,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            PickedFile(file, fileBytes)
                         }
                     }
                     if (state.written) {
@@ -301,6 +302,33 @@ private fun SubIssueFields(titles: List<String>, on: (NewIssueEvent) -> Unit) {
 }
 
 /** A part of the draft with the button that takes it out. */
+
+/** A file picked for the draft: its mark, its name and its size. */
+@Composable
+private fun PickedFile(file: DraftFile, fileBytes: suspend (id: String) -> ByteArray?) {
+    val type = contentTypeFor(file.name).orEmpty()
+    val bytes by produceState<ByteArray?>(null, file.id) {
+        value = if (hasThumbnail(type)) fileBytes(file.id) else null
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.md), verticalAlignment = Alignment.CenterVertically) {
+        FileMark(file.name, type, bytes = bytes)
+        Text(
+            file.name,
+            style = Tracklet.type.secondary,
+            color = Tracklet.colors.text,
+            maxLines = 1,
+            overflow = TextOverflow.MiddleEllipsis,
+            modifier = Modifier.weight(1f)
+        )
+        // A draft kept by an earlier version did not say its size.
+        if (file.size >
+            0
+        ) {
+            Text(fileSize(file.size), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary)
+        }
+    }
+}
+
 @Composable
 private fun Removable(label: String, onRemove: () -> Unit, content: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

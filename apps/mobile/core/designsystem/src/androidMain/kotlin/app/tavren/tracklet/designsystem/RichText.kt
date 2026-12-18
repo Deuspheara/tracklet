@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,6 +51,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -57,13 +59,17 @@ import app.tavren.tracklet.designsystem.generated.TrackletIcons
 import app.tavren.tracklet.model.Line
 import app.tavren.tracklet.model.LineKind
 import app.tavren.tracklet.model.Span
+import app.tavren.tracklet.model.attachedFile
 import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.TextBlock
 import app.tavren.tracklet.presentation.blocks
+import app.tavren.tracklet.presentation.fileSize
+import app.tavren.tracklet.presentation.loneFile
 import app.tavren.tracklet.presentation.widthOf
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
+import kotlinx.coroutines.launch
 
 private val Indent = 20.dp
 private val Marker = 20.dp
@@ -191,8 +197,49 @@ private fun RichLine(line: Line, number: Int, style: TextStyle) {
 
         LineKind.Detail -> Words(line.spans, style, shift.padding(start = Marker), colors.textSecondary)
 
-        else -> Words(line.spans, style, shift)
+        else -> {
+            val file = loneFile(line)
+            if (file == null) Words(line.spans, style, shift) else FileCard(file, line.text, shift)
+        }
     }
+}
+
+/** A file named on a line of its own: its mark, its name and its size. A tap opens it. */
+@Composable
+private fun FileCard(link: String, words: String, modifier: Modifier) {
+    val open = rememberFileOpener()
+    val file = LocalTextFiles.current.firstOrNull { it.id == attachedFile(link) }
+    val name = file?.filename ?: words.trim()
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .border(1.dp, Tracklet.colors.borderSubtle, RoundedCornerShape(10.dp))
+            .clickable { open(link) }
+            .padding(Space.sm),
+        horizontalArrangement = Arrangement.spacedBy(Space.md),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        FileMark(name, file?.contentType.orEmpty(), link)
+        Text(
+            name,
+            style = Tracklet.type.secondary,
+            color = Tracklet.colors.text,
+            maxLines = 1,
+            overflow = TextOverflow.MiddleEllipsis,
+            modifier = Modifier.weight(1f)
+        )
+        file?.let { Text(fileSize(it.size), style = Tracklet.type.caption, color = Tracklet.colors.textTertiary) }
+    }
+}
+
+/** Opens the attached file a link names, through a signed address asked for at the tap. */
+@Composable
+private fun rememberFileOpener(): (String) -> Unit {
+    val media = LocalTextMedia.current
+    val browser = LocalUriHandler.current
+    val scope = rememberCoroutineScope()
+    return { link -> scope.launch { media.address(link)?.let(browser::openUri) } }
 }
 
 /** A picture of an attached file or of the web; its words stand in until, or unless, it is had. */
@@ -302,6 +349,7 @@ private fun Words(
 @Composable
 private fun styled(spans: List<Span>): AnnotatedString {
     val colors = Tracklet.colors
+    val open = rememberFileOpener()
     return buildAnnotatedString {
         spans.forEach { span ->
             val look = SpanStyle(
@@ -316,6 +364,11 @@ private fun styled(spans: List<Span>): AnnotatedString {
             // Only addresses that leave the app safely are opened.
             if (link != null && (link.startsWith("https://") || link.startsWith("http://"))) {
                 withLink(LinkAnnotation.Url(link, TextLinkStyles(SpanStyle(color = colors.accent)))) {
+                    withStyle(look) { append(span.text) }
+                }
+            } else if (link != null && attachedFile(link) != null) {
+                val accented = TextLinkStyles(SpanStyle(color = colors.accent))
+                withLink(LinkAnnotation.Clickable(link, accented) { open(link) }) {
                     withStyle(look) { append(span.text) }
                 }
             } else {

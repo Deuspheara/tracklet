@@ -288,6 +288,7 @@ private struct IssueBody: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .environment(\.textFiles, page.attachments)
     }
 
     private func properties(vertical: Bool) -> some View {

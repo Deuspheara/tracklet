@@ -331,6 +331,90 @@ object TrackletIcons {
         }
     }
 
+    val FilePdf: ImageVector by lazy {
+        icon("FilePdf", 24f) {
+            shape("M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z", stroke = 1.5f)
+            shape("M14 2v5a1 1 0 0 0 1 1h5", stroke = 1.5f)
+            shape("M10 9H8", stroke = 1.5f)
+            shape("M16 13H8", stroke = 1.5f)
+            shape("M16 17H8", stroke = 1.5f)
+        }
+    }
+
+    val FileImage: ImageVector by lazy {
+        icon("FileImage", 24f) {
+            shape("M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z", stroke = 1.5f)
+            shape("M14 2v5a1 1 0 0 0 1 1h5", stroke = 1.5f)
+            shape("M8 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z", stroke = 1.5f)
+            shape("m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22", stroke = 1.5f)
+        }
+    }
+
+    val FileVideo: ImageVector by lazy {
+        icon("FileVideo", 24f) {
+            shape("M4 12V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2", stroke = 1.5f)
+            shape("M14 2v5a1 1 0 0 0 1 1h5", stroke = 1.5f)
+            shape("m10 17.843 3.033-1.755a.64.64 0 0 1 .967.56v4.704a.65.65 0 0 1-.967.56L10 20.157", stroke = 1.5f)
+            shape("M4 16h5a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1z", stroke = 1.5f)
+        }
+    }
+
+    val FileAudio: ImageVector by lazy {
+        icon("FileAudio", 24f) {
+            shape("M4 6.835V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-.343", stroke = 1.5f)
+            shape("M14 2v5a1 1 0 0 0 1 1h5", stroke = 1.5f)
+            shape("M2 19a2 2 0 0 1 4 0v1a2 2 0 0 1-4 0v-4a6 6 0 0 1 12 0v4a2 2 0 0 1-4 0v-1a2 2 0 0 1 4 0", stroke = 1.5f)
+        }
+    }
+
+    val FileSheet: ImageVector by lazy {
+        icon("FileSheet", 24f) {
+            shape("M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z", stroke = 1.5f)
+            shape("M14 2v5a1 1 0 0 0 1 1h5", stroke = 1.5f)
+            shape("M8 13h2", stroke = 1.5f)
+            shape("M14 13h2", stroke = 1.5f)
+            shape("M8 17h2", stroke = 1.5f)
+            shape("M14 17h2", stroke = 1.5f)
+        }
+    }
+
+    val FileCode: ImageVector by lazy {
+        icon("FileCode", 24f) {
+            shape("M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z", stroke = 1.5f)
+            shape("M14 2v5a1 1 0 0 0 1 1h5", stroke = 1.5f)
+            shape("M10 12.5 8 15l2 2.5", stroke = 1.5f)
+            shape("m14 12.5 2 2.5-2 2.5", stroke = 1.5f)
+        }
+    }
+
+    val FileArchive: ImageVector by lazy {
+        icon("FileArchive", 24f) {
+            shape("M13.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v11.5", stroke = 1.5f)
+            shape("M14 2v5a1 1 0 0 0 1 1h5", stroke = 1.5f)
+            shape("M8 12v-1", stroke = 1.5f)
+            shape("M8 18v-2", stroke = 1.5f)
+            shape("M8 7V6", stroke = 1.5f)
+            shape("M6 20a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z", stroke = 1.5f)
+        }
+    }
+
+    val FileWords: ImageVector by lazy {
+        icon("FileWords", 24f) {
+            shape("M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z", stroke = 1.5f)
+            shape("M14 2v5a1 1 0 0 0 1 1h5", stroke = 1.5f)
+            shape("M11 18h2", stroke = 1.5f)
+            shape("M12 12v6", stroke = 1.5f)
+            shape("M9 13v-.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 .5.5v.5", stroke = 1.5f)
+        }
+    }
+
+    val FileBlank: ImageVector by lazy {
+        icon("FileBlank", 24f) {
+            shape("M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z", stroke = 1.5f)
+            shape("M14 2v5a1 1 0 0 0 1 1h5", stroke = 1.5f)
+        }
+    }
+
     val File: ImageVector by lazy {
         icon("File", 14f) {
             shape("M3.5 1.5h4.5l3.5 3.5v6.5a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zM8 1.75v3.25h3.25M5 7.5h4M5 9.75h4", stroke = 1.25f)
