@@ -379,6 +379,10 @@ test("a parent's rule that cannot be read is not shown as off", async ({ page })
   const line = section(page, "At a glance").getByRole("listitem").filter({ hasText: ROLLOVER });
   await expect(line).toContainText("Follows the parent team");
   await expect(line.getByRole("switch")).toHaveCount(0);
+  // Nor is there a switch below for a value the parent overrides.
+  const cycles = section(page, "Cycles");
+  await expect(cycles.getByText("Follows the parent team")).toBeVisible();
+  await expect(cycles.getByRole("switch", { name: ROLLOVER, exact: true })).toHaveCount(0);
 });
 
 test("a rule never saved reads the same above and below", async ({ page }) => {

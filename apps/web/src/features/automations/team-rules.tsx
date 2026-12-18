@@ -10,6 +10,8 @@ import { RulePreview } from "./rule-preview";
 
 const DAYS = [0, 30, 60, 90, 180, 365];
 const WEEKS = [0, 1, 2, 3, 4, 6];
+/** `INHERIT_CYCLES` in `crates/model`: a sub-team that takes its parent's cycle rule. */
+const INHERIT_CYCLES = 8;
 const every = (weeks: number) =>
   weeks === 0 ? t("admin.workflow.byHand") : t("admin.workflow.everyWeeks", { count: weeks });
 const after = (days: number) =>
@@ -20,6 +22,8 @@ export function TeamRules({ teamId, editable }: { teamId: string; editable: bool
   const automations = useRecords("team_automation", by);
   const rules = useRecords("cycle_rule", by);
   const autoAdds = useRecords("cycle_auto_add", by);
+  const profile = useRecords("team_profile", by);
+  const inherits = ((profile.data?.[0]?.inherits ?? 0) & INHERIT_CYCLES) !== 0;
   const automation = automations.data?.[0];
   const rule = rules.data?.[0];
   const autoAdd = autoAdds.data?.[0];
@@ -119,13 +123,18 @@ export function TeamRules({ teamId, editable }: { teamId: string; editable: bool
               )}
             </Setting>,
             <Setting key="roll" title={t("automations.rollover")}>
-              <Switch
-                aria-label={t("automations.rollover")}
-                disabled={!open.cycles}
-                // Nothing moves before a rule is saved, though saving one turns it on.
-                checked={rule?.rollover ?? false}
-                onCheckedChange={(rollover) => setCycles({ rollover })}
-              />
+              {/* A sub-team's own value is ignored while it follows its parent. */}
+              {inherits ? (
+                <span className="text-fg-secondary">{t("automations.overview.parent")}</span>
+              ) : (
+                <Switch
+                  aria-label={t("automations.rollover")}
+                  disabled={!open.cycles || !profile.isSuccess}
+                  // Nothing moves before a rule is saved, though saving one turns it on.
+                  checked={rule?.rollover ?? false}
+                  onCheckedChange={(rollover) => setCycles({ rollover })}
+                />
+              )}
             </Setting>,
             joins("started", t("automations.addStarted")),
             joins("completed", t("automations.addCompleted")),
