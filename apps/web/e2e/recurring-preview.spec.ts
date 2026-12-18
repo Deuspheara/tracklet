@@ -80,8 +80,9 @@ test.describe("in English", () => {
       title: unique("Rotate the keys"),
       unit: 1,
       every: 2,
-      anchor: today() - 30,
-      last_due: today() - 2,
+      anchor: today() - 28,
+      // Filed up to today, so the server leaves it alone while the test reads it.
+      last_due: today(),
     };
     await send(page, "POST", `/workspaces/${ws}/records`, {
       writes: [
