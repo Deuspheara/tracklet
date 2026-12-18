@@ -77,3 +77,8 @@ An issue you only linked never changes status because of Sentry.
 Press **Disconnect** on the connection, then check in Sentry that the integration is uninstalled.
 Links already on issues stay. If the integration is uninstalled in Sentry first, Tracklet shows
 that access was removed; press **Connect again**.
+
+## Testing
+
+The connector's automated tests run against a stand-in for Sentry's API. Check the behaviour
+against a real Sentry project before you rely on it.

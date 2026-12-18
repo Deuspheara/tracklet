@@ -83,7 +83,7 @@ for the crash reporter. Builds without a DSN show no switch and send nothing.
   reporter (`Tracklet Crash Reporter` in Activity Monitor), writes a minidump of the crashed app
   and sends it. A minidump holds the crashed threads' registers and stack memory, which this
   filter cannot reach; Sentry reads the stack from it, and with **Store Native Crash Reports**
-  off (checklist, step 4) the minidump itself is not kept.
+  off (see "Sentry settings" below) the minidump itself is not kept.
 - The same filter as the server, then the home folder written `~` everywhere in the event (frame
   and library paths included) and `/Users/<name>` of any other account `/Users/[user]`.
 - No computer name, sessions, breadcrumbs or user. At most 10 events of a kind per hour, and at
@@ -102,7 +102,7 @@ table of cases, `crates/telemetry/tests/scrub_cases.json`, so they cannot drift 
 - `contexts`, except `os`, `runtime` (the Rust SDK names it `rust`), `device` and `app`; from
   `device`, the name. On the server, the `error` field of an `error!` call is masked and added
   to the message (`<message>: <error>`); its other fields are removed with their context.
-- The user's IP address: never sent, and Sentry is told not to store one (checklist, step 4).
+- The user's IP address: never sent, and Sentry is told not to store one (see "Sentry settings" below).
 
 ### Masked
 
@@ -172,6 +172,22 @@ unchanged; a release, environment and `commit` tag come out unchanged.
   Kotlin SDK's own copy of an event does not carry exception texts back on iOS.
 - The throttle is the server's (10 of a kind, 60 in all an hour), and a phone sends at most 30 a
   day, counted across launches: a crash at each launch would otherwise send 10 a launch.
+
+## Sentry settings
+
+The organisation's own switches, which the privacy behaviour above depends on. Set them in Sentry
+(Organization Settings, Security & Privacy, unless noted):
+
+- **Require Data Scrubber** and **Require Using Default Scrubbers**: on.
+- **Prevent Storing of IP Addresses**: on.
+- **Store Native Crash Reports**: off (the default).
+- In `tracklet-desktop` (Project Settings, Security & Privacy, Advanced Data Scrubbing): a Replace
+  rule for `@userpath` in file paths, from all fields. It covers paths that Sentry reads out of a
+  minidump, which the app's own filter never sees.
+- **Spike protection**: on for every project. Inbound filters: on for browser extensions, legacy
+  browsers, localhost and, for `tracklet-web`, web crawlers.
+- `tracklet-web` **Allowed domains** (Project Settings, General, Client Security): the domain of
+  your server, not `*`.
 
 ## Quota
 

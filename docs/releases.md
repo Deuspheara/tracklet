@@ -55,6 +55,22 @@ releases after each one; run it by hand after editing or deleting a release.
 - Apps compare the build number, which is the time of the release's commit.
 - An installed release cannot be taken back: publish a newer one.
 
+### Once, on the server
+
+In `deploy/.env`, then `./ctl.sh upgrade`, point the server at the feed and the download of your
+own GitHub releases (replace `<owner>/<repo>` with yours):
+
+```sh
+MAC_FEED_URL=https://github.com/<owner>/<repo>/releases/download/appcast/appcast.xml
+```
+
+Set it after the first run of `feed.yml`. After the first release that is not a beta, send the
+download button there too:
+
+```sh
+MAC_DOWNLOAD_URL=https://github.com/<owner>/<repo>/releases/latest/download/Tracklet.dmg
+```
+
 ## Once: the keys
 
 `scripts/ci_secrets.sh` stores them in the `release` environment. Run it yourself, on the Mac

@@ -1,6 +1,6 @@
 # Developing Tracklet
 
-How to build, run and check the code. Tracklet is a fast, keyboard-first, local-first issue tracker for teams and AI agents (Rust + GPUI): every change applies locally at once, works offline, and converges across clients in real time. What it is for: the [README](../README.md).
+How to build, run and check the code. Tracklet is a fast, keyboard-first, local-first issue tracker for teams and AI agents (Rust + GPUI): every change applies locally at once, works offline, and converges across clients in real time. For an overview, see the [README](../README.md).
 
 ## Run it
 
