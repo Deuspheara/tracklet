@@ -13,6 +13,7 @@ import { useWorkspace } from "@/features/workspace/context";
 import { CodeView } from "./code-view";
 import { docToLines, linesToDoc } from "./document";
 import { editorExtensions } from "./extensions";
+import { FileLinks, FileMarks } from "./file-marks";
 import { ImageView } from "./image-view";
 import { ImageLine } from "./nodes";
 import { TableTools } from "./table-tools";
@@ -83,6 +84,7 @@ export function RichTextEditor({
         imageLine: shownImage,
         codeBlock: shownCode,
       }),
+      FileLinks,
       ...(editable ? writingExtensions(writing) : []),
     ],
     content: linesToDoc(content),
@@ -153,6 +155,7 @@ export function RichTextEditor({
   return (
     <>
       <EditorContent editor={editor} />
+      {editor && <FileMarks editor={editor} />}
       {editable && editor && <TableTools editor={editor} />}
     </>
   );

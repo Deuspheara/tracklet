@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { ChevronRight, ListTree, X } from "lucide-react";
+import { ChevronRight, ListTree, Paperclip, X } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -18,6 +18,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { hasText } from "@/features/drafts/model";
 import { useDraftWrites } from "@/features/drafts/use-draft-writes";
 import { RichTextEditor } from "@/features/editor/lazy-editor";
+import { pickFiles } from "@/features/files/types";
+import { useUpload } from "@/features/files/upload";
 import type { IssueDraft } from "@/features/shell/shell-state";
 import { useWorkspace } from "@/features/workspace/context";
 import { invalidate } from "@/features/workspace/live";
@@ -33,6 +35,7 @@ import {
   toRequest,
   useValues,
 } from "./form";
+import { NewIssueFiles } from "./new-issue-files";
 import { NewIssueProperties } from "./new-issue-properties";
 import { TemplateChip } from "./template-chip";
 import { useComposerText } from "./use-composer-text";
@@ -52,9 +55,17 @@ export function NewIssueFields({ draft, onClose }: { draft: IssueDraft; onClose:
   const team = lookups.teams.get(values.teamId);
   const create = useMutation(createIssueMutation());
   const drafts = useDraftWrites(draft);
+  const [files, setFiles] = useState<File[]>([]);
+  const { upload, uploading } = useUpload();
+  const busy = create.isPending || uploading;
+  /** The editor's own way in (paste, drop, `/`): the files wait here, none goes in the text. */
+  const keep = async (chosen: File[]) => {
+    setFiles((kept) => [...kept, ...chosen]);
+    return [];
+  };
 
   const submit = form.handleSubmit(async (checked) => {
-    if (create.isPending) return;
+    if (busy) return;
     let issue: IssueSummary;
     try {
       issue = await create.mutateAsync({
@@ -66,6 +77,8 @@ export function NewIssueFields({ draft, onClose }: { draft: IssueDraft; onClose:
     }
     void invalidate(client, ws, new Set(["listIssues", "getIssue", "listProjects"]));
     drafts.discard();
+    // The issue exists from here on: a refused file is told by name and does not bring it back.
+    if (files.length > 0) await upload(files, issue.id);
     const identifier = issue.identifier;
     toast.success(t("new.created", { identifier }), {
       action: {
@@ -77,6 +90,7 @@ export function NewIssueFields({ draft, onClose }: { draft: IssueDraft; onClose:
     if (more) {
       form.reset({ ...checked, title: "", subIssues: "" });
       text.show([]);
+      setFiles([]);
       form.setFocus("title");
     } else onClose();
   });
@@ -147,8 +161,10 @@ export function NewIssueFields({ draft, onClose }: { draft: IssueDraft; onClose:
             revision={text.revision}
             onChange={text.setLines}
             onSubmit={() => void submit()}
+            onFiles={keep}
           />
         </div>
+        <NewIssueFiles files={files} onChange={setFiles} />
         {(values.subIssues || adding) && (
           <Textarea
             aria-label={t("new.subIssues")}
@@ -160,6 +176,11 @@ export function NewIssueFields({ draft, onClose }: { draft: IssueDraft; onClose:
       </div>
       <NewIssueProperties form={form}>
         <TemplateChip form={form} onApply={text.showMarkdown} choosing={draft.template} />
+        <Chip
+          aria-label={t("issue.attach")}
+          icon={<Paperclip size={14} />}
+          onClick={() => void pickFiles().then(keep)}
+        />
         {!values.subIssues && !adding && (
           <Chip
             aria-label={t("new.addSubs")}
@@ -179,13 +200,16 @@ export function NewIssueFields({ draft, onClose }: { draft: IssueDraft; onClose:
             type="button"
             variant="ghost"
             disabled={drafts.isSaving}
-            onClick={() => void drafts.save(form.getValues(), text.lines).then(onClose)}
+            onClick={() => {
+              if (files.length > 0) toast.info(t("new.filesNotDrafted"));
+              void drafts.save(form.getValues(), text.lines).then(onClose);
+            }}
           >
             {t("new.saveDraft")}
           </Button>
         )}
-        <Button type="submit" disabled={create.isPending}>
-          {create.isPending ? t("new.creating") : t("new.create")}
+        <Button type="submit" disabled={busy}>
+          {busy ? t("new.creating") : t("new.create")}
         </Button>
       </div>
     </form>

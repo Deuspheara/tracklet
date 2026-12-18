@@ -137,6 +137,32 @@ test("a file is attached, shown in the text, and taken away", async ({ page }) =
   await expect(files.getByRole("link", { name: /notes\.md/ })).toHaveCount(0);
 });
 
+test("a new issue takes files, and a file in its text is a chip with its size", async ({
+  page,
+}) => {
+  await page.keyboard.press("c");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Issue title").fill("Filed with a file");
+  const chooser = page.waitForEvent("filechooser");
+  await dialog.getByRole("button", { name: "Attach files" }).click();
+  const file = { name: "quote.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF") };
+  await (await chooser).setFiles(file);
+  await dialog.getByRole("button", { name: /^Create/ }).click();
+  await page.getByRole("button", { name: "View" }).click();
+  const files = page.getByRole("region", { name: "Attachments" });
+  await expect(files.getByRole("link", { name: /quote\.pdf/ })).toBeVisible();
+
+  const description = page.getByRole("textbox", { name: "Description" });
+  await description.click();
+  const picked = page.waitForEvent("filechooser");
+  await page.keyboard.type("/image");
+  await page.getByRole("option", { name: "Image or file" }).click();
+  await (await picked).setFiles(file);
+  const chip = description.getByRole("link", { name: /quote\.pdf/ });
+  await expect(chip.locator("svg[data-kind=pdf]")).toBeVisible();
+  await expect(chip).toContainText("KB");
+});
+
 test("people and blocks are typed with @ and /", async ({ page }) => {
   const { one } = await twoIssues(page);
   await page.goto(`/demo/issue/${one.identifier}`);
