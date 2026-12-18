@@ -151,6 +151,33 @@ pub fn path() -> Option<PathBuf> {
     super::paths::config_root().map(|d| d.join(profile()).join("window.json"))
 }
 
+/// The recent searches, next to the profiles.
+pub fn recent_searches_path() -> Option<PathBuf> {
+    super::paths::config_root().map(|d| d.join("recent_searches.json"))
+}
+
+/// Forget what was typed and is kept outside the account's databases: the recent searches file
+/// `recent`, and the filter text and unsaved view chips of every workspace in the window state
+/// file `window`. The rest of the window state stays.
+pub fn forget_typed_text(recent: &Path, window: &Path) {
+    let _ = crate::platform::fs::remove_file(recent);
+    let mut state = load_from(window);
+    let routes = state
+        .workspaces
+        .values_mut()
+        .flat_map(|w| w.routes.values_mut());
+    let mut changed = false;
+    for memory in routes {
+        changed |= !memory.filter.is_empty() || !memory.view_draft.is_empty();
+        memory.filter.clear();
+        memory.view_draft.clear();
+    }
+    // Nothing typed (or no file): leave it as it is.
+    if changed {
+        save_to(window, &state);
+    }
+}
+
 /// Read the file once (a few hundred bytes); a missing or corrupt file gives the defaults.
 pub fn load() -> WindowState {
     path().map(|p| load_from(&p)).unwrap_or_default()
@@ -277,5 +304,45 @@ mod tests {
             ..bad.bounds.unwrap()
         });
         assert!(bad.sanitized().bounds.is_none());
+    }
+
+    #[test]
+    fn typed_text_is_forgotten_and_the_layout_stays() {
+        let dir = std::env::temp_dir().join(format!("tracklet-typed-{}", Uuid::now_v7()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (recent, window) = (dir.join("recent_searches.json"), dir.join("window.json"));
+        std::fs::write(&recent, r#"["salary review"]"#).unwrap();
+        let mut state = sample();
+        for ws in [Uuid::from_u128(7), Uuid::from_u128(8)] {
+            let routes = &mut state.workspace_mut(ws).routes;
+            let memory = routes.entry("my".into()).or_default();
+            memory.filter = "typed filter".into();
+            memory.view_draft = "unsaved chips".into();
+            memory.cursor = 3;
+        }
+        save_to(&window, &state);
+
+        forget_typed_text(&recent, &window);
+
+        assert!(!recent.exists());
+        let after = load_from(&window);
+        assert_eq!(
+            (after.bounds, after.sidebar_w),
+            (state.bounds, state.sidebar_w)
+        );
+        assert_eq!(after.workspaces.len(), state.workspaces.len());
+        for workspace in after.workspaces.values() {
+            for memory in workspace.routes.values() {
+                assert_eq!(
+                    (memory.filter.as_str(), memory.view_draft.as_str()),
+                    ("", "")
+                );
+            }
+        }
+        assert_eq!(
+            after.workspaces[&Uuid::from_u128(8).to_string()].routes["my"].cursor,
+            3
+        );
+        std::fs::remove_dir_all(dir).ok();
     }
 }

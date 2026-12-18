@@ -88,7 +88,9 @@ pub struct Trend {
 
 /// Created and completed issues per period up to `today`.
 pub fn trend(facts: &[Fact], today: i64) -> Trend {
-    let day = |ms: i64| ms.div_euclid(DAY_MS);
+    // No earlier than 1970 and no later than tomorrow: a row already stored may hold any number,
+    // and the periods are walked from the earliest date to the latest.
+    let day = |ms: i64| ms.div_euclid(DAY_MS).clamp(0, today.max(0) + 1);
     let dates = || {
         facts
             .iter()

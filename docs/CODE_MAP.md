@@ -227,8 +227,8 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/insights/aggregate.rs` (222) - The breakdown: issues grouped by one dimension, measured, optionally segmented by a second.
 - `data/insights/facts.rs` (117) - One compact record per issue of the analysed view, read from the object pool.
 - `data/insights/mod.rs` (210) - Insights data: what can be measured and sliced, as pure data over the issues of a view.
-- `data/insights/tests.rs` (294) - Unit tests of the insights data: grouping, ordering, medians, history dates and the series.
-- `data/insights/trend.rs` (156) - Created vs completed over time, in days, weeks or months depending on the span.
+- `data/insights/tests.rs` (323) - Unit tests of the insights data: grouping, ordering, medians, history dates and the series.
+- `data/insights/trend.rs` (158) - Created vs completed over time, in days, weeks or months depending on the span.
 - `harness/frames.rs` (50) - Frame-time ring buffer: the last `CAP` frame durations (ms), shown in the debug panel and
 - `harness/mod.rs` (16) - Dev/test harness: offscreen capture, clip recording, scroll bench, frame stats, fixtures.
 - `harness/bench/data.rs` (163) - Timings of what happens behind the screens on the rich workspace: the local database, startup,
@@ -281,7 +281,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `root/offline.rs` (59) - Starting without the server: what the server answers at startup, and the saved session's local
 - `root/onboarding.rs` (83) - Workspace onboarding of a signed-in account: accepting an invitation, creating another
 - `root/session.rs` (376) - The saved session's profile, local data paths, the connect flow and the cold-start UI snapshot.
-- `root/sign_out.rs` (297) - Ending the session: connections closed, the server told, the saved session forgotten and the
+- `root/sign_out.rs` (304) - Ending the session: connections closed, the server told, the saved session forgotten and the
 - `root/stage.rs` (138) - The root stage machine and its render: cached-snapshot first paint, connecting, login, ready.
 - `root/tests.rs` (363) - The window root against a stand-in HTTP server: request and verify a code, an emailed link
 - `screens/debug_panel.rs` (77) - Debug overlay: frame time, pool counts and sync state (toggled with the debug action).
@@ -493,7 +493,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/search/input.rs` (131) - Search header: input box, tabs, filter bar and keyboard handling (open, submit, escape).
 - `screens/search/mod.rs` (84) - Global search page: instant local full-text search over issues, projects and documents.
 - `screens/search/query_parser.rs` (114) - Search query parsing: `assignee:` / `status:` / `label:` / `priority:` operators and ID jumps.
-- `screens/search/recent.rs` (133) - Recent searches: in-memory list, on-disk persistence and the recent block.
+- `screens/search/recent.rs` (130) - Recent searches: in-memory list, on-disk persistence and the recent block.
 - `screens/search/results.rs` (419) - Search results: hit lookup, result rows, highlighting and selection.
 - `screens/search/state.rs` (94) - Search screen state: tabs, hits (with the words of matching comments) and the `SearchUi` input
 - `screens/search/tests.rs` (21) - Unit tests for the search query parser.
@@ -655,7 +655,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `services/session_store.rs` (303) - The saved session of a profile: which server, account and workspace, and the session token.
 - `services/tls.rs` (42) - TLS set-up for https:// and wss:// servers: names the crypto provider for the whole process.
 - `services/updater.rs` (202) - Updates of the installed Mac app, through Sparkle: it reads the feed named in `Info.plist`,
-- `services/window_state.rs` (281) - Persisted shell state: window bounds, sidebar, last route, per-route list memory, favourites.
+- `services/window_state.rs` (348) - Persisted shell state: window bounds, sidebar, last route, per-route list memory, favourites.
 - `services/attach/cache.rs` (297) - Preview images: header sniffing, decode, disk cache, presigned GET, open in the system viewer.
 - `services/attach/mod.rs` (26) - Attachments on the desktop: pick / drop / paste, presigned upload with progress, optimistic
 - `services/attach/new_files.rs` (97) - Files of an issue being written: chosen or dropped in the new-issue modal, sent once it is
