@@ -5,6 +5,7 @@ import type { UseFormReturn } from "react-hook-form";
 import { useRecords } from "@/api/records";
 import { Select, TextInput } from "@/components/tracklet/form";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { RepeatPreview } from "@/features/recurring/repeat-preview";
 import { t } from "@/i18n";
 import { dayToInput, formatDay, inputToDay } from "@/lib/dates";
 import { estimateChoices, estimateLabel, FIBONACCI } from "@/lib/estimates";
@@ -16,9 +17,11 @@ const BY_THE = ["new.byDay", "new.byWeek", "new.byMonth", "new.byYear"] as const
 const UNIT_COUNT = ["new.days", "new.weeks", "new.months", "new.years"] as const;
 
 export function ScheduleChips({ form }: { form: UseFormReturn<NewIssueForm> }) {
-  const { teamId, estimate, dueOn, repeat } = useValues(form);
+  const { teamId, title, estimate, dueOn, repeat } = useValues(form);
   const settings = useRecords("team_estimate", { field: "team_id", value: teamId });
   const scale = settings.data?.[0]?.scale ?? FIBONACCI;
+  // The series starts on the due date; with none, the server takes its own day, counted in UTC.
+  const first = dueOn ?? Math.floor(Date.now() / 86_400_000);
 
   return (
     <>
@@ -109,6 +112,18 @@ export function ScheduleChips({ form }: { form: UseFormReturn<NewIssueForm> }) {
               />
               {t(UNIT_COUNT[repeat.unit] ?? "new.days", { count: repeat.every })}
             </div>
+          )}
+          {repeat && (
+            <RepeatPreview
+              teamId={teamId}
+              values={{
+                title: title.trim(),
+                unit: repeat.unit,
+                every: repeat.every,
+                anchor: first,
+                last_due: first,
+              }}
+            />
           )}
         </PopoverContent>
       </Popover>
