@@ -14,6 +14,7 @@ import app.tavren.tracklet.model.IssueQuery
 import app.tavren.tracklet.model.Line
 import app.tavren.tracklet.model.ListChoice
 import app.tavren.tracklet.model.NewIssue
+import app.tavren.tracklet.model.ReadableNames
 import app.tavren.tracklet.model.TrackletException
 import app.tavren.tracklet.model.contentTypeFor
 import app.tavren.tracklet.network.TrackletApi
@@ -95,11 +96,13 @@ class DefaultIssueRepository(
     private val places: Places,
     private val fetches: Fetches,
     private val outbox: Outbox,
-    private val watched: Watched
+    private val watched: Watched,
+    private val readable: ReadableNames = ReadableNames()
 ) : IssueRepository {
     override fun list(query: IssueQuery): Flow<IssueList> = places.watch(IssueList()) { place ->
         combine(place.store.list(query.key), place.store.pending(), place.store.directory()) { kept, pending, names ->
-            overlaid(kept, query, pending, place.account, names)
+            val shown = overlaid(kept, query, pending, place.account, names)
+            shown.copy(groups = readable.groups(shown.groups, query.view.grouping))
         }
     }.onStart { watched.add(query) }.onCompletion { watched.remove(query) }
 
@@ -134,7 +137,7 @@ class DefaultIssueRepository(
 
     override fun detail(name: String): Flow<IssueDetail?> = places.watch<IssueDetail?>(null) { place ->
         combine(place.store.detail(name), place.store.pending(), place.store.directory()) { kept, pending, names ->
-            overlaid(kept, name, pending, place.account, names)
+            overlaid(kept, name, pending, place.account, names)?.let(readable::detail)
         }
     }.onStart { watched.addDetail(name) }.onCompletion { watched.removeDetail(name) }
 

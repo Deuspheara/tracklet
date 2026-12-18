@@ -3,6 +3,7 @@ package app.tavren.tracklet.data
 import app.tavren.tracklet.model.AgentChat
 import app.tavren.tracklet.model.AgentChats
 import app.tavren.tracklet.model.AgentStart
+import app.tavren.tracklet.model.ReadableNames
 import app.tavren.tracklet.network.TrackletApi
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -29,8 +30,12 @@ interface AgentRepository {
 }
 
 @OptIn(ExperimentalUuidApi::class)
-class DefaultAgentRepository(private val api: TrackletApi, private val places: Places, private val fetches: Fetches) :
-    AgentRepository {
+class DefaultAgentRepository(
+    private val api: TrackletApi,
+    private val places: Places,
+    private val fetches: Fetches,
+    private val readable: ReadableNames = ReadableNames()
+) : AgentRepository {
     override suspend fun creditsLeft(): Long? = fetches.owned { api.accountPlan() }?.creditsLeft
 
     override suspend fun chats(): AgentChats {
@@ -40,7 +45,7 @@ class DefaultAgentRepository(private val api: TrackletApi, private val places: P
 
     override suspend fun chat(id: String): AgentChat {
         val place = places.require()
-        return fetches.owned { api.agentChat(place.workspace, id) }
+        return readable.chat(fetches.owned { api.agentChat(place.workspace, id) })
     }
 
     override suspend fun ask(prompt: String, chatId: String?): AgentStart {

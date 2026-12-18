@@ -162,7 +162,7 @@ private struct Draft: View {
                     let assignee = directory.person(id: issue.assigneeId)
                     Chip(
                         name: SharedWords.shared.pageField(property: SharedWords.shared.propertyAssignee, value: assignee?.name ?? SharedWords.shared.pageNone),
-                        label: assignee?.name.split(separator: " ").first.map(String.init) ?? SharedWords.shared.propertyAssignee,
+                        label: assignee.map { ShortNameKt.shortName(name: $0.name) } ?? SharedWords.shared.propertyAssignee,
                         quiet: assignee == nil,
                         action: pick(.assignee)
                     ) {

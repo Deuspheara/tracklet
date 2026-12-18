@@ -74,6 +74,7 @@ import app.tavren.tracklet.presentation.fileSize
 import app.tavren.tracklet.presentation.formatDay
 import app.tavren.tracklet.presentation.label
 import app.tavren.tracklet.presentation.message
+import app.tavren.tracklet.presentation.shortName
 import org.koin.compose.viewmodel.koinViewModel
 
 /** The new issue sheet: close, team and send over a title and a description. */
@@ -243,7 +244,7 @@ private fun PropertyRow(state: NewIssueState, on: (NewIssueEvent) -> Unit) {
         Chip(
             SharedWords.pageField(SharedWords.propertyAssignee, assignee?.name ?: SharedWords.pageNone),
             pick(IssueProperty.Assignee),
-            assignee?.name?.substringBefore(' ') ?: SharedWords.propertyAssignee,
+            assignee?.name?.let(::shortName) ?: SharedWords.propertyAssignee,
             quiet = assignee == null
         ) {
             if (assignee != null) Avatar(assignee, size = 20.dp) else Mark(TrackletIcons.Person)

@@ -452,7 +452,7 @@ struct IssueProperties: View {
             let assignee = directory.person(id: issue.assigneeId)
             Chip(
                 name: SharedWords.shared.pageField(property: IssueProperty.assignee.title, value: assignee?.name ?? SharedWords.shared.pageNone),
-                label: assignee?.name.split(separator: " ").first.map(String.init) ?? SharedWords.shared.pageAssign,
+                label: assignee.map { ShortNameKt.shortName(name: $0.name) } ?? SharedWords.shared.pageAssign,
                 quiet: assignee == nil,
                 action: pick(.assignee)
             ) {
