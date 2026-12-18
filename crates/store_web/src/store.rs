@@ -1,8 +1,7 @@
 //! `WebStore`: everything is read into memory when the database opens (the `LocalStore` interface
 //! is synchronous), and writes are queued to a task that commits them in order.
 //!
-//! Keys: `m:*` metadata, `r:<model>:<id>` rows, `o:<tx id>` outbox (ids are time-ordered, so key
-//! order is send order), `l:<model>:<field>:<value>` lazy loads done, `u:main` UI snapshot.
+//! Keys are listed in `stored`; `o:<tx id>` ids are time-ordered, so key order is send order.
 //!
 //! Tabs: every write is first applied to a copy of the synced data in memory (`Mirror`). Only the
 //! tab holding the lock commits it; a tab that gets the lock later writes its whole copy, which is
@@ -10,12 +9,11 @@
 //! Entry points: `WebStore::open`, `delete_database`, `has_unsent`.
 use crate::idb::{self, KV, err};
 use crate::lock;
-use crate::search::SearchIndex;
+use crate::stored::{self, Change, Mem, index, report};
 use futures::StreamExt;
-use futures::channel::mpsc;
+use futures::channel::{mpsc, oneshot};
 use model::*;
 use parking_lot::Mutex;
-use protocol::Transaction;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use sync_client::{CommentHit, LoadedState, LocalStore, LocalStoreError, PersistBatch};
@@ -30,21 +28,6 @@ enum Write {
     /// This tab now holds the lock.
     Lead,
     Close,
-}
-
-/// One change to the key-value store.
-enum Change {
-    Put(String, Vec<u8>),
-    Delete(String),
-    /// Every key starting with `<prefix>:`.
-    Clear(char),
-}
-
-impl Change {
-    /// Unsent changes belong to the tab that made them: any tab writes its own.
-    fn is_outbox(&self) -> bool {
-        matches!(self, Change::Put(k, _) | Change::Delete(k) if k.starts_with("o:"))
-    }
 }
 
 /// The synced data as this tab has it, in stored form.
@@ -82,14 +65,6 @@ impl Mirror {
     }
 }
 
-#[derive(Default)]
-struct Mem {
-    /// What the database held when it opened; taken by the first `load`.
-    loaded: Option<LoadedState>,
-    search: SearchIndex,
-    ui: Option<Vec<u8>>,
-}
-
 /// A cloneable handle to an open database: queued writes and in-memory reads.
 #[derive(Clone)]
 pub struct WebHandle {
@@ -104,73 +79,6 @@ pub struct WebStore {
 
 fn fail(e: impl std::fmt::Display) -> LocalStoreError {
     LocalStoreError(e.to_string())
-}
-
-/// Put an issue or a comment in the search index; other rows are not searched.
-fn index(search: &mut SearchIndex, row: &Row) {
-    let plain = |field: &str| match row.get(field) {
-        Some(Value::Bytes(b)) if !b.is_empty() => richtext::to_plain(b),
-        _ => String::new(),
-    };
-    match row.model {
-        ModelKind::Issue => search.put(row.id, row.str("title"), &plain("description")),
-        ModelKind::Comment => {
-            let issue = row.id_field("issue_id").unwrap_or_default();
-            search.put_comment(row.id, issue, &plain("body"));
-        }
-        _ => {}
-    }
-}
-
-fn parse(entries: Vec<(String, Vec<u8>)>, mem: &mut Mem) -> Result<(), String> {
-    let mut state = LoadedState::default();
-    let mut cursor = None;
-    for (key, value) in entries {
-        let mut parts = key.splitn(2, ':');
-        match (parts.next(), parts.next()) {
-            (Some("m"), Some("cursor")) => {
-                cursor = value.try_into().ok().map(i64::from_le_bytes);
-            }
-            (Some("m"), Some("groups")) => {
-                state.groups = rmp_serde::from_slice(&value).map_err(|e| e.to_string())?;
-            }
-            (Some("r"), Some(rest)) => {
-                let row = rest
-                    .split_once(':')
-                    .and_then(|(m, id)| Some((ModelKind::from_name(m)?, id.parse::<Uuid>().ok()?)));
-                let Some((model, id)) = row else { continue };
-                let (fields, groups) = rmp_serde::from_slice(&value).map_err(|e| e.to_string())?;
-                let row = Row {
-                    model,
-                    id,
-                    fields,
-                    groups,
-                };
-                index(&mut mem.search, &row);
-                state.rows.push(row);
-            }
-            (Some("o"), _) => {
-                let tx: Transaction = rmp_serde::from_slice(&value).map_err(|e| e.to_string())?;
-                state.outbox.push(tx);
-            }
-            (Some("l"), Some(rest)) => {
-                let mut p = rest.splitn(3, ':');
-                if let (Some(m), Some(f), Some(v)) = (p.next(), p.next(), p.next())
-                    && let (Some(m), Ok(v)) = (ModelKind::from_name(m), v.parse())
-                {
-                    state.loaded_keys.push((m, f.to_string(), v));
-                }
-            }
-            (Some("u"), _) => mem.ui = Some(value),
-            _ => {}
-        }
-    }
-    // Without a cursor nothing was ever synced.
-    if let Some(cursor) = cursor {
-        state.cursor = cursor;
-        mem.loaded = Some(state);
-    }
-    Ok(())
 }
 
 fn put(store: &IdbObjectStore, key: &str, value: &[u8]) -> Result<(), String> {
@@ -266,10 +174,6 @@ async fn commit(db: &IdbDatabase, changes: &[Change]) -> Result<(), String> {
     idb::done(&tx).await
 }
 
-fn report(message: String) {
-    web_sys::console::error_1(&JsValue::from_str(&format!("local store: {message}")));
-}
-
 async fn writer(
     db: IdbDatabase,
     mut mirror: Mirror,
@@ -292,7 +196,7 @@ async fn writer(
                     changes
                 }
                 Err(e) => {
-                    report(e);
+                    report(&e);
                     continue;
                 }
             },
@@ -302,35 +206,55 @@ async fn writer(
             todo.retain(Change::is_outbox);
         }
         if let Err(e) = commit(&db, &todo).await {
-            report(e);
+            report(&e);
         }
     }
     lock.release();
     db.close();
 }
 
-impl WebStore {
-    /// Open (creating if needed) the database `name`; a database written by another schema is
-    /// emptied, and the app bootstraps again.
-    pub async fn open(name: &str) -> Result<WebStore, LocalStoreError> {
-        let mut db = idb::open(name).await.map_err(fail)?;
-        let mut entries = idb::read_all(&db).await.map_err(fail)?;
-        let schema = SCHEMA_HASH.to_le_bytes();
-        if !entries
-            .iter()
-            .any(|(k, v)| k == "m:schema" && v.as_slice() == schema)
-        {
-            if !entries.is_empty() {
-                // Deleting, not emptying: tabs of the other schema are made to close it.
-                db.close();
-                idb::delete(name).await.map_err(fail)?;
-                db = idb::open(name).await.map_err(fail)?;
-                entries.clear();
-            }
-            commit(&db, &[Change::Put("m:schema".into(), schema.to_vec())])
-                .await
-                .map_err(fail)?;
+/// The database `name`, made to fit this build and `workspace`, and what it then holds.
+async fn prepared(
+    name: &str,
+    workspace: Uuid,
+) -> Result<(IdbDatabase, Vec<(String, Vec<u8>)>), String> {
+    let mut db = idb::open(name).await?;
+    let meta = idb::read(&db, &["m:schema", "m:workspace"]).await?;
+    if stored::replaces(&meta, workspace) {
+        // A newer version makes the connected tabs close: they would write the old format.
+        let newer = db.version() + 1.;
+        db.close();
+        db = idb::open_version(name, newer).await?;
+        // With nothing to keep, start over: a build older than this one cannot open a raised
+        // version. No tab is connected, so none can add a change between the check and this.
+        if !stored::unsent(&idb::read_all(&db).await?) {
+            db.close();
+            idb::delete(name).await?;
+            db = idb::open(name).await?;
         }
+    }
+    let entries = idb::update(&db, move |store, entries| {
+        let changes = stored::prepare(&entries, workspace);
+        changes.iter().try_for_each(|c| request(store, c))?;
+        Ok(stored::applied(entries, changes))
+    })
+    .await?;
+    Ok((db, entries))
+}
+
+impl WebStore {
+    /// Open (creating if needed) the database `name` of `workspace`. One written by another
+    /// schema loses its synced rows, never its unsent changes, and the app bootstraps again.
+    pub async fn open(name: &str, workspace: Uuid) -> Result<WebStore, LocalStoreError> {
+        // One tab at a time: two replacing the data at once would cut each other off.
+        let (granted, turn) = oneshot::channel();
+        let opening = lock::hold(&format!("tracklet-open:{name}"), move || {
+            let _ = granted.send(());
+        });
+        let _ = turn.await;
+        let prepared = prepared(name, workspace).await;
+        opening.release();
+        let (db, entries) = prepared.map_err(fail)?;
         let mirror = Mirror(
             entries
                 .iter()
@@ -339,7 +263,7 @@ impl WebStore {
                 .collect(),
         );
         let mut mem = Mem::default();
-        parse(entries, &mut mem).map_err(fail)?;
+        stored::parse(entries, &mut mem).map_err(fail)?;
         let (tx, rx) = mpsc::unbounded();
         let leader = tx.clone();
         let lock = lock::hold(&format!("tracklet-db:{name}"), move || {
@@ -470,5 +394,5 @@ pub async fn has_unsent(name: &str) -> bool {
     };
     let entries = idb::read_all(&db).await;
     db.close();
-    entries.map_or(true, |e| e.iter().any(|(k, _)| k.starts_with("o:")))
+    entries.map_or(true, |e| stored::unsent(&e))
 }

@@ -20,4 +20,11 @@ futures.workspace = true
 js-sys = "0.3"
 wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = ["Window", "Event", "DomException", "IdbFactory", "IdbDatabase", "IdbObjectStore", "IdbRequest", "IdbOpenDbRequest", "IdbTransaction", "IdbTransactionMode", "IdbKeyRange", "console"] }
+web-sys = { version = "0.3", features = ["Window", "Navigator", "Event", "DomException", "IdbFactory", "IdbDatabase", "IdbObjectStore", "IdbRequest", "IdbOpenDbRequest", "IdbTransaction", "IdbTransactionMode", "IdbKeyRange", "console"] }
+
+# The tests of `stored` run natively.
+[dev-dependencies]
+model.workspace = true
+protocol.workspace = true
+sync_client = { path = "../sync_client" }
+rmp-serde.workspace = true
