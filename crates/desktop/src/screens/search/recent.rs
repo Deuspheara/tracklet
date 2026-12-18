@@ -3,6 +3,7 @@
 //! Depends on: `state::SearchUi`.
 use super::*;
 use crate::i18n;
+use crate::services::window_state::recent_searches_path;
 
 const MAX_RECENT: usize = 10;
 
@@ -102,13 +103,9 @@ impl Tracklet {
 }
 
 // ------------------------------------------------------------------------------------ recents
-fn recent_path() -> Option<std::path::PathBuf> {
-    crate::services::paths::config_root().map(|d| d.join("recent_searches.json"))
-}
-
 /// Read recent searches from disk.
 pub(super) fn load_recent() -> Vec<String> {
-    recent_path()
+    recent_searches_path()
         .and_then(|p| crate::platform::fs::read_to_string(p).ok())
         .and_then(|s| serde_json::from_str::<Vec<String>>(&s).ok())
         .map(|mut v| {
@@ -122,7 +119,7 @@ fn save_recent(v: &[String]) {
     if crate::frames::manual() {
         return;
     }
-    if let Some(p) = recent_path() {
+    if let Some(p) = recent_searches_path() {
         if let Some(d) = p.parent() {
             let _ = crate::platform::fs::create_dir_all(d);
         }
