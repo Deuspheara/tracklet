@@ -114,6 +114,7 @@
     "other": "{count} connected apps"
   },
   "phone.delete.rows": "Your notifications, favorites, drafts and private views in {workspace}",
+  "phone.delete.deletedUser": "Deleted user",
   "phone.delete.stayWords": "Issues, comments and documents you wrote stay in their workspaces, shown as “{name}”, without your address. Names typed inside text stay as written.",
   "phone.delete.onlyOwner": "You are the only owner of {workspace}, which has {members}. Make one of them owner, then come back here.",
   "phone.delete.otherMembers": {
