@@ -6,8 +6,9 @@
 //! a parent with open sub-issues. Changes go through the pipeline as the system actor
 //! `automation_actor_id`, so they have history, notifications and activity like anyone's.
 //! The same run deletes for good the issues deleted more than `TRASH_DAYS` ago.
-//! Owns: `plan`, `Engine::run_automations`, `AutomationReport`. Entry points: the server's
-//! periodic job.
+//! A rule can be tried before it is saved: `preview` runs the same `plan` over a copy of the rows.
+//! Owns: `plan`, `preview`, `Engine::run_automations`, `Engine::preview_automation`,
+//! `AutomationReport`, `Preview`. Entry points: the server's periodic job and the web API.
 use super::{Engine, EngineError};
 use crate::testkit::{system_ctx, tx};
 use model::*;
@@ -54,6 +55,13 @@ fn live(r: &Row) -> bool {
 
 /// What is due at `now` among the rows of one workspace.
 pub fn plan(rows: &[Row], now: i64) -> Plan {
+    due(rows, now, false)
+}
+
+/// `plan`, or with `until_quiet` everything that successive runs would come to close and archive:
+/// each change is taken into account, and only the issues it can free are judged again. So the
+/// cost follows the number of issues, however deep their sub-issues go.
+fn due(rows: &[Row], now: i64, until_quiet: bool) -> Plan {
     use ModelKind as K;
     let mut by: HashMap<K, HashMap<Uuid, &Row>> = HashMap::new();
     for r in rows {
@@ -64,10 +72,16 @@ pub fn plan(rows: &[Row], now: i64) -> Plan {
     let kind = |i: &Row| get(K::WorkflowState, i.id_field("state_id")).map(|s| s.int("kind"));
     // Archived issues are out of the way: neither open nor holding anything up.
     let open = |i: &Row| live(i) && kind(i).is_some_and(|k| k < STATE_DONE);
-    let with_open_children: HashSet<Uuid> = all(K::Issue)
-        .filter(|i| open(i))
-        .filter_map(|i| i.id_field("parent_id"))
-        .collect();
+    let mut open_children: HashMap<Uuid, usize> = HashMap::new();
+    let mut children: HashMap<Uuid, Vec<&Row>> = HashMap::new();
+    for issue in all(K::Issue) {
+        if let Some(parent) = issue.id_field("parent_id") {
+            children.entry(parent).or_default().push(issue);
+            if open(issue) {
+                *open_children.entry(parent).or_default() += 1;
+            }
+        }
+    }
     let today = now / DAY_MS;
     let busy = |i: &Row| {
         let running = get(K::Cycle, i.id_field("cycle_id"))
@@ -99,34 +113,76 @@ pub fn plan(rows: &[Row], now: i64) -> Plan {
         ..Plan::default()
     };
     plan.purge.sort_unstable();
+    // Each ruled team: its delays, and the status a closed issue takes. A team has one rule row;
+    // should it have more, the soonest delay of each kind applies.
+    let soonest = |a: i64, b: i64| match (a > 0, b > 0) {
+        (true, true) => a.min(b),
+        (true, false) => a,
+        _ => b,
+    };
+    let mut rules: HashMap<Uuid, (i64, i64, Option<Uuid>)> = HashMap::new();
     for rule in all(K::TeamAutomation) {
-        let Some(team) = rule.id_field("team_id") else {
+        if let Some(team) = rule.id_field("team_id") {
+            let of_team = rules
+                .entry(team)
+                .or_insert_with(|| (0, 0, closed_status(team)));
+            of_team.0 = soonest(of_team.0, rule.int("close_after_days"));
+            of_team.1 = soonest(of_team.1, rule.int("archive_after_days"));
+        }
+    }
+    let mut queue: Vec<&Row> = all(K::Issue).filter(|i| live(i)).collect();
+    // What this call has closed or archived itself.
+    let mut closed: HashSet<Uuid> = HashSet::new();
+    let mut archived: HashSet<Uuid> = HashSet::new();
+    while let Some(issue) = queue.pop() {
+        let team = issue.id_field("team_id");
+        let Some(&(close_after, archive_after, canceled)) = team.and_then(|t| rules.get(&t)) else {
             continue;
         };
-        let close_after = rule.int("close_after_days");
-        let archive_after = rule.int("archive_after_days");
-        let canceled = closed_status(team);
-        for issue in all(K::Issue).filter(|i| i.id_field("team_id") == Some(team) && live(i)) {
-            if busy(issue) || with_open_children.contains(&issue.id) {
-                continue;
-            }
-            if open(issue) {
-                if close_after > 0
-                    && quiet(issue) >= close_after
-                    && let Some(to) = canceled
-                {
-                    plan.close.push((issue.id, to));
-                }
-                continue;
-            }
-            let under_open_parent = get(K::Issue, issue.id_field("parent_id")).is_some_and(&open);
-            if archive_after > 0
-                && kind(issue).is_some()
-                && quiet(issue) >= archive_after
-                && !under_open_parent
+        if closed.contains(&issue.id)
+            || archived.contains(&issue.id)
+            || busy(issue)
+            || open_children.get(&issue.id).is_some_and(|&n| n > 0)
+        {
+            continue;
+        }
+        if open(issue) {
+            if close_after > 0
+                && quiet(issue) >= close_after
+                && let Some(to) = canceled
             {
-                plan.archive.push(issue.id);
+                plan.close.push((issue.id, to));
+                if !until_quiet {
+                    continue;
+                }
+                // Closed just now, so not archived by this call; but it may free its parent
+                // to be closed, and its finished sub-issues to be archived.
+                closed.insert(issue.id);
+                queue.extend(
+                    children
+                        .get(&issue.id)
+                        .into_iter()
+                        .flatten()
+                        .filter(|c| live(c)),
+                );
+                if let Some(parent) = issue.id_field("parent_id")
+                    && let Some(left) = open_children.get_mut(&parent)
+                {
+                    *left -= 1;
+                    queue.extend(get(K::Issue, Some(parent)).filter(|p| live(p)));
+                }
             }
+            continue;
+        }
+        let under_open_parent = get(K::Issue, issue.id_field("parent_id"))
+            .is_some_and(|p| open(p) && !closed.contains(&p.id));
+        if archive_after > 0
+            && kind(issue).is_some()
+            && quiet(issue) >= archive_after
+            && !under_open_parent
+        {
+            plan.archive.push(issue.id);
+            archived.insert(issue.id);
         }
     }
     plan.close.sort_unstable();
@@ -134,7 +190,53 @@ pub fn plan(rows: &[Row], now: i64) -> Plan {
     plan
 }
 
+/// The issues of one team that its rule would close and archive.
+#[derive(Debug, Default, PartialEq)]
+pub struct Preview {
+    pub close: Vec<Uuid>,
+    pub archive: Vec<Uuid>,
+}
+
+/// What would happen to the team of `rule` if it were saved now, over `rows`, a copy of the
+/// workspace's. One run can make more issues due (a parent whose last open sub-issue it closed):
+/// those of the following runs are counted too. The other teams' saved rules run beside it, as on
+/// the server, and are not reported.
+pub fn preview(mut rows: Vec<Row>, rule: &TeamAutomation, now: i64) -> Preview {
+    use ModelKind as K;
+    // The row a save would update has the same id, and `due` keeps the last; any other stays.
+    rows.push(Row::new(K::TeamAutomation, rule.id, rule.to_fields()));
+    let own: HashSet<Uuid> = rows
+        .iter()
+        .filter(|r| r.model == K::Issue && r.id_field("team_id") == Some(rule.team_id))
+        .map(|r| r.id)
+        .collect();
+    let all = due(&rows, now, true);
+    let closed = all.close.iter().map(|c| c.0);
+    Preview {
+        close: closed.filter(|id| own.contains(id)).collect(),
+        archive: all
+            .archive
+            .into_iter()
+            .filter(|id| own.contains(id))
+            .collect(),
+    }
+}
+
 impl Engine {
+    /// What the rule of a team would do in `ws` if it were saved now. Reads only: the storage
+    /// transaction is dropped, never committed.
+    pub async fn preview_automation(
+        &self,
+        ws: Uuid,
+        rule: &TeamAutomation,
+    ) -> Result<Preview, EngineError> {
+        let now = self.clock.now_ms();
+        let mut read = self.store.begin(ws).await?;
+        let rows = read.of_kinds(&PLANNED_FROM).await?;
+        drop(read);
+        Ok(preview(rows, rule, now))
+    }
+
     /// Close, archive and purge what is due in `ws`.
     pub async fn run_automations(&self, ws: Uuid) -> Result<AutomationReport, EngineError> {
         use ModelKind as K;
