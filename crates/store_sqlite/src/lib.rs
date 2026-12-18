@@ -253,8 +253,55 @@ fn load(c: &Connection) -> Result<Option<LoadedState>, LocalStoreError> {
     if cursor.is_none() && !unsent && held == 0 {
         return Ok(None);
     }
+    // Synced data this build cannot read must not hide the unsent changes: it is left out, and the
+    // missing cursor asks for a bootstrap, which replaces it.
+    let synced = load_synced(c)
+        .inspect_err(|e| eprintln!("stored data unreadable, fetching it again: {e}"))
+        .ok();
+    let readable = synced.is_some();
+    let (cursor, groups, rows) = synced.unwrap_or_default();
+    let mut st = c
+        .prepare("SELECT tx FROM outbox ORDER BY seq")
+        .map_err(err)?;
+    let outbox = st
+        .query_map([], |r| r.get::<_, Vec<u8>>(0))
+        .map_err(err)?
+        .map(|b| dec::<Transaction>(&b.map_err(err)?))
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut st = c
+        .prepare("SELECT model, field, value FROM loaded_keys")
+        .map_err(err)?;
+    let loaded_keys = st
+        .query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, Vec<u8>>(2)?,
+            ))
+        })
+        .map_err(err)?
+        .filter_map(|x| x.ok())
+        .filter(|_| readable)
+        .filter_map(|(m, f, v)| Some((ModelKind::from_name(&m)?, f, Uuid::from_slice(&v).ok()?)))
+        .collect();
+    let workspace_id = meta_get(c, "workspace_id")
+        .map_err(err)?
+        .and_then(|b| Uuid::from_slice(&b).ok());
+    Ok(Some(LoadedState {
+        rows,
+        cursor,
+        groups,
+        outbox,
+        loaded_keys,
+        workspace_id,
+        held: held as usize,
+    }))
+}
+
+/// What the server can send again: cursor, groups and rows.
+fn load_synced(c: &Connection) -> Result<(i64, Vec<Uuid>, Vec<Row>), LocalStoreError> {
     // No cursor (nothing synced yet) asks for a bootstrap; the changes are replayed over it.
-    let cursor = match cursor {
+    let cursor = match meta_get(c, "last_sync_id").map_err(err)? {
         Some(b) => i64::from_le_bytes(b.try_into().map_err(|_| err("bad cursor"))?),
         None => 0,
     };
@@ -287,41 +334,7 @@ fn load(c: &Connection) -> Result<Option<LoadedState>, LocalStoreError> {
             });
         }
     }
-    let mut st = c
-        .prepare("SELECT tx FROM outbox ORDER BY seq")
-        .map_err(err)?;
-    let outbox = st
-        .query_map([], |r| r.get::<_, Vec<u8>>(0))
-        .map_err(err)?
-        .map(|b| dec::<Transaction>(&b.map_err(err)?))
-        .collect::<Result<Vec<_>, _>>()?;
-    let mut st = c
-        .prepare("SELECT model, field, value FROM loaded_keys")
-        .map_err(err)?;
-    let loaded_keys = st
-        .query_map([], |r| {
-            Ok((
-                r.get::<_, String>(0)?,
-                r.get::<_, String>(1)?,
-                r.get::<_, Vec<u8>>(2)?,
-            ))
-        })
-        .map_err(err)?
-        .filter_map(|x| x.ok())
-        .filter_map(|(m, f, v)| Some((ModelKind::from_name(&m)?, f, Uuid::from_slice(&v).ok()?)))
-        .collect();
-    let workspace_id = meta_get(c, "workspace_id")
-        .map_err(err)?
-        .and_then(|b| Uuid::from_slice(&b).ok());
-    Ok(Some(LoadedState {
-        rows,
-        cursor,
-        groups,
-        outbox,
-        loaded_keys,
-        workspace_id,
-        held: held as usize,
-    }))
+    Ok((cursor, groups, rows))
 }
 
 /// Prefix-match every word: "fix log" finds "Fix login".
@@ -862,5 +875,34 @@ mod tests {
             .unwrap();
         assert_eq!(kept, [0xc1], "byte for byte");
         std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn a_row_this_build_cannot_read_does_not_hide_the_unsent_changes() {
+        for broken in ["fields", "groups"] {
+            let dir = temp();
+            let (path, ws) = (dir.join("db.sqlite"), Uuid::now_v7());
+            let unsent = [rename("one"), rename("two")];
+            let mut s = SqliteStore::open(&path, ws).unwrap();
+            let mut batch = PersistBatch {
+                cursor: Some(42),
+                outbox_put: unsent.to_vec(),
+                ..Default::default()
+            };
+            let row = issue("Already on the server");
+            batch.rows.insert((row.model, row.id), Some(row));
+            s.apply(batch).unwrap();
+            s.close();
+            let sql = format!("UPDATE {} SET {broken} = x'c1'", table(ModelKind::Issue));
+            Connection::open(&path).unwrap().execute(&sql, []).unwrap();
+
+            let mut s = SqliteStore::open(&path, ws).unwrap();
+            let st = s.load().expect("still loads").expect("the unsent changes");
+            assert_eq!(ids(&st.outbox), ids(&unsent));
+            assert!(st.rows.is_empty() && st.loaded_keys.is_empty());
+            assert_eq!(st.cursor, 0, "which asks for a bootstrap");
+            s.close();
+            std::fs::remove_dir_all(dir).ok();
+        }
     }
 }
