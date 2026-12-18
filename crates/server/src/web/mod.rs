@@ -9,7 +9,7 @@
 //! client already holds. Each feature is a module with its types,
 //! handlers and `routes`: `session`, `devices`, `changes` (what changed after a point, which
 //! `events` also says as it happens), `push`, `directory`, `shell` (what the app's frame counts),
-//! `issues`, `inbox`, `projects`, `cycles`, `archive`, `activity`, `text`, `events`,
+//! `issues`, `inbox`, `projects`, `cycles`, `automations`, `archive`, `activity`, `text`, `events`,
 //! `files`, `teams`, `previews` (link previews), `errors` (where the page reports its errors). Screens without rules of their own use `records` (rows of any kind), and
 //! `bridge` offers the existing administration routes to the cookie, and `client` turns away
 //! installed apps older than the server still answers. Features do not import each other, except for what others show of an issue (its
@@ -20,6 +20,7 @@
 mod account;
 mod activity;
 mod archive;
+mod automations;
 mod billing;
 mod billing_team;
 mod blocked;
@@ -143,6 +144,7 @@ fn api() -> OpenApiRouter<AppState> {
         .merge(projects::routes())
         .merge(cycles::routes())
         .merge(archive::routes())
+        .merge(automations::routes())
         .merge(activity::routes())
         .merge(journal::routes())
         .merge(review::routes())

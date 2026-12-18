@@ -5155,6 +5155,80 @@
         }
       }
     },
+    "/api/web/workspaces/{ws}/teams/{team}/automation/preview": {
+      "post": {
+        "summary": "What the rule would do if it were saved with these values.",
+        "operationId": "previewAutomation",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "team",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomationDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationPreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/web/workspaces/{ws}/teams/{team}/triage": {
       "get": {
         "summary": "The issues waiting to be looked at.",
@@ -5441,6 +5515,66 @@
           "digit_codes": {
             "type": "boolean",
             "description": "Codes mailed to browsers and phones are six digits. Absent from older servers, which\nmail letters too."
+          }
+        }
+      },
+      "AutomationDraft": {
+        "type": "object",
+        "description": "The values as typed; 0 turns that part off.",
+        "required": [
+          "close_after_days",
+          "archive_after_days"
+        ],
+        "properties": {
+          "archive_after_days": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "close_after_days": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AutomationEffect": {
+        "type": "object",
+        "required": [
+          "total",
+          "hidden",
+          "examples"
+        ],
+        "properties": {
+          "examples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssueLink"
+            },
+            "description": "The first few the caller may read, oldest first."
+          },
+          "hidden": {
+            "type": "integer",
+            "description": "Those of `total` the caller may not read.",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "description": "Every issue of the team this would change.",
+            "minimum": 0
+          }
+        }
+      },
+      "AutomationPreview": {
+        "type": "object",
+        "required": [
+          "close",
+          "archive"
+        ],
+        "properties": {
+          "archive": {
+            "$ref": "#/components/schemas/AutomationEffect"
+          },
+          "close": {
+            "$ref": "#/components/schemas/AutomationEffect"
           }
         }
       },
