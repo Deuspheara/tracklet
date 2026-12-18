@@ -356,6 +356,30 @@ fn a_preview_writes_nothing_and_names_what_the_runs_then_do() {
         )
         .await;
         c.issue(TODO, &[("cycle_id", Value::Id(cycle))]).await;
+        let project = Uuid::now_v7();
+        c.insert(
+            ModelKind::Project,
+            Project {
+                id: project,
+                name: "p".into(),
+                summary: String::new(),
+                state: 1,
+                lead_id: None,
+                start_date: None,
+                target_date: None,
+                color: "#000000".into(),
+                archived_at: None,
+            },
+        )
+        .await;
+        c.issue(TODO, &[("project_id", Value::Id(project))]).await;
+        // Sub-issues three deep: the top closes by the third run. A finished sub-issue of an
+        // open issue is archived only once that one is closed.
+        let top = c.issue(TODO, &[]).await;
+        let mid = c.issue(TODO, &[("parent_id", Value::Id(top))]).await;
+        c.issue(TODO, &[("parent_id", Value::Id(mid))]).await;
+        let stale = c.issue(TODO, &[]).await;
+        let under = c.issue(DONE, &[("parent_id", Value::Id(stale))]).await;
 
         // Another team, with a saved rule of its own: its sub-issue closes, which frees a
         // parent of this team. None of its issues is reported.
@@ -400,12 +424,22 @@ fn a_preview_writes_nothing_and_names_what_the_runs_then_do() {
                 .await
                 .unwrap();
         assert_eq!(everything(&c).await, before, "a preview writes nothing");
-        // 55, the sub-issue and its parent, the parent freed from the other team.
-        assert_eq!((preview.close.len(), preview.archive.len()), (58, 1));
+        // 55, the sub-issue and its parent, the parent freed from the other team, the chain of
+        // three and the parent of a finished sub-issue.
+        assert_eq!((preview.close.len(), preview.archive.len()), (62, 2));
+        assert!(preview.close.contains(&top) && preview.archive.contains(&under));
         assert!(preview.close.contains(&parent) && preview.close.contains(&across));
         assert!(!preview.close.contains(&theirs));
 
         c.run(save(30, 60)).await;
+        // The typed values stand in for the saved ones, off or longer alike.
+        for days in [0, 1000] {
+            let typed =
+                c.e.preview_automation(c.w.ws, &draft(team, days, days))
+                    .await
+                    .unwrap();
+            assert_eq!(typed, Preview::default(), "{days}");
+        }
         let saved = everything(&c).await.0;
         while c.automate().await != AutomationReport::default() {}
         let (mut closed, mut archived) = (vec![], vec![]);

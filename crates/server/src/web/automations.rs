@@ -54,10 +54,11 @@ pub fn routes() -> OpenApiRouter<AppState> {
 }
 
 fn effect(ws: &Workspace, issues: &[Uuid]) -> AutomationEffect {
-    let seen: Vec<&Row> = issues
+    let mut seen: Vec<&Row> = issues
         .iter()
         .filter_map(|&id| ws.row(ModelKind::Issue, id))
         .collect();
+    seen.sort_by_key(|r| (r.int("created_at"), r.id));
     AutomationEffect {
         total: issues.len(),
         hidden: issues.len() - seen.len(),
