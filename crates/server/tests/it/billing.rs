@@ -12,7 +12,7 @@ use support::{Srv, replica, text};
 use uuid::Uuid;
 
 /// A server that could run the agent: a key, and Temporal named (never reached here).
-fn can_run(c: &mut Config, listed: &[&str]) {
+pub(crate) fn can_run(c: &mut Config, listed: &[&str]) {
     c.dev_auth = true;
     c.model = Some(ModelConfig {
         api_key: "test-key".into(),
@@ -30,20 +30,20 @@ fn can_run(c: &mut Config, listed: &[&str]) {
     };
 }
 
-async fn ok(srv: &Srv, method: Method, path: &str, tok: &str, body: Option<J>) -> J {
+pub(crate) async fn ok(srv: &Srv, method: Method, path: &str, tok: &str, body: Option<J>) -> J {
     let (s, j) = srv.call(method, path, Some(tok), body).await;
     assert_eq!(s, 200, "{path}: {j}");
     j
 }
 
-async fn sign_in(srv: &Srv, email: &str) -> String {
+pub(crate) async fn sign_in(srv: &Srv, email: &str) -> String {
     let body = Some(json!({ "email": email }));
     let (s, j) = srv.call(Method::POST, "/auth/dev-login", None, body).await;
     assert_eq!(s, 200, "{j}");
     text(&j["session_token"])
 }
 
-async fn workspace(srv: &Srv, tok: &str, slug: &str) -> (String, String) {
+pub(crate) async fn workspace(srv: &Srv, tok: &str, slug: &str) -> (String, String) {
     let body = json!({"name": slug, "slug": slug, "team_name": "Eng", "team_key": "ENG"});
     let made = ok(srv, Method::POST, "/workspaces", tok, Some(body)).await;
     (text(&made["id"]), text(&made["team_id"]))
