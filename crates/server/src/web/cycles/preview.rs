@@ -5,6 +5,9 @@
 //! only of issues the caller may read, which an admin outside the team may not. A sub-team that
 //! inherits cycles is answered with its parent's saved rule, as the job applies it.
 //!
+//! The job runs on an admin's Mac, on that admin's teams. With no admin in the team (and in its
+//! parent, for inherited cycles), `mac_will_run` is false and nothing is planned.
+//!
 //! Cycle numbers are not told: the server gives them when the cycle is written.
 //!
 //! Owns: `POST …/teams/{team}/cycle-rule/preview`.
@@ -61,6 +64,8 @@ pub struct CycleMoves {
 
 #[derive(Serialize, ToSchema)]
 pub struct CycleRulePreview {
+    /// False when no admin's Mac would run the rule for this team; the lists are then empty.
+    pub mac_will_run: bool,
     pub new_cycles: Vec<PlannedCycle>,
     pub moves: Vec<CycleMoves>,
 }
@@ -133,7 +138,13 @@ async fn preview_cycle_rule(
         rollover: b.rollover,
     };
     let engine = &ws.state().engine;
-    let (due, cycles) = engine.preview_cycles(ws.id(), p.team, typed).await?;
+    let Some((due, cycles)) = engine.preview_cycles(ws.id(), p.team, typed).await? else {
+        return Ok(Json(CycleRulePreview {
+            mac_will_run: false,
+            new_cycles: vec![],
+            moves: vec![],
+        }));
+    };
     let mut targets: Vec<&Cyc> = cycles
         .iter()
         .filter(|c| due.moves.iter().any(|m| m.1 == c.id))
@@ -153,6 +164,7 @@ async fn preview_cycle_rule(
         })
         .collect();
     Ok(Json(CycleRulePreview {
+        mac_will_run: true,
         new_cycles: due
             .new_cycles
             .iter()

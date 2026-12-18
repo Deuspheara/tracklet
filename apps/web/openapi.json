@@ -6548,10 +6548,15 @@
       "CycleRulePreview": {
         "type": "object",
         "required": [
+          "mac_will_run",
           "new_cycles",
           "moves"
         ],
         "properties": {
+          "mac_will_run": {
+            "type": "boolean",
+            "description": "False when no admin's Mac would run the rule for this team; the lists are then empty."
+          },
           "moves": {
             "type": "array",
             "items": {

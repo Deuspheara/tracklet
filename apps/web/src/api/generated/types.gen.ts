@@ -518,6 +518,10 @@ export type CycleRuleDraft = {
 };
 
 export type CycleRulePreview = {
+    /**
+     * False when no admin's Mac would run the rule for this team; the lists are then empty.
+     */
+    mac_will_run: boolean;
     moves: Array<CycleMoves>;
     new_cycles: Array<PlannedCycle>;
 };

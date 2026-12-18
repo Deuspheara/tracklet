@@ -142,6 +142,7 @@ async fn a_cycle_rule_is_tried_without_changing_anything(pool: PgPool) {
         json!([{"starts_on": today, "ends_on": today + 13},
             {"starts_on": today + 14, "ends_on": today + 27}])
     );
+    assert_eq!(told["mac_will_run"], true, "{told}");
     let moves = &told["moves"][0];
     assert_eq!(moves["starts_on"], today, "{told}");
     assert_eq!(moves["total"], 7, "{told}");
@@ -161,7 +162,8 @@ async fn a_cycle_rule_is_tried_without_changing_anything(pool: PgPool) {
     let off = json!({"cadence_weeks": 2, "auto_start": false, "cooldown_days": 0,
         "rollover": false});
     let (_, j) = preview(&srv, ws, hidden, &owner, &off).await;
-    assert_eq!(j, json!({"new_cycles": [], "moves": []}));
+    let nothing = json!({"mac_will_run": true, "new_cycles": [], "moves": []});
+    assert_eq!(j, nothing);
 
     for (who, team, expected) in [
         (bob, eng, 403),
@@ -285,9 +287,5 @@ async fn a_cycle_rule_is_tried_without_changing_anything(pool: PgPool) {
         .count();
     assert_eq!(json!(moved), told["moves"][0]["total"]);
     let (_, after) = preview(&srv, ws, hidden, &owner, &typed).await;
-    assert_eq!(
-        after,
-        json!({"new_cycles": [], "moves": []}),
-        "nothing left to do"
-    );
+    assert_eq!(after, nothing, "nothing left to do");
 }

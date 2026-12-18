@@ -59,7 +59,7 @@ fn a_sub_team_that_inherits_cycles_follows_its_parents_saved_rule() {
             rollover: true,
         };
         // The parent has no rule: the job does nothing for the sub-team.
-        let (due, _) = e.preview_cycles(w.ws, sub, typed).await.unwrap();
+        let (due, _) = e.preview_cycles(w.ws, sub, typed).await.unwrap().unwrap();
         assert!(due.is_empty(), "{due:?}");
 
         // Its own team's rule creates, two weeks at a time from today.
@@ -68,7 +68,7 @@ fn a_sub_team_that_inherits_cycles_follows_its_parents_saved_rule() {
             cadence_weeks: 2,
             ..typed
         };
-        let (due, _) = e.preview_cycles(w.ws, w.team, own).await.unwrap();
+        let (due, _) = e.preview_cycles(w.ws, w.team, own).await.unwrap().unwrap();
         let days: Vec<_> = due.new_cycles.iter().map(|c| (c.starts, c.ends)).collect();
         assert_eq!(
             days,
@@ -128,8 +128,32 @@ fn a_sub_team_that_inherits_cycles_follows_its_parents_saved_rule() {
             .unwrap();
         assert!(matches!(r, ServerMsg::Ack { .. }), "{r:?}");
 
-        let (due, _) = e.preview_cycles(w.ws, sub, typed).await.unwrap();
+        let (due, _) = e.preview_cycles(w.ws, sub, typed).await.unwrap().unwrap();
         assert!(due.new_cycles.is_empty(), "{due:?}");
         assert_eq!(due.moves, [(issue, current)]);
+
+        // A team no admin is in is run by no one's Mac; neither is a sub-team whose admin is not
+        // in the parent its cycles come from.
+        let (lone, under) = (Uuid::now_v7(), Uuid::now_v7());
+        let mut ops = default_team_ops(lone, "Lone", "LON", 2, &[]);
+        ops.extend(default_team_ops(under, "Below", "BEL", 3, &[w.owner]));
+        let r = e.mutate(&ctx, tx(ops)).await.unwrap();
+        assert!(matches!(r, ServerMsg::Ack { .. }), "{r:?}");
+        let profile = TeamProfile {
+            id: team_profile_id(under),
+            team_id: under,
+            parent_id: Some(lone),
+            inherits: INHERIT_CYCLES,
+            icon: String::new(),
+            color: String::new(),
+        };
+        let op = insert(ModelKind::TeamProfile, profile.id, profile.to_fields());
+        let r = e.mutate(&ctx, tx(vec![op])).await.unwrap();
+        assert!(matches!(r, ServerMsg::Ack { .. }), "{r:?}");
+        for team in [lone, under] {
+            let typed = Rule { team, ..typed };
+            let none = e.preview_cycles(w.ws, team, typed).await.unwrap();
+            assert!(none.is_none(), "{none:?}");
+        }
     });
 }
