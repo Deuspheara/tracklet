@@ -54,26 +54,6 @@ export function RulePreview({
       </Select>
     </div>
   );
-  const effect = (title: string, found: AutomationEffect) => (
-    <div className="flex flex-col gap-1">
-      <p className="font-medium text-fg">{title}</p>
-      {found.examples.length > 0 && (
-        <ul aria-label={title}>
-          {found.examples.map((issue) => (
-            <li key={issue.id}>
-              <IssueReference issue={issue} />
-            </li>
-          ))}
-        </ul>
-      )}
-      {found.hidden > 0 && (
-        <p className="px-2 text-xs text-fg-tertiary">
-          {t("automations.try.hidden", { count: found.hidden })}
-        </p>
-      )}
-    </div>
-  );
-
   return (
     <div className="flex flex-col items-start gap-3">
       <Button
@@ -102,16 +82,42 @@ export function RulePreview({
           <div aria-live="polite" className="flex flex-col gap-3">
             {answer && (
               <>
-                {effect(t("automations.try.closed", { count: answer.close.total }), answer.close)}
-                {effect(
-                  t("automations.try.archived", { count: answer.archive.total }),
-                  answer.archive,
-                )}
+                <Effect
+                  title={t("automations.try.closed", { count: answer.close.total })}
+                  found={answer.close}
+                />
+                <Effect
+                  title={t("automations.try.archived", { count: answer.archive.total })}
+                  found={answer.archive}
+                />
                 <p className="text-xs text-fg-tertiary">{t("automations.try.direct")}</p>
               </>
             )}
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+/** One thing a rule would do: how many issues, the first few, and how many cannot be shown. */
+export function Effect({ title, found }: { title: string; found: AutomationEffect }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="font-medium text-fg">{title}</p>
+      {found.examples.length > 0 && (
+        <ul aria-label={title}>
+          {found.examples.map((issue) => (
+            <li key={issue.id}>
+              <IssueReference issue={issue} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {found.hidden > 0 && (
+        <p className="px-2 text-xs text-fg-tertiary">
+          {t("automations.try.hidden", { count: found.hidden })}
+        </p>
       )}
     </div>
   );
