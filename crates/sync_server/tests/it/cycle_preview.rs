@@ -132,13 +132,14 @@ fn a_sub_team_that_inherits_cycles_follows_its_parents_saved_rule() {
         assert!(due.new_cycles.is_empty(), "{due:?}");
         assert_eq!(due.moves, [(issue, current)]);
 
-        // A team no admin is in is run by no one's Mac; neither is a sub-team whose admin is not
+        // A team with members but no admin is run by no one's Mac; neither is a sub-team whose admin is not
         // in the parent its cycles come from.
         let (lone, under) = (Uuid::now_v7(), Uuid::now_v7());
         let mut ops = default_team_ops(lone, "Lone", "LON", 2, &[]);
         ops.extend(default_team_ops(under, "Below", "BEL", 3, &[w.owner]));
         let r = e.mutate(&ctx, tx(ops)).await.unwrap();
         assert!(matches!(r, ServerMsg::Ack { .. }), "{r:?}");
+        add_user(&e, &w, Uuid::now_v7(), "ordinary", ROLE_MEMBER, &[lone]).await;
         let profile = TeamProfile {
             id: team_profile_id(under),
             team_id: under,
