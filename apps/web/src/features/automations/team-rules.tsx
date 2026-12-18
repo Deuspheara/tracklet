@@ -122,7 +122,8 @@ export function TeamRules({ teamId, editable }: { teamId: string; editable: bool
               <Switch
                 aria-label={t("automations.rollover")}
                 disabled={!open.cycles}
-                checked={cycles.rollover}
+                // Nothing moves before a rule is saved, though saving one turns it on.
+                checked={rule?.rollover ?? false}
                 onCheckedChange={(rollover) => setCycles({ rollover })}
               />
             </Setting>,

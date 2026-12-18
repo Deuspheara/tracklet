@@ -128,7 +128,8 @@ export function Overview({ teamId }: { teamId: string }) {
     {
       key: "rollover",
       title: t("automations.rollover"),
-      state: byMac(moving),
+      // The parent's rule is only readable by its members: unseen is not "off".
+      state: inherits && !parentRules.data?.length ? "parent" : byMac(moving),
       toggle:
         admin && !inherits
           ? {
@@ -213,16 +214,24 @@ function useGitLine(teamId: string, admin: boolean): Line[] {
   const change = useAdminAction(ws, (enabled: boolean) =>
     done("PUT", `/workspaces/${ws}/github/teams/${teamId}`, { enabled }),
   );
+  const counts = connectors.data?.connectors ?? [];
+  // Teams and their rules come with whichever of them has a connection.
+  const gitlab = useQuery({
+    ...adminQueries.connection(ws, "gitlab"),
+    enabled: admin && counts.some((c) => c.connector.id === "gitlab" && c.connections > 0),
+  });
   if (!hook.data || !app.data || !connectors.data) return [];
-  const teams = hook.data.connected ? hook.data.teams : app.data.teams;
+  const teams = hook.data.connected
+    ? hook.data.teams
+    : app.data.teams.length > 0
+      ? app.data.teams
+      : (gitlab.data?.teams ?? []);
   const team = teams.find((each) => each.id === teamId);
   if (!team) return [];
   const connected =
     hook.data.connected ||
-    app.data.connections.length > 0 ||
-    connectors.data.connectors.some(
-      (each) => CODE_LINKS.includes(each.connector.id) && each.connections > 0,
-    );
+    app.data.connections.some((each) => !each.revoked) ||
+    counts.some((c) => CODE_LINKS.includes(c.connector.id) && c.connections > c.revoked);
   const moves = team.enabled && !!(team.on_start || team.on_review || team.on_merge);
   return [
     {
