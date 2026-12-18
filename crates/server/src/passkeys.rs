@@ -5,8 +5,10 @@
 //! is stored, answered once and within minutes; the device must have checked who holds it
 //! (fingerprint, face or screen lock); it answers only this server's address or the Android app
 //! signed with one of the named certificates. Entry points: `ask_new`, `register`, `ask_sign_in`,
-//! `sign_in`, `list`, `rename`, `remove`, `prune`. Depends on: `mail` (telling the person).
+//! `sign_in`, `list`, `rename`, `remove`, `prune`, and `restore`
+//! for the keys that bring an Android app back. Depends on: `mail` (telling the person).
 //! Not allowed: routes.
+pub mod restore;
 mod store;
 
 use crate::{
@@ -318,9 +320,9 @@ async fn tell(st: &AppState, account: Uuid, change: Change, name: &str, lang: La
     });
 }
 
-/// Delete the questions nobody answered in time.
+/// Delete the questions nobody answered in time and the restore keys long unused.
 pub async fn prune(pg: &PgPool) -> sqlx::Result<()> {
-    store::delete_expired(pg).await
+    store::delete_expired(pg, restore::KEPT.as_secs_f64()).await
 }
 
 #[cfg(test)]
