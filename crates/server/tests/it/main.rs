@@ -16,6 +16,7 @@ mod ai_security;
 mod api_v1_doc;
 mod approval_diff;
 mod attachments;
+mod automation_preview;
 mod avatars;
 mod billing;
 mod billing_reconcile;
