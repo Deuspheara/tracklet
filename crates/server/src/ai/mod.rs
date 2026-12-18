@@ -28,6 +28,7 @@ mod privacy;
 mod read;
 mod recap;
 mod record;
+mod retention;
 mod room;
 pub mod runs;
 pub mod security;
@@ -42,9 +43,6 @@ use crate::state::AppState;
 use axum::Router;
 use std::sync::Arc;
 use tools::Registry;
-
-/// What a run says is deleted after this long; the log of what was done stays.
-const MESSAGES_KEPT_DAYS: i32 = 90;
 
 /// Every tool there is.
 pub fn registry(st: &AppState) -> Registry {
@@ -69,14 +67,8 @@ pub fn public_routes() -> Router<AppState> {
     api::public_routes()
 }
 
-/// Close approvals nobody decided in time, and forget old messages.
+/// Close approvals nobody decided in time, and forget what is past its period.
 pub async fn prune(pg: &sqlx::PgPool) -> sqlx::Result<()> {
     calls::expire(pg).await?;
-    sqlx::query!(
-        "DELETE FROM ai_messages WHERE created_at < now() - make_interval(days => $1)",
-        MESSAGES_KEPT_DAYS
-    )
-    .execute(pg)
-    .await?;
-    Ok(())
+    retention::forget(pg).await
 }

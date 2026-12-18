@@ -112,7 +112,12 @@ fn figures(ws: &Workspace, params: &ListParams, asked: &InsightParams) -> ApiRes
     let by = asked.by.as_deref().map(grouping).transpose()?;
     let segment = asked.segment.as_deref().map(grouping).transpose()?;
     let needed: Vec<Grouping> = [by, segment].into_iter().flatten().collect();
-    charted(ws, &admitted(ws, params, &needed)?, params.today, asked)
+    charted(
+        ws,
+        &admitted(ws, params, &needed)?,
+        Some(params.date(ws.now_ms())),
+        asked,
+    )
 }
 
 /// The issues a chart of `params` counts. Charts with the same parameters can share them.
@@ -309,7 +314,8 @@ impl Unit {
 fn trend(found: &[&Selected], today: i64) -> (&'static str, Vec<Period>) {
     let day = |ms: i64| ms.div_euclid(DAY_MS);
     let created = found.iter().map(|s| day(s.row.int("created_at")));
-    let first = created.clone().min().unwrap_or(today).min(today);
+    // No earlier than 1970: a row already stored may hold any number.
+    let first = created.clone().min().unwrap_or(today).max(0).min(today);
     let unit = Unit::for_span(today - first + 1);
     let mut periods = BTreeMap::new();
     let mut at = unit.start(first);
@@ -355,5 +361,28 @@ mod tests {
         assert_eq!(Unit::Week.start(20_784), 20_780);
         assert_eq!(Unit::Month.start(20_784), 20_758);
         assert_eq!(Unit::Month.next(20_758), 20_788);
+    }
+
+    /// Rows written before creation times were bounded are still in databases.
+    #[test]
+    fn a_stored_creation_time_far_outside_the_calendar_still_charts() {
+        let rows: Vec<Row> = [-4_000_000_000_000_000, i64::MIN, i64::MAX]
+            .into_iter()
+            .map(|at| {
+                let fields = Fields::from([("created_at".to_string(), Value::Int(at))]);
+                Row::new(ModelKind::Issue, Uuid::nil(), fields)
+            })
+            .collect();
+        let found: Vec<Selected> = rows
+            .iter()
+            .map(|row| Selected {
+                row,
+                kind: STATE_DONE,
+                since: row.int("created_at"),
+            })
+            .collect();
+        let found: Vec<&Selected> = found.iter().collect();
+        let (unit, periods) = trend(&found, 20_805);
+        assert_eq!((unit, periods.len()), ("month", PERIODS));
     }
 }

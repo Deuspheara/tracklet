@@ -1,4 +1,5 @@
 use crate::authz;
+use crate::sync_room::SyncRoom;
 use crate::{config::Config, error::*, hub::Hub, mail::Mailer, ratelimit::RateLimiter};
 use axum::{extract::FromRequestParts, http::request::Parts};
 use base64::Engine as _;
@@ -19,6 +20,8 @@ pub struct AppState {
     pub hub: Arc<Hub>,
     pub bus: Arc<dyn Bus>,
     pub limiter: Arc<RateLimiter>,
+    /// Room for the changes sync clients have sent and the engine has not applied.
+    pub sync_room: Arc<SyncRoom>,
     pub mailer: Mailer,
     pub metrics: Option<metrics_exporter_prometheus::PrometheusHandle>,
     pub blobs: Option<Arc<crate::snapshots::Blobs>>,

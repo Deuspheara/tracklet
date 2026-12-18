@@ -5,6 +5,7 @@
 use crate::error::*;
 use crate::web::common::ErrorBody;
 use crate::web::issues::present::{is_live, state_of};
+use crate::web::issues::writers_date;
 use crate::web::workspace::Workspace;
 use axum::{Json, extract::Path};
 use model::*;
@@ -57,7 +58,8 @@ pub async fn start_cycle(
     Json(b): Json<CycleStart>,
 ) -> ApiResult<axum::http::StatusCode> {
     let next = cycle_row(&ws, p.cycle)?;
-    if next.int("starts_at") <= b.today {
+    let today = writers_date(ws.now_ms(), b.today);
+    if next.int("starts_at") <= today {
         return Err(ApiError::bad("this cycle has already started"));
     }
     let team = next
@@ -65,17 +67,17 @@ pub async fn start_cycle(
         .ok_or_else(|| ApiError::not_found("cycle not found"))?;
     let running = ws
         .rows_of(ModelKind::Cycle, "team_id", team)
-        .find(|c| c.int("starts_at") <= b.today && b.today <= c.int("ends_at"));
-    if running.is_some_and(|c| c.int("starts_at") == b.today) {
+        .find(|c| c.int("starts_at") <= today && today <= c.int("ends_at"));
+    if running.is_some_and(|c| c.int("starts_at") == today) {
         return Err(ApiError::bad(
             "the current cycle started today: it can be ended from tomorrow",
         ));
     }
     let mut ops: Vec<Op> = running
-        .map(|c| date(c.id, "ends_at", b.today - 1))
+        .map(|c| date(c.id, "ends_at", today - 1))
         .into_iter()
         .collect();
-    ops.push(date(next.id, "starts_at", b.today));
+    ops.push(date(next.id, "starts_at", today));
     ws.write(ops).await?;
     Ok(axum::http::StatusCode::NO_CONTENT)
 }

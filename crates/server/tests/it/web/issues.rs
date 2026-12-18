@@ -568,16 +568,16 @@ async fn an_issue_that_exists_is_made_to_repeat(pool: PgPool) {
     let s = seeded(&srv).await;
     let issue = s.issue("Water the plants", 2).await;
     let path = format!("{}/issues/{}/repeat", s.base, text(&issue["id"]));
-    // Day 20784 was a Friday; weekly, the next one is a week on.
+    let today = today(); // Weekly, the next one is a week on.
     let detail = s
         .ada
         .send(
             Method::POST,
             &path,
-            json!({ "unit": 1, "every": 1, "today": 20_784 }),
+            json!({ "unit": 1, "every": 1, "today": today }),
         )
         .await;
-    assert_eq!(detail["issue"]["due_on"], 20_791);
+    assert_eq!(detail["issue"]["due_on"], today + 7);
     let series = s
         .ada
         .get(&format!("{}/records/recurring_issue", s.base))
@@ -585,14 +585,14 @@ async fn an_issue_that_exists_is_made_to_repeat(pool: PgPool) {
     let row = &series["rows"][0];
     assert_eq!(
         (&row["title"], &row["priority"], &row["last_due"]),
-        (&json!("Water the plants"), &json!(2), &json!(20_791))
+        (&json!("Water the plants"), &json!(2), &json!(today + 7))
     );
     let (status, _) = s
         .ada
         .call(
             Method::POST,
             &path,
-            Some(json!({ "unit": 9, "every": 1, "today": 20_784 })),
+            Some(json!({ "unit": 9, "every": 1, "today": today })),
         )
         .await;
     assert_eq!(status, 422);

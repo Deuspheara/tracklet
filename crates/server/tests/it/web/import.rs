@@ -70,6 +70,13 @@ async fn a_file_is_imported_measured_and_exported(pool: PgPool) {
         (&json!(2), &json!(3.0))
     );
     assert_eq!(insights["bars"][0]["name"], "Urgent");
+    // A date far ahead is brought back to tomorrow.
+    let ahead = s
+        .ada
+        .get(&format!("{}/insights?today=1000000", s.base))
+        .await;
+    let last = ahead["trend"].as_array().unwrap().last().unwrap()["start"].clone();
+    assert!(last.as_i64().unwrap() < 100_000, "{last}");
     // A second grouping cuts each bar into parts that add up to it.
     let stacked = s
         .ada
@@ -106,6 +113,24 @@ async fn a_file_is_imported_measured_and_exported(pool: PgPool) {
     // What would run in a spreadsheet is written so that it does not.
     assert!(file.contains("\"'=HYPERLINK(1)\""), "{file}");
     assert!(file.contains("\"2026-03-31\""), "{file}");
+
+    // A date far ahead is brought back to tomorrow here too: nothing due later is overdue.
+    let later = text(&done["created"][1]);
+    s.ada
+        .send(
+            Method::PATCH,
+            &format!("{list}/{later}"),
+            json!({ "due_on": 99_999 }),
+        )
+        .await;
+    let overdue = "today=1000000&filter=%7B%22overdue%22%3Atrue%7D";
+    assert_eq!(s.ada.get(&format!("{list}?{overdue}")).await["total"], 0);
+    let file = s
+        .ada
+        .request(Method::GET, &format!("{}/export?{overdue}", s.base), None)
+        .await;
+    let file = file.text().await.unwrap();
+    assert!(!file.contains("HYPERLINK"), "{file}");
 
     // A project's course, day by day.
     let project = s
