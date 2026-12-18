@@ -1123,7 +1123,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `shared · commonMain · Shell.kt` (59) - What both apps' frames around the screens decide the same way.
 - `shared · commonMain · Start.kt` (105) - Everything the app is made of, but for what the platform gives.
 - `shared · commonMain · CrashReports.kt` (100) - Crash reports from the phone to Sentry (docs/sentry.md): errors only, from official builds,
-- `shared · commonMain · Scrub.kt` (256) - The `before_send` rules every Tracklet reporter shares (docs/sentry.md, "What leaves a device"),
+- `shared · commonMain · Scrub.kt` (285) - The `before_send` rules every Tracklet reporter shares (docs/sentry.md, "What leaves a device"),
 - `shared · commonMain · Throttle.kt` (66) - Events of one kind per window. The server's and the Mac app's throttle has the same numbers.
 - `shared · iosMain · Bridge.kt` (206) - What the SwiftUI app asks the shared code for.
 - `shared · iosMain · SharedFolder.kt` (84) - What the share extension left for the app: one folder for each share in the app group's

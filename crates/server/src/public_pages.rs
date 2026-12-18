@@ -260,8 +260,9 @@ kept for up to 12 months.</li>\
 <h2>What stays</h2><p>Issues, comments, documents and files you added where others read them stay \
 in the workspace, shown as written by \"{deleted}\". Ask if something among them should go too. If \
 you are the only owner of a workspace that has other members, make one of them owner first. If \
-you are the only member of a workspace, tick it when you delete your account: the workspace, \
-everything in it and its files are deleted with your account.</p>\
+you are the only member left in a workspace, tick it when you delete your account: the whole \
+workspace, everything in it and its files are deleted with your account, including what former \
+members added there.</p>\
 <h2>Copies</h2><p>{CHANGE_LOG_KEPT} {backups}</p>\
 <p class=\"small\">Last changed {UPDATED}.</p>"
     )

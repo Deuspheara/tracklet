@@ -179,7 +179,7 @@
     "one": "You are its only owner and {count} other person is in it: make one of them owner first.",
     "other": "You are its only owner and {count} other people are in it: make one of them owner first."
   },
-  "admin.delete.outcome.deleted": "You are its only member: it is deleted with your account.",
+  "admin.delete.outcome.deleted": "You are its only member: the whole workspace, everything in it and its files are deleted with your account, including what former members added there.",
   "admin.delete.sessions": {
     "one": "{count} signed-in browser or app",
     "other": "{count} signed-in browsers and apps"

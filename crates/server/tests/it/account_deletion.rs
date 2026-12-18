@@ -2,7 +2,7 @@
 //! code of its own purpose, from a person's session; nothing signs in as them afterwards; what
 //! they wrote stays under "Deleted user"; no workspace is left without an owner.
 use crate::support;
-
+mod removed_member;
 use model::*;
 use protocol::{Op, RejectReason, ServerMsg};
 use reqwest::{Method, header};

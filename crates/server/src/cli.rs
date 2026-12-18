@@ -108,6 +108,10 @@ async fn run(args: Vec<String>, reports: bool) -> anyhow::Result<()> {
         tracing::info!("test email accepted by {}:{}", smtp.host, smtp.port);
         return Ok(());
     }
+    // Before anything that writes: a count must leave the database as it is.
+    if args.iter().any(|a| a == crate::snapshots::COUNT_OLD) {
+        return crate::snapshots::count_old(cfg).await;
+    }
     if cfg.dev_auth {
         tracing::warn!("DEV_AUTH is on: anyone who reaches this server can sign in as anyone");
     }
