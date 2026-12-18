@@ -159,6 +159,59 @@
         }
       }
     },
+    "/api/web/app-grants": {
+      "post": {
+        "operationId": "createAppGrant",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppGrantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppGrant"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/web/auth/dev": {
       "post": {
         "summary": "Development shortcut (`DEV_AUTH=1`): sign in without email.",
@@ -5684,6 +5737,30 @@
           }
         }
       },
+      "AppGrant": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "To hand to the app. Single use, for two minutes."
+          }
+        }
+      },
+      "AppGrantRequest": {
+        "type": "object",
+        "required": [
+          "challenge"
+        ],
+        "properties": {
+          "challenge": {
+            "type": "string",
+            "description": "base64url, without padding, of the SHA-256 of the app's secret."
+          }
+        }
+      },
       "Archive": {
         "type": "object",
         "description": "Each list newest first.",
@@ -5731,9 +5808,14 @@
         "required": [
           "dev_sign_in",
           "digit_codes",
-          "passkeys"
+          "passkeys",
+          "app_sign_in"
         ],
         "properties": {
+          "app_sign_in": {
+            "type": "boolean",
+            "description": "The desktop app can sign in through this page. Absent from older servers."
+          },
           "dev_sign_in": {
             "type": "boolean",
             "description": "The development sign-in (no email) is on."
