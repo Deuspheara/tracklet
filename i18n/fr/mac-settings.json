@@ -313,7 +313,7 @@
   "mac.settings.exportIssues": "Exporter des tickets",
   "mac.settings.everyIssueYouCanReadArchived": "Tous les tickets que vous pouvez lire, archivés compris",
   "mac.settings.exportCsv2": "Exporter en CSV…",
-  "mac.settings.deleteAccountBody": "Votre compte, votre nom et votre e-mail sont supprimés, et vous êtes déconnecté partout. Les tickets, commentaires et documents que d’autres lisent restent, sous un nom de compte supprimé. Un espace de travail dont vous êtes le seul membre est supprimé avec vous ; si vous en êtes le seul propriétaire, désignez d’abord un autre propriétaire.\n\nC’est irréversible. Vous terminez dans votre navigateur, avec un code envoyé par e-mail.",
+  "mac.settings.deleteAccountBody": "Votre compte, votre nom et votre e-mail sont supprimés, et vous êtes déconnecté partout. Les tickets, commentaires et documents que d’autres lisent restent, sous un nom de compte supprimé. Un espace de travail dont vous êtes le seul membre est supprimé avec votre compte : tout son contenu et ses fichiers, y compris ce que d’anciens membres y ont ajouté. Si vous êtes le seul propriétaire d’un espace, désignez d’abord un autre propriétaire.\n\nC’est irréversible. Vous terminez dans votre navigateur, avec un code envoyé par e-mail.",
   "mac.settings.emailAssignments": "Attributions",
   "mac.settings.emailAssignmentsAbout": "Un ticket vous est attribué",
   "mac.settings.emailMentions": "Mentions",

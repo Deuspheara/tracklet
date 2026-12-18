@@ -313,7 +313,7 @@
   "mac.settings.exportIssues": "Export issues",
   "mac.settings.everyIssueYouCanReadArchived": "Every issue you can read, archived ones included",
   "mac.settings.exportCsv2": "Export CSV…",
-  "mac.settings.deleteAccountBody": "Your account, name and email are removed, and you are signed out everywhere. Issues, comments and documents others read stay, under a deleted-account name. A workspace where you are the only member is deleted with you; one where you are the only owner needs a new owner first.\n\nThis cannot be undone. You finish in your browser, with a code we email you.",
+  "mac.settings.deleteAccountBody": "Your account, name and email are removed, and you are signed out everywhere. Issues, comments and documents others read stay, under a deleted-account name. A workspace where you are the only member is deleted with your account: everything in it and its files, including what former members added there. One where you are the only owner needs a new owner first.\n\nThis cannot be undone. You finish in your browser, with a code we email you.",
   "mac.settings.emailAssignments": "Assignments",
   "mac.settings.emailAssignmentsAbout": "An issue is assigned to you",
   "mac.settings.emailMentions": "Mentions",
