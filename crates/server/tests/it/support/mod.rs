@@ -349,6 +349,26 @@ impl Socket {
         }
     }
 
+    /// Send all of `txs` without waiting; as many answers, in the order they came.
+    pub async fn pipeline(&mut self, txs: &[protocol::Transaction]) -> Vec<ServerMsg> {
+        for tx in txs {
+            let frame = self.codec.encode(&ClientMsg::Tx(tx.clone())).unwrap();
+            self.socket
+                .send(Message::Binary(frame.into()))
+                .await
+                .unwrap();
+        }
+        let mut answers = vec![];
+        while answers.len() < txs.len() {
+            match self.next(Duration::from_secs(10)).await {
+                Some(m @ (ServerMsg::Ack { .. } | ServerMsg::Nack { .. })) => answers.push(m),
+                Some(_) => {}
+                None => panic!("{} answers of {}", answers.len(), txs.len()),
+            }
+        }
+        answers
+    }
+
     pub async fn rejected_within(&mut self, wait: Duration, why: RejectReason) -> bool {
         while let Some(m) = self.next(wait).await {
             if let ServerMsg::Reject { reason, .. } = m {

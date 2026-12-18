@@ -49,6 +49,8 @@ async fn ws_upgrade(
 const MAX_INFLIGHT: usize = 256;
 type InFlight = std::pin::Pin<Box<dyn std::future::Future<Output = Vec<ServerMsg>> + Send>>;
 
+/// How often a change held back by the rate limit asks again.
+const PACE_RETRY: Duration = Duration::from_millis(20);
 const BATCH_WINDOW: Duration = Duration::from_millis(5);
 const IDLE_TIMEOUT: Duration = Duration::from_secs(40);
 
@@ -220,12 +222,27 @@ async fn run_gateway(sock: &mut WebSocket, st: &AppState, ws: Uuid) {
                             return reject_unauthorized(sock, st).await;
                         }
                         for t in burst {
-                            if st.limiter.allow(&limiter_key) {
-                                inflight.push_back(Box::pin(session.submit_tx(t)));
-                            } else {
-                                let nack = vec![ServerMsg::Nack { tx_id: t.tx_id, error: "rate limit exceeded".into() }];
-                                inflight.push_back(Box::pin(std::future::ready(nack)));
+                            // Too fast is slowed down, never refused: installed apps drop a
+                            // refused change. Not reading meanwhile pushes back on the sender.
+                            let mut waited = false;
+                            while !st.limiter.allow(&limiter_key) {
+                                waited = true;
+                                tokio::select! {
+                                    Some(reply) = inflight.next(), if !inflight.is_empty() => {
+                                        if !send_msgs(sock, st, reply).await { return; }
+                                    }
+                                    _ = tokio::time::sleep(PACE_RETRY) => {}
+                                }
                             }
+                            if waited {
+                                // The silence was ours: nothing was read meanwhile.
+                                last_rx = Instant::now();
+                                // Signed out or revoked while it waited.
+                                if !still_allowed(st, Some(token_id)).await {
+                                    return reject_unauthorized(sock, st).await;
+                                }
+                            }
+                            inflight.push_back(Box::pin(session.submit_tx(t)));
                         }
                         if closed { return; }
                         for other in others {

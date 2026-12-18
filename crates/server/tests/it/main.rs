@@ -76,6 +76,7 @@ mod skipped;
 mod slack;
 mod stored_json;
 mod subscription;
+mod sync_pace;
 mod team_billing;
 mod teams;
 mod to_check;
