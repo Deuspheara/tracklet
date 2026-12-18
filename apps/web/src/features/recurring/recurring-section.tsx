@@ -9,17 +9,17 @@ import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { formatDay, today } from "@/lib/dates";
 import { cadence, nextOccurrence } from "@/lib/recurrence";
-import { mayDelete } from "@/lib/roles";
+import { ADMIN, mayDelete } from "@/lib/roles";
 import { RepeatPreview } from "./repeat-preview";
 
 export function RecurringSection({ teamId, editable }: { teamId: string; editable: boolean }) {
   const rules = useRecords("recurring_issue", { field: "team_id", value: teamId });
   const { send } = useWrite();
   const { directory } = useWorkspace();
-  // Only someone in the team may change its rules, and so try them.
-  const member = directory.teams
-    .find((team) => team.id === teamId)
-    ?.member_ids.includes(directory.me.user_id);
+  // Who may change a rule may try it: someone in the team, or an admin.
+  const mayTry =
+    directory.me.role >= ADMIN ||
+    directory.teams.find((team) => team.id === teamId)?.member_ids.includes(directory.me.user_id);
   return (
     <Section title={t("more.recurring.title")}>
       <List empty={rules.isPending ? t("common.loading") : t("more.recurring.none")}>
@@ -57,7 +57,7 @@ export function RecurringSection({ teamId, editable }: { teamId: string; editabl
                 )}
               />
             )}
-            {editable && member && (
+            {editable && mayTry && (
               <div className="basis-full">
                 <RepeatPreview
                   teamId={teamId}

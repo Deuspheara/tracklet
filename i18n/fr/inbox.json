@@ -125,7 +125,7 @@
   "more.recurring.stopNote": "Les tickets déjà créés sont conservés.",
   "more.recurring.stop": "Ne plus répéter",
   "more.recurring.stopName": "Ne plus répéter {title}",
-  "more.recurring.try.name": "Essayer « {title} » sans rien changer",
+  "more.recurring.try.name": "Essayer sans rien changer : {title}",
   "more.recurring.try.description": "Montre le prochain ticket que cette répétition créerait. Rien n’est enregistré.",
   "more.recurring.try.next": "Prochain ticket : {title}",
   "more.recurring.try.when": "{team} · créé le {created}, échéance le {due}",

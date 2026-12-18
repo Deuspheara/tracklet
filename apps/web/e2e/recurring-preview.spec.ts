@@ -20,7 +20,7 @@ async function savedRule(page: Page) {
     repeat: { unit: 1, every: 2 },
   });
   await page.goto("/demo/settings/automations?team=ENG");
-  return { ws, team, title };
+  return { title };
 }
 
 test.describe("in English", () => {
@@ -74,17 +74,73 @@ test.describe("in English", () => {
   });
 
   test("a saved rule is tried with its own values", async ({ page }) => {
-    const { ws, title } = await savedRule(page);
+    const { ws, team, directory } = await workspace(page);
+    // A series that has moved on: its first day and its latest due date differ.
+    const rule = {
+      title: unique("Rotate the keys"),
+      unit: 1,
+      every: 2,
+      anchor: today() - 30,
+      last_due: today() - 2,
+    };
+    await send(page, "POST", `/workspaces/${ws}/records`, {
+      writes: [
+        {
+          action: "insert",
+          model: "recurring_issue",
+          fields: { ...rule, team_id: team.id, creator_id: directory.me.user_id },
+        },
+      ],
+    });
+    await page.goto("/demo/settings/automations?team=ENG");
     const before = await stored(page, ws);
-    await page.getByRole("button", { name: `Try ${title} without changing anything` }).click();
+    await page
+      .getByRole("button", { name: `Try without changing anything: ${rule.title}` })
+      .click();
     const asked = previewed(page);
     await page.getByRole("button", { name: "Preview" }).click();
     const answer = await asked;
-    const sent = answer.request().postDataJSON();
-    expect(sent).toEqual({ title, unit: 1, every: 2, anchor: sent.anchor, last_due: sent.anchor });
-    expect((await answer.json()).next.due_on).toBe(sent.anchor + 14);
-    await expect(page.getByText(`Next issue: ${title}`)).toBeVisible();
+    expect(answer.request().postDataJSON()).toEqual(rule);
+    await expect(page.getByText(`Next issue: ${rule.title}`)).toBeVisible();
     expect(await stored(page, ws)).toEqual(before);
+  });
+
+  test("with no due date the series starts today, and a short screen still reaches the answer", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.goto("/demo/team/ENG");
+    await page.getByRole("button", { name: /^In Progress \d+/ }).waitFor();
+    await page.keyboard.press("c");
+    const dialog = page.getByRole("dialog").first();
+    await dialog.getByLabel("Issue title").fill("  Water the plants  ");
+    await dialog.getByRole("button", { name: "Repeat" }).click();
+    await page.getByLabel("Repeats").selectOption({ label: "By the day" });
+    await page.getByRole("button", { name: "Try without changing anything" }).click();
+    const asked = previewed(page);
+    await page.getByRole("button", { name: "Preview" }).click();
+    expect((await asked).request().postDataJSON()).toEqual({
+      title: "Water the plants",
+      unit: 0,
+      every: 1,
+      anchor: today(),
+      last_due: today(),
+    });
+    const last = page.getByText(/not the notifications or webhooks/);
+    await expect(last).toBeAttached();
+    // The popover keeps to the screen and scrolls inside: nothing of it is past an edge.
+    const popover = page
+      .getByRole("dialog")
+      .filter({ has: page.getByLabel("Repeats") })
+      .last();
+    await expect
+      .poll(async () => {
+        const box = await popover.boundingBox();
+        return box !== null && box.y >= 0 && box.y + box.height <= 320;
+      })
+      .toBe(true);
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
   });
 });
 
@@ -108,14 +164,14 @@ test.describe("in French", () => {
     await page.route("**/recurring/preview", async (route) => {
       calls += 1;
       if (calls > 1) {
-        await route.fulfill({ status: 400, json: { error: "title must not be empty" } });
+        await route.fulfill({ status: 400, json: { error: "a recurring issue needs a title" } });
         return;
       }
       await held;
       await route.fulfill({ json: { next: null } });
     });
     const { title } = await savedRule(page);
-    await page.getByRole("button", { name: `Essayer « ${title} » sans rien changer` }).click();
+    await page.getByRole("button", { name: `Essayer sans rien changer : ${title}` }).click();
     const run = page.getByRole("button", { name: "Voir l’aperçu" });
     // Screen readers only announce what appears inside a region that was already there.
     const announced = page

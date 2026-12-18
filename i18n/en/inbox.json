@@ -125,7 +125,7 @@
   "more.recurring.stopNote": "Issues already filed stay.",
   "more.recurring.stop": "Stop repeating",
   "more.recurring.stopName": "Stop repeating {title}",
-  "more.recurring.try.name": "Try {title} without changing anything",
+  "more.recurring.try.name": "Try without changing anything: {title}",
   "more.recurring.try.description": "Shows the next issue this repeat would create. Nothing is saved.",
   "more.recurring.try.next": "Next issue: {title}",
   "more.recurring.try.when": "{team} · created on {created}, due {due}",

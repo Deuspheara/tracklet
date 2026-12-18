@@ -1,7 +1,7 @@
 /** The next issue a repeat would create, for one saved or still being typed. Nothing here writes. */
 
 import { useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { errorMessage } from "@/api/errors";
 import type { RecurringDraft } from "@/api/generated";
 import { previewRecurringMutation } from "@/api/generated/@tanstack/react-query.gen";
@@ -24,7 +24,14 @@ export function RepeatPreview({
   const [open, setOpen] = useState(false);
   // The panel says itself what went wrong.
   const preview = useMutation({ ...previewRecurringMutation(), meta: { quiet: true } });
-  const titled = values.title !== "";
+  // What creating the issue would refuse, said before it is asked. Counted as the server does.
+  const unfit =
+    values.title === ""
+      ? t("new.needsTitle")
+      : [...values.title].length > 500
+        ? t("new.titleLong")
+        : undefined;
+  const why = useId();
   // An answer is shown only beside the values it was asked for.
   const asked = preview.variables;
   const current =
@@ -48,10 +55,15 @@ export function RepeatPreview({
       {open && (
         <div className="flex w-full flex-col gap-3 rounded-(--radius-card) border border-subtle bg-raised p-4">
           <p className="text-xs text-fg-tertiary">{t("more.recurring.try.description")}</p>
-          {!titled && <p className="text-xs text-fg-secondary">{t("new.needsTitle")}</p>}
+          {unfit && (
+            <p id={why} className="text-xs text-fg-secondary">
+              {unfit}
+            </p>
+          )}
           <Button
             className="self-start aria-disabled:opacity-40"
-            disabled={!titled || preview.isPending}
+            disabled={unfit !== undefined || preview.isPending}
+            aria-describedby={unfit && why}
             focusableWhenDisabled
             onClick={() => preview.mutate({ path: { ws, team: teamId }, body: values })}
           >

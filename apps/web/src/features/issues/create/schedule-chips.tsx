@@ -75,7 +75,11 @@ export function ScheduleChips({ form }: { form: UseFormReturn<NewIssueForm> }) {
             </Chip>
           }
         />
-        <PopoverContent align="start" className="w-64 gap-2 p-2">
+        <PopoverContent
+          align="start"
+          // The preview makes it tall: on a short screen it scrolls rather than leave it.
+          className="max-h-(--available-height) w-64 gap-2 overflow-y-auto p-2"
+        >
           <Select
             aria-label={t("new.repeats")}
             value={repeat?.unit ?? ""}
@@ -106,7 +110,7 @@ export function ScheduleChips({ form }: { form: UseFormReturn<NewIssueForm> }) {
                 onChange={(e) =>
                   form.setValue("repeat", {
                     ...repeat,
-                    every: Math.min(365, Math.max(1, Number(e.target.value) || 1)),
+                    every: Math.min(365, Math.max(1, Math.trunc(Number(e.target.value)) || 1)),
                   })
                 }
               />
