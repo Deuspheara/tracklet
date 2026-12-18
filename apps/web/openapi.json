@@ -5229,6 +5229,80 @@
         }
       }
     },
+    "/api/web/workspaces/{ws}/teams/{team}/cycle-rule/preview": {
+      "post": {
+        "summary": "What the Mac's daily job would do today if the rule were saved with these values.",
+        "operationId": "previewCycleRule",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "team",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CycleRuleDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CycleRulePreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/web/workspaces/{ws}/teams/{team}/recurring/preview": {
       "post": {
         "summary": "What the rule would file next.",
@@ -6404,6 +6478,91 @@
           "team_id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "CycleMoves": {
+        "type": "object",
+        "description": "The issues moved into one cycle.",
+        "required": [
+          "starts_on",
+          "ends_on",
+          "total",
+          "hidden",
+          "examples"
+        ],
+        "properties": {
+          "ends_on": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssueLink"
+            },
+            "description": "The first few the caller may read, oldest first."
+          },
+          "hidden": {
+            "type": "integer",
+            "description": "Those of `total` the caller may not read.",
+            "minimum": 0
+          },
+          "starts_on": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Every issue of the team this would move there.",
+            "minimum": 0
+          }
+        }
+      },
+      "CycleRuleDraft": {
+        "type": "object",
+        "description": "The values as typed.",
+        "required": [
+          "cadence_weeks",
+          "auto_start",
+          "cooldown_days",
+          "rollover"
+        ],
+        "properties": {
+          "auto_start": {
+            "type": "boolean"
+          },
+          "cadence_weeks": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cooldown_days": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rollover": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CycleRulePreview": {
+        "type": "object",
+        "required": [
+          "new_cycles",
+          "moves"
+        ],
+        "properties": {
+          "moves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CycleMoves"
+            }
+          },
+          "new_cycles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlannedCycle"
+            }
           }
         }
       },
@@ -8813,6 +8972,24 @@
             ],
             "format": "int64",
             "description": "Workspace role; absent for someone who left."
+          }
+        }
+      },
+      "PlannedCycle": {
+        "type": "object",
+        "description": "Days counted since 1970, both ends included.",
+        "required": [
+          "starts_on",
+          "ends_on"
+        ],
+        "properties": {
+          "ends_on": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "starts_on": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

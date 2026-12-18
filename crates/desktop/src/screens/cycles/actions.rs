@@ -187,7 +187,7 @@ impl Tracklet {
             Some(t) => t,
             None => {
                 let (team, number) = team.unwrap_or_default();
-                let nid = super::automation::cycle_id(team, number + 1);
+                let nid = model::cycle_id(team, number + 1);
                 ops.push(Op::Insert {
                     model: ModelKind::Cycle,
                     id: nid,

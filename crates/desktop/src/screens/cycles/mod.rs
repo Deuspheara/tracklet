@@ -4,7 +4,6 @@
 //! Depends on: `projects` (dates, `Dlg`), siblings for rows, chart, dialog, detail.
 mod actions;
 mod add_issues;
-mod automation;
 mod cycle_detail;
 mod cycle_dialog;
 mod job;

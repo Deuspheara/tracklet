@@ -342,11 +342,10 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `screens/create_issue/template.rs` (174) - What templates add to the create modal: the template chip, the editor's scope chip and name
 - `screens/cycles/actions.rs` (236) - Cycle mutations: open dialog, save, rollover incomplete issues.
 - `screens/cycles/add_issues.rs` (224) - "Add issues to cycle" multi-picker: search the team's open issues, tick several, add them at once.
-- `screens/cycles/automation.rs` (217) - Cycle automation rules as pure planning code: create the next cycles and roll unfinished issues over.
 - `screens/cycles/cycle_detail.rs` (334) - Cycle detail page: issue list plus the stats side panel.
 - `screens/cycles/cycle_dialog.rs` (176) - Cycle dialogs: create / edit form and the rollover confirmation.
-- `screens/cycles/job.rs` (388) - Cycle automation job: snapshot -> `automation::plan` -> writes, plus the per-team rule dialog.
-- `screens/cycles/mod.rs` (356) - Cycles screen (every team or one): current / upcoming / past sections and the row context menu (`ui::nav_menu`).
+- `screens/cycles/job.rs` (373) - Cycle automation job: snapshot -> `model::cycle_plan` -> writes, plus the per-team rule dialog.
+- `screens/cycles/mod.rs` (355) - Cycles screen (every team or one): current / upcoming / past sections and the row context menu (`ui::nav_menu`).
 - `screens/cycles/rows.rs` (88) - Derived cycle rows and rollover candidates.
 - `screens/cycles/scope_chart.rs` (212) - Cycle scope chart: series computation and the chart card.
 - `screens/cycles/sections.rs` (157) - Cycle list rows: status pill and the per-cycle row with progress.
