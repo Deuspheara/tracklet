@@ -47,16 +47,18 @@ async function openCycleTry(page: Page) {
   return cycles;
 }
 
-/** Answers one listing of records with `rows`, whether it is asked for alone or with others. */
-async function answerListing(page: Page, model: string, rows: unknown[]) {
+/** Answers listings of records with these rows, whether asked for alone or with others. */
+async function answerListings(page: Page, listings: Record<string, unknown[]>) {
   await page.route(/\/records[/?]/, async (route) => {
     const url = new URL(route.request().url());
     const response = await route.fetch();
     const json = await response.json();
     const of = url.searchParams.get("of")?.split(",");
-    if (!of && url.pathname.endsWith(`/${model}`)) json.rows = rows;
+    const alone = listings[url.pathname.split("/").pop() ?? ""];
+    if (!of && alone) json.rows = alone;
     of?.forEach((asked, index) => {
-      if (asked === model || asked.startsWith(`${model}:`)) json.listings[index].rows = rows;
+      const rows = listings[asked.split(":")[0] ?? ""];
+      if (rows) json.listings[index].rows = rows;
     });
     await route.fulfill({ response, json });
   });
@@ -188,7 +190,7 @@ test("a team that follows its parent's cycles is tried with the parent's rule", 
 }) => {
   const { team } = await workspace(page);
   const rows = [{ id: team.id, team_id: team.id, parent_id: team.id, inherits: 8 }];
-  await answerListing(page, "team_profile", rows);
+  await answerListings(page, { team_profile: rows });
   const cycles = await openCycleTry(page);
   await expect(cycles.getByText(/follows its parent’s cycles/)).toBeVisible();
   await expect(cycles.getByLabel("Cycle length")).toHaveCount(0);
@@ -199,7 +201,7 @@ test("the saved rule is what is tried until something else is picked, on request
 }) => {
   const { team } = await workspace(page);
   const saved = { cadence_weeks: 2, auto_start: false, cooldown_days: 3, rollover: true };
-  await answerListing(page, "cycle_rule", [{ id: team.id, team_id: team.id, ...saved }]);
+  await answerListings(page, { cycle_rule: [{ id: team.id, team_id: team.id, ...saved }] });
   const asked: unknown[] = [];
   page.on("request", (r) => {
     if (r.url().endsWith("/cycle-rule/preview")) asked.push(r.postDataJSON());
@@ -233,4 +235,296 @@ test("someone who is not an admin is not offered the cycle preview", async ({ pa
   await expect(cycles.getByRole("button", { name: "Try without changing anything" })).toHaveCount(
     0,
   );
+});
+
+const ADD_STARTED = "When an issue without a cycle is started, then add it to the current one";
+const ROLLOVER = "When a cycle ends, then move unfinished issues to the next";
+
+test("every rule has one line with its state, and opening the page writes nothing", async ({
+  page,
+}) => {
+  const written: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/web/") && r.method() !== "GET") written.push(r.url());
+  });
+  await page.goto("/demo/settings/automations?team=ENG");
+  const overview = section(page, "At a glance");
+  for (const rule of [
+    "When nobody touches an issue, then close it",
+    "When an issue has been closed for a while, then archive it",
+    "When cycles run out, then create the next ones",
+    ROLLOVER,
+    ADD_STARTED,
+    "When an issue without a cycle is completed, then add it to the current one",
+    "When an issue comes from outside the team, then put it in triage",
+  ]) {
+    await expect(overview.getByRole("listitem").filter({ hasText: rule })).toHaveCount(1);
+  }
+  await page.waitForLoadState("networkidle");
+  expect(written).toEqual([]);
+});
+
+test("a switch of the overview writes the setting shown below", async ({ page }) => {
+  await page.goto("/demo/settings/automations?team=ENG");
+  const overview = section(page, "At a glance");
+  const line = overview.getByRole("listitem").filter({ hasText: ADD_STARTED });
+  const above = line.getByRole("switch");
+  const below = section(page, "Cycles").getByRole("switch", { name: ADD_STARTED, exact: true });
+  const was = await below.isChecked();
+
+  await above.click();
+  await expect(below).toBeChecked({ checked: !was });
+  await expect(line.getByText(was ? "Off" : "On", { exact: true })).toBeVisible();
+  await above.click();
+  await expect(below).toBeChecked({ checked: was });
+});
+
+test("a rule that was never saved, or that nothing runs, is not shown as on", async ({ page }) => {
+  await answerListings(page, { cycle_rule: [] });
+  await page.goto("/demo/settings/automations?team=ENG");
+  const overview = section(page, "At a glance");
+  const line = overview.getByRole("listitem").filter({ hasText: ROLLOVER });
+  await expect(line.getByText("Off", { exact: true })).toBeVisible();
+  await expect(line.getByRole("switch")).not.toBeChecked();
+});
+
+test("a cycle rule with no admin in the team reads as not running", async ({ page }) => {
+  const { team } = await workspace(page);
+  const rule = { cadence_weeks: 2, auto_start: true, cooldown_days: 0, rollover: true };
+  await answerListings(page, {
+    cycle_rule: [{ id: team.id, team_id: team.id, ...rule }],
+    membership: [],
+  });
+  await page.goto("/demo/settings/automations?team=ENG");
+  const overview = section(page, "At a glance");
+  for (const rule of ["When cycles run out", ROLLOVER]) {
+    await expect(overview.getByRole("listitem").filter({ hasText: rule })).toContainText(
+      "Not running: no admin in the team",
+    );
+  }
+});
+
+/** Holds writes of records back from the server, and keeps what they asked for. */
+async function catchWrites(page: Page) {
+  const writes: { model: string; fields: Record<string, unknown> }[] = [];
+  await page.route(/\/records$/, async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    writes.push(...route.request().postDataJSON().writes);
+    await route.fulfill({ json: { ids: [] } });
+  });
+  return writes;
+}
+
+const TRIAGE = "When an issue comes from outside the team, then put it in triage";
+const ADD_COMPLETED = "When an issue without a cycle is completed, then add it to the current one";
+
+test("a switch of the overview changes only what it names", async ({ page }) => {
+  const { team } = await workspace(page);
+  const own = { id: team.id, team_id: team.id };
+  const rule = { cadence_weeks: 3, auto_start: true, cooldown_days: 4, rollover: false };
+  await answerListings(page, {
+    team_automation: [{ ...own, close_after_days: 0, archive_after_days: 30 }],
+    cycle_rule: [{ ...own, ...rule }],
+    cycle_auto_add: [{ ...own, started: true, completed: false }],
+    team_triage: [{ ...own, enabled: false, require_priority: true }],
+  });
+  const writes = await catchWrites(page);
+  await page.goto("/demo/settings/automations?team=ENG");
+  const line = (name: string) =>
+    section(page, "At a glance").getByRole("listitem").filter({ hasText: name });
+
+  await expect(line("close it").getByText("Off", { exact: true })).toBeVisible();
+  await expect(line("archive it")).toContainText("After 30 days");
+  await expect(line("archive it").getByText("On", { exact: true })).toBeVisible();
+  for (const name of [ROLLOVER, ADD_COMPLETED, TRIAGE]) {
+    await line(name).getByRole("switch").click();
+  }
+  await expect
+    .poll(() => writes.map(({ model, fields }) => ({ model, fields })))
+    .toEqual([
+      { model: "cycle_rule", fields: { team_id: team.id, ...rule, rollover: true } },
+      { model: "cycle_auto_add", fields: { team_id: team.id, started: true, completed: true } },
+      { model: "team_triage", fields: { team_id: team.id, enabled: true, require_priority: true } },
+    ]);
+});
+
+test("cycles run only on the Mac of an admin who is in the team", async ({ page }) => {
+  const { team } = await workspace(page);
+  const rule = { cadence_weeks: 2, auto_start: true, cooldown_days: 0, rollover: true };
+  const admin = { id: team.id, user_id: team.id, team_id: null, role: 2 };
+  const memberships = [admin];
+  await answerListings(page, {
+    cycle_rule: [{ id: team.id, team_id: team.id, ...rule }],
+    membership: memberships,
+  });
+  const cycles = section(page, "At a glance")
+    .getByRole("listitem")
+    .filter({ hasText: "When cycles run out" });
+  await page.goto("/demo/settings/automations?team=ENG");
+  await expect(cycles).toContainText("Not running: no admin in the team");
+
+  memberships.push({ ...admin, team_id: team.id, role: 0 } as never);
+  await page.reload();
+  await expect(cycles).toContainText("On, on an admin’s Mac");
+});
+
+test("a parent's rule that cannot be read is not shown as off", async ({ page }) => {
+  const { team } = await workspace(page);
+  const parent = "00000000-0000-7000-8000-000000000001";
+  await answerListings(page, {
+    team_profile: [{ id: team.id, team_id: team.id, parent_id: parent, inherits: 8 }],
+    cycle_rule: [],
+  });
+  await page.goto("/demo/settings/automations?team=ENG");
+  const line = section(page, "At a glance").getByRole("listitem").filter({ hasText: ROLLOVER });
+  await expect(line).toContainText("Follows the parent team");
+  await expect(line.getByRole("switch")).toHaveCount(0);
+  // Nor is there a switch below for a value the parent overrides.
+  const cycles = section(page, "Cycles");
+  await expect(cycles.getByText("Follows the parent team")).toBeVisible();
+  await expect(cycles.getByRole("switch", { name: ROLLOVER, exact: true })).toHaveCount(0);
+});
+
+test("a rule never saved reads the same above and below", async ({ page }) => {
+  await answerListings(page, { cycle_rule: [] });
+  await page.goto("/demo/settings/automations?team=ENG");
+  const below = section(page, "Cycles").getByRole("switch", {
+    name: ROLLOVER,
+    exact: true,
+  });
+  await expect(below).toBeEnabled();
+  await expect(below).not.toBeChecked();
+});
+
+test("someone who is not an admin gets no switch above", async ({ page }) => {
+  await page.route("**/directory", async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    json.me.role = 1;
+    await route.fulfill({ response, json });
+  });
+  await page.goto("/demo/settings/automations?team=ENG");
+  const overview = section(page, "At a glance");
+  await expect(overview.getByRole("listitem").filter({ hasText: ROLLOVER })).toBeVisible();
+  await expect(overview.getByRole("switch")).toHaveCount(0);
+  await expect(overview.getByText("move the linked issue")).toHaveCount(0);
+});
+
+const CONNECTION = { id: "c", account: "acme", created_at: 0, health: "healthy" };
+
+/** Answers the code connections and webhooks, and keeps what is changed. */
+async function answerCode(
+  page: Page,
+  given: { teamId: string; merge: boolean; github?: boolean; gitlab?: boolean; revoked?: boolean },
+) {
+  const state = { id: given.teamId, name: "Engineering", key: "ENG", states: [] };
+  const on_merge = given.merge ? given.teamId : null;
+  const teams = [{ ...state, enabled: true, on_start: null, on_review: null, on_merge }];
+  const connection = {
+    ...CONNECTION,
+    revoked: given.revoked ?? false,
+    synced_at: null,
+    next_sync_at: null,
+    changed_at: null,
+    problem: null,
+    repositories: [],
+  };
+  const app = { configured: true, background: true, delayed_since: null };
+  const found = (has?: boolean) =>
+    has ? { ...app, connections: [connection], teams } : { ...app, connections: [], teams: [] };
+  const connector = (id: string, has?: boolean) => ({
+    connector: {
+      id,
+      name: id,
+      summary: "",
+      sign_in: "",
+      abilities: [],
+      events: [],
+      resources: null,
+      settings: [],
+      link_hosts: [],
+      page: null,
+      webhook_path: null,
+    },
+    configured: true,
+    connections: has ? 1 : 0,
+    revoked: has && given.revoked ? 1 : 0,
+  });
+  const sent: unknown[] = [];
+  await page.route(
+    /\/core\/workspaces\/[^/]+\/(github|webhooks|connectors|integrations)/,
+    (route) => {
+      const request = route.request();
+      if (request.method() === "PUT") {
+        sent.push(request.postDataJSON());
+        return route.fulfill({ status: 204 });
+      }
+      const path = new URL(request.url()).pathname;
+      if (path.endsWith("/integrations/github")) {
+        return route.fulfill({ json: found(given.github) });
+      }
+      if (path.endsWith("/integrations/gitlab")) {
+        const extra = { choices: [], resources: [], labels: {} };
+        const { connector: description } = connector("gitlab", given.gitlab);
+        return route.fulfill({
+          json: { ...found(given.gitlab), ...extra, connector: description },
+        });
+      }
+      if (path.endsWith("/connectors")) {
+        const connectors = [connector("github", given.github), connector("gitlab", given.gitlab)];
+        return route.fulfill({ json: { background: true, connectors } });
+      }
+      if (path.endsWith("/webhooks")) {
+        const hook = { events: ["issue"], enabled: true, waiting: 0, failed: 0, latest: null };
+        return route.fulfill({
+          json: {
+            configured: true,
+            webhooks: [
+              { ...hook, id: "a", url: "https://one.example/in", creator_is_admin: true },
+              { ...hook, id: "b", url: "https://two.example/in", creator_is_admin: false },
+            ],
+          },
+        });
+      }
+      const hooked = { configured: true, connected: false, local_only: false, webhook_url: null };
+      return route.fulfill({ json: { ...hooked, teams: [] } });
+    },
+  );
+  return sent;
+}
+
+const glance = (page: Page, text: string) =>
+  section(page, "At a glance").getByRole("listitem").filter({ hasText: text });
+
+test("Git rules and webhooks say whether they run, and their switch turns them off", async ({
+  page,
+}) => {
+  const { team } = await workspace(page);
+  const sent = await answerCode(page, { teamId: team.id, merge: true, gitlab: true });
+  await page.goto("/demo/settings/automations?team=ENG");
+  const git = glance(page, "move the linked issue");
+  await expect(git.getByText("On", { exact: true })).toBeVisible();
+  await expect(glance(page, "one.example").getByText("On", { exact: true })).toBeVisible();
+  await expect(glance(page, "two.example")).toContainText("Not running: paused");
+  await git.getByRole("switch").click();
+  await glance(page, "one.example").getByRole("switch").click();
+  await expect.poll(() => sent).toEqual([{ enabled: false }, { enabled: false }]);
+});
+
+test("a Git rule behind a revoked connection is not shown as on", async ({ page }) => {
+  const { team } = await workspace(page);
+  await answerCode(page, { teamId: team.id, merge: true, github: true, revoked: true });
+  await page.goto("/demo/settings/automations?team=ENG");
+  await expect(glance(page, "move the linked issue")).toContainText(
+    "Not running: nothing connected",
+  );
+});
+
+test("a Git rule that moves nothing reads as off", async ({ page }) => {
+  const { team } = await workspace(page);
+  await answerCode(page, { teamId: team.id, merge: false, github: true });
+  await page.goto("/demo/settings/automations?team=ENG");
+  await expect(
+    glance(page, "move the linked issue").getByText("Off", { exact: true }),
+  ).toBeVisible();
 });
