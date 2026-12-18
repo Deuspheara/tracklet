@@ -534,6 +534,11 @@ object SharedWords {
         "Vos notifications, favoris, brouillons et vues privées dans $workspace"
     )
 
+    val deleteDeletedUser: String get() = spoken(
+        "Deleted user",
+        "Utilisateur supprimé"
+    )
+
     fun deleteStayWords(name: Any): String = spoken(
         "Issues, comments and documents you wrote stay in their workspaces, shown as “$name”, without your address. Names typed inside text stay as written.",
         "Les tickets, commentaires et documents que vous avez écrits restent dans leurs espaces de travail, affichés au nom de « $name », sans votre adresse. Les noms saisis dans le texte restent tels quels."

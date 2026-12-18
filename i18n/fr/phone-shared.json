@@ -114,6 +114,7 @@
     "other": "{count} applications connectées"
   },
   "phone.delete.rows": "Vos notifications, favoris, brouillons et vues privées dans {workspace}",
+  "phone.delete.deletedUser": "Utilisateur supprimé",
   "phone.delete.stayWords": "Les tickets, commentaires et documents que vous avez écrits restent dans leurs espaces de travail, affichés au nom de « {name} », sans votre adresse. Les noms saisis dans le texte restent tels quels.",
   "phone.delete.onlyOwner": "Vous êtes le seul propriétaire de {workspace}, qui compte {members}. Nommez l’un d’eux propriétaire, puis revenez ici.",
   "phone.delete.otherMembers": {
