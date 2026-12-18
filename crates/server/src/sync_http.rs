@@ -1,5 +1,6 @@
 //! Sync endpoints: WebSocket gateway, streaming bootstrap, range (gap repair), batch (lazy load).
 use crate::authz;
+use crate::sync_room::Room;
 use crate::{error::*, hub::HubEvent, state::*};
 use axum::{
     Router,
@@ -47,6 +48,10 @@ async fn ws_upgrade(
 
 /// Transactions a connection may have queued in the engine at once.
 const MAX_INFLIGHT: usize = 256;
+/// Before closing on a client there is no room for, which reconnects at once.
+const FULL_PAUSE: Duration = Duration::from_secs(1);
+/// Hello and a request for rows are small: a token, or some hundreds of ids.
+const MAX_SMALL_BYTES: usize = 256 << 10;
 type InFlight = std::pin::Pin<Box<dyn std::future::Future<Output = Vec<ServerMsg>> + Send>>;
 
 /// How often a change held back by the rate limit asks again.
@@ -87,15 +92,6 @@ async fn send_msgs(sock: &mut WebSocket, st: &AppState, msgs: Vec<ServerMsg>) ->
     true
 }
 
-async fn recv_client(sock: &mut WebSocket, st: &AppState) -> Option<Result<ClientMsg, ()>> {
-    let frame = recv_frame(sock).await?;
-    Some(decode(st, &frame))
-}
-
-fn decode(st: &AppState, frame: &[u8]) -> Result<ClientMsg, ()> {
-    st.engine.codec.decode::<ClientMsg>(frame).map_err(|_| ())
-}
-
 async fn recv_frame(sock: &mut WebSocket) -> Option<Bytes> {
     loop {
         match sock.recv().await? {
@@ -106,18 +102,52 @@ async fn recv_frame(sock: &mut WebSocket) -> Option<Bytes> {
     }
 }
 
+fn decode(st: &AppState, frame: &[u8]) -> Result<ClientMsg, ()> {
+    st.engine.codec.decode::<ClientMsg>(frame).map_err(|_| ())
+}
+
+/// The answer a change will get: the engine's, or the refusal its room came with.
+fn submit(session: &Session, tx: Transaction, room: Room) -> InFlight {
+    if let Some(error) = room.refused {
+        let (tx_id, error) = (tx.tx_id, error.to_string());
+        return Box::pin(std::future::ready(vec![ServerMsg::Nack { tx_id, error }]));
+    }
+    Box::pin(session.submit_tx_held(tx, Box::new(room)))
+}
+
+/// Send the answers of everything queued; `false` once the socket is gone.
+async fn answer_queued(
+    sock: &mut WebSocket,
+    st: &AppState,
+    inflight: &mut FuturesOrdered<InFlight>,
+) -> bool {
+    while let Some(reply) = inflight.next().await {
+        if !send_msgs(sock, st, reply).await {
+            return false;
+        }
+    }
+    true
+}
+
 async fn gateway(mut sock: WebSocket, st: AppState, ws: Uuid) {
     metrics::gauge!("tracklet_ws_connections").increment(1.0);
     run_gateway(&mut sock, &st, ws).await;
     metrics::gauge!("tracklet_ws_connections").decrement(1.0);
     let _ = sock.send(Message::Close(None)).await;
+    // Closing with frames unread resets the connection, which can lose answers just sent.
+    let unread = async { while let Some(Ok(_)) = sock.recv().await {} };
+    let _ = tokio::time::timeout(Duration::from_secs(2), unread).await;
 }
 
 async fn run_gateway(sock: &mut WebSocket, st: &AppState, ws: Uuid) {
     // 1. Handshake: the first frame is Hello carrying the token.
-    let hello = match tokio::time::timeout(Duration::from_secs(10), recv_client(sock, st)).await {
-        Ok(Some(Ok(m @ ClientMsg::Hello { .. }))) => m,
-        _ => return,
+    let Ok(Some(frame)) = tokio::time::timeout(Duration::from_secs(10), recv_frame(sock)).await
+    else {
+        return;
+    };
+    let codec = &st.engine.codec;
+    let Ok(hello) = codec.decode_within::<ClientMsg>(&frame, MAX_SMALL_BYTES) else {
+        return;
     };
     let ClientMsg::Hello { token, .. } = &hello else {
         return;
@@ -214,27 +244,37 @@ async fn run_gateway(sock: &mut WebSocket, st: &AppState, ws: Uuid) {
                         // Also take every frame already buffered so a pipelined burst joins the
                         // same batch; never wait for more (no added latency for a lone edit).
                         // Reading stops at the first change over the allowance. Only its frame is
-                        // kept, not the far larger decoded change.
+                        // kept, not the far larger decoded change. With no room for one, nothing
+                        // from it on is taken: the connection closes once the earlier ones are
+                        // answered, and the client sends the rest again. Nothing is refused.
                         let mut burst = vec![];
                         let mut held: Option<Bytes> = None;
-                        if st.limiter.allow(&limiter_key) {
-                            burst.push(t);
-                            drop(frame);
-                        } else {
-                            drop(t);
-                            held = Some(frame);
+                        let mut full = false;
+                        let mut t = t;
+                        match st.sync_room.take(ctx.user_id, &mut t) {
+                            None => full = true,
+                            Some(room) if st.limiter.allow(&limiter_key) => {
+                                burst.push((t, room));
+                                drop(frame);
+                            }
+                            Some(_) => {
+                                drop(t);
+                                held = Some(frame);
+                            }
                         }
                         let mut others: Vec<ClientMsg> = vec![];
                         let mut closed = false;
-                        while held.is_none() && inflight.len() + burst.len() < MAX_INFLIGHT {
+                        while !full && held.is_none() && inflight.len() + burst.len() < MAX_INFLIGHT {
                             let Some(next) = recv_frame(sock).now_or_never() else { break };
                             let Some(next) = next else { closed = true; break };
                             match decode(st, &next) {
-                                Ok(ClientMsg::Tx(t)) => {
-                                    if st.limiter.allow(&limiter_key) {
-                                        burst.push(t);
-                                    } else {
-                                        held = Some(next);
+                                Ok(ClientMsg::Tx(mut t)) => {
+                                    match st.sync_room.take(ctx.user_id, &mut t) {
+                                        None => full = true,
+                                        Some(room) if st.limiter.allow(&limiter_key) => {
+                                            burst.push((t, room));
+                                        }
+                                        Some(_) => held = Some(next),
                                     }
                                 }
                                 Ok(other) => { others.push(other); break; }
@@ -246,8 +286,8 @@ async fn run_gateway(sock: &mut WebSocket, st: &AppState, ws: Uuid) {
                         if !still_allowed(st, api_token).await {
                             return reject_unauthorized(sock, st).await;
                         }
-                        for t in burst {
-                            inflight.push_back(Box::pin(session.submit_tx(t)));
+                        for (t, room) in burst {
+                            inflight.push_back(submit(&session, t, room));
                         }
                         // Too fast is slowed down, never refused: installed apps drop a refused
                         // change. Not reading meanwhile pushes back on the sender.
@@ -255,9 +295,7 @@ async fn run_gateway(sock: &mut WebSocket, st: &AppState, ws: Uuid) {
                             let Some(_place) = st.limiter.hold(ctx.user_id) else {
                                 // No place left: say what was applied, then close. The client
                                 // sends the rest again.
-                                while let Some(reply) = inflight.next().await {
-                                    if !send_msgs(sock, st, reply).await { return; }
-                                }
+                                answer_queued(sock, st, &mut inflight).await;
                                 return;
                             };
                             while !st.limiter.allow(&limiter_key) {
@@ -274,9 +312,18 @@ async fn run_gateway(sock: &mut WebSocket, st: &AppState, ws: Uuid) {
                             if !still_allowed(st, Some(token_id)).await {
                                 return reject_unauthorized(sock, st).await;
                             }
-                            if let Ok(ClientMsg::Tx(t)) = decode(st, &frame) {
-                                inflight.push_back(Box::pin(session.submit_tx(t)));
+                            if let Ok(ClientMsg::Tx(mut t)) = decode(st, &frame) {
+                                match st.sync_room.take(ctx.user_id, &mut t) {
+                                    Some(room) => inflight.push_back(submit(&session, t, room)),
+                                    None => full = true,
+                                }
                             }
+                        }
+                        if full {
+                            if answer_queued(sock, st, &mut inflight).await {
+                                tokio::time::sleep(FULL_PAUSE).await;
+                            }
+                            return;
                         }
                         if closed { return; }
                         for other in others {
@@ -467,7 +514,7 @@ async fn batch(
     let req: BatchRequest = st
         .engine
         .codec
-        .decode(&body)
+        .decode_within(&body, MAX_SMALL_BYTES)
         .map_err(|e| ApiError::bad(e.to_string()))?;
     let schema = client_schema(q.schema)?;
     let mut rows = st.engine.batch(&ctx, &req).await?;

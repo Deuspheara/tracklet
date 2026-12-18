@@ -12,10 +12,22 @@ impl Engine {
     /// drains up to [`MAX_BATCH`] queued transactions and applies them in a single storage
     /// transaction (one savepoint each); an idle queue is served immediately, with no delay.
     pub fn submit(&self, ctx: &AuthCtx, tx: Transaction) -> Pending {
-        self.queue(ctx, tx, vec![])
+        self.queue(ctx, tx, vec![], Box::new(()))
     }
 
-    pub(super) fn queue(&self, ctx: &AuthCtx, tx: Transaction, expect: Vec<Expect>) -> Pending {
+    /// [`Engine::submit`], keeping `held` for as long as the transaction is in memory here,
+    /// whether or not anyone still waits for its result.
+    pub fn submit_held(&self, ctx: &AuthCtx, tx: Transaction, held: Held) -> Pending {
+        self.queue(ctx, tx, vec![], held)
+    }
+
+    pub(super) fn queue(
+        &self,
+        ctx: &AuthCtx,
+        tx: Transaction,
+        expect: Vec<Expect>,
+        held: Held,
+    ) -> Pending {
         if tx.ops.len() > MAX_OPS_PER_TX {
             return Pending::Ready(Some(Err(EngineError::BadRequest(
                 "too many operations".into(),
@@ -24,6 +36,7 @@ impl Engine {
         let ws = ctx.workspace_id;
         let (reply, rx) = tokio::sync::oneshot::channel();
         let job = Job {
+            _held: held,
             ctx: ctx.clone(),
             tx,
             expect,
@@ -62,7 +75,7 @@ impl Engine {
         tx: Transaction,
         expect: Vec<Expect>,
     ) -> Result<ServerMsg, EngineError> {
-        self.queue(ctx, tx, expect).wait().await
+        self.queue(ctx, tx, expect, Box::new(())).wait().await
     }
 
     /// Leader loop for one workspace: drain the queue in batches until it is empty.

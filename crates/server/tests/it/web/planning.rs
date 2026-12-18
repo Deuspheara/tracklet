@@ -5,12 +5,15 @@ use super::*;
 async fn cycles_are_listed_with_their_progress(pool: PgPool) {
     let srv = serve(pool).await;
     let s = seeded(&srv).await;
+    let today = today();
+    // Began yesterday, two weeks long.
+    let (first, last) = (today - 1, today + 12);
     let made = s
         .ada
         .send(
             Method::POST,
             &format!("{}/records", s.base),
-            json!({ "writes": [{ "action": "insert", "model": "cycle", "fields": { "team_id": s.team, "number": 1, "name": "First", "starts_at": 100, "ends_at": 113 } }] }),
+            json!({ "writes": [{ "action": "insert", "model": "cycle", "fields": { "team_id": s.team, "number": 1, "name": "First", "starts_at": first, "ends_at": last } }] }),
         )
         .await;
     let cycle = text(&made["ids"][0]);
@@ -42,7 +45,7 @@ async fn cycles_are_listed_with_their_progress(pool: PgPool) {
     let listed = s.ada.get(&path).await;
     assert_eq!(
         (&listed[1]["starts_on"], &listed[1]["ends_on"]),
-        (&json!(114), &json!(127))
+        (&json!(last + 1), &json!(last + 14))
     );
     assert_eq!(listed[1]["progress"]["total"], 1);
     let (status, _) = s
@@ -60,17 +63,18 @@ async fn cycles_are_listed_with_their_progress(pool: PgPool) {
     let start = act(format!("{next}/start"));
     let (status, _) = s
         .ada
-        .call(Method::POST, &start, Some(json!({ "today": 100 })))
+        .call(Method::POST, &start, Some(json!({ "today": first })))
         .await;
     assert_eq!(status, 400);
     let (status, _) = s
         .ada
-        .call(Method::POST, &start, Some(json!({ "today": 107 })))
+        // A client whose clock is off is served, counting from the server's day.
+        .call(Method::POST, &start, Some(json!({ "today": today + 5 })))
         .await;
     assert_eq!(status, 204);
     let listed = s.ada.get(&path).await;
-    assert_eq!(listed[0]["ends_on"], 106);
-    assert_eq!(listed[1]["starts_on"], 107);
+    assert_eq!(listed[0]["ends_on"], today - 1);
+    assert_eq!(listed[1]["starts_on"], today);
 }
 
 /// What the frame of the app shows is what the screens behind it list.
@@ -366,4 +370,19 @@ fn the_committed_description_is_the_servers() {
         server::web::openapi_json(),
         "run `bun run api` in apps/web"
     );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_far_date_gives_way_to_the_servers(pool: PgPool) {
+    let srv = serve(pool).await;
+    let s = seeded(&srv).await;
+    for far in [0, today() - 30, today() + 30, i64::MAX, i64::MIN] {
+        let issue = s.issue("Water the plants", 2).await;
+        let path = format!("{}/issues/{}/repeat", s.base, text(&issue["id"]));
+        let body = json!({ "unit": 1, "every": 1, "today": far });
+        let (status, made) = s.ada.call(Method::POST, &path, Some(body)).await;
+        assert_eq!(status, 200, "{far}: {made}");
+        let due = made["issue"]["due_on"].as_i64().expect("a due date");
+        assert!((today() - 1..=today() + 40).contains(&due), "{far}: {due}");
+    }
 }
