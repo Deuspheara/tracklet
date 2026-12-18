@@ -1,6 +1,7 @@
 //! Ending the session: connections closed, the server told, the saved session forgotten and the
 //! local copies of the account removed (a database that still holds unsent changes is kept),
-//! with the downloaded attachments and agent prompts in the cache folder. A session the server
+//! with the downloaded attachments and agent prompts in the cache folder and what was typed into
+//! search and filters. A session the server
 //! ended erases nothing.
 //! Also asks the server whether a refused session is still alive.
 //!
@@ -57,6 +58,12 @@ impl Root {
             (Some(s), Some(dir)) => remove_local_data(&dir, s.account_id, &unsent),
             _ => unsent.len(),
         };
+        {
+            use crate::services::window_state as ws;
+            if let (Some(recent), Some(window)) = (ws::recent_searches_path(), ws::path()) {
+                ws::forget_typed_text(&recent, &window);
+            }
+        }
         // A browser has no cache folder.
         #[cfg(not(target_family = "wasm"))]
         if let Some(cache) = crate::services::paths::cache_root() {
