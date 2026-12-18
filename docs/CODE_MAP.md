@@ -205,7 +205,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/inbox_priority.rs` (25) - The inbox's tabs. What the Priority tab holds is `rules::PriorityRule`.
 - `data/initiative_tree.rs` (153) - How initiatives sit under one another: who is under whom, where one may be moved, and the
 - `data/initiatives.rs` (239) - Initiatives read from the pool: rows, project memberships in both directions, posted updates
-- `data/lookup.rs` (435) - Lookup tables derived from the object pool (states, users, teams, labels, projects, cycles,
+- `data/lookup.rs` (454) - Lookup tables derived from the object pool (states, users, teams, labels, projects, cycles,
 - `data/mcp_setup.rs` (223) - What to type or click so a coding tool reaches this server over MCP: the address, one snippet
 - `data/mod.rs` (72) - Derived data for the UI: lookup tables, views, filters and display items. Built from the
 - `data/project_plans.rs` (116) - Project priority, labels and dependencies as the screens read them.
@@ -271,7 +271,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2815) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (2816) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (16) - The app's words in the user's language, or else English. `messages_gen` is written from `i18n/`
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (117) - The desktop side of `platform`: the real file system, tokio and SQLite.

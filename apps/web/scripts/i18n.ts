@@ -63,6 +63,8 @@ const macReads = keysOf(
 for (const key of keysOf((name) => name === "issues.json" || name === "integrations.json"))
   if (/^(feed\.(what\.|moved$)|issue\.cycleNumber$|integrations\.summary\.)/.test(key))
     macReads.add(key);
+// The name of an erased account.
+macReads.add("chrome.deletedUser");
 const uiOnly = keysOf((name) => name === "mac-ui.json");
 const serverOnly = keysOf((name) => name.startsWith("server-"));
 const tables = languages.map((language) => (language === "en" ? english : read(language)));
