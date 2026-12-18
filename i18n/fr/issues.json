@@ -468,6 +468,7 @@
   "new.descriptionHint": "Ajouter une description...",
   "new.subHint": "Sous-tickets, un titre par ligne",
   "new.created": "{identifier} créé",
+  "new.filesNotDrafted": "Les fichiers ne sont pas gardés dans un brouillon",
   "new.view": "Voir le ticket",
   "new.teamValue": "Équipe : {name}",
   "new.subTitle": "Nouveau sous-ticket",

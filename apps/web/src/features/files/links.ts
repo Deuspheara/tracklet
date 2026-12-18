@@ -13,7 +13,8 @@ export function fileLink(id: string, width = 100): string {
 export function parseFileLink(link: string | null | undefined) {
   if (!link?.startsWith(SCHEME)) return null;
   const [id = "", width] = link.slice(SCHEME.length).split("#");
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  // A looser shape would send the server a listing it refuses, with every other one asked beside it.
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return null;
   const percent = Number(width) || 100;
   return { id, width: Math.min(100, Math.max(10, percent)) };
 }

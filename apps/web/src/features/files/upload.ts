@@ -31,13 +31,14 @@ export function refused(name: string, error: unknown): string {
   return t("chrome.upload.notAttached", { name, why: errorMessage(error) });
 }
 
-export function useUpload(issueId: string) {
+/** `issueId` is where files go unless `upload` is told another, as for an issue just created. */
+export function useUpload(issueId = "") {
   const { id: ws } = useWorkspace();
   const { write } = useWrite();
 
-  const one = async (file: File): Promise<Uploaded> => {
+  const one = async (file: File, issue_id: string): Promise<Uploaded> => {
     const content_type = contentType(file);
-    const about = { issue_id: issueId, filename: file.name || "file", size: file.size };
+    const about = { issue_id, filename: file.name || "file", size: file.size };
     const slot = await core("POST", "/attachments/presign", presigned, {
       workspace: ws,
       content_type,
@@ -60,12 +61,12 @@ export function useUpload(issueId: string) {
   };
 
   const mutation = useMutation({
-    mutationFn: async (files: File[]) => {
+    mutationFn: async ({ files, to }: { files: File[]; to: string }) => {
       const done: Uploaded[] = [];
       // One at a time, so that one refused file does not hide the others.
       for (const file of files) {
         try {
-          done.push(await one(file));
+          done.push(await one(file, to));
         } catch (error) {
           toast.error(refused(file.name, error));
         }
@@ -74,5 +75,8 @@ export function useUpload(issueId: string) {
     },
   });
 
-  return { upload: mutation.mutateAsync, uploading: mutation.isPending };
+  return {
+    upload: (files: File[], to = issueId) => mutation.mutateAsync({ files, to }),
+    uploading: mutation.isPending,
+  };
 }
