@@ -72,7 +72,8 @@ impl Tracklet {
             });
             d.has_text() && !from_template && saved.as_ref() != Some(&d)
         });
-        if !worth_asking {
+        // Chosen files are lost on close, so ask.
+        if !worth_asking && c.files.is_empty() {
             return self.close_overlay(window, cx);
         }
         if let Some(c) = &mut self.create {

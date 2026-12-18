@@ -151,6 +151,14 @@ impl Tracklet {
         let Some((issue, evs, desc, own_reactions)) = data else {
             return self.render_inbox_empty(cx);
         };
+        self.register_files(issue_id, cx);
+        let files: Vec<crate::attach::AttRow> = self.sync.read(|c| {
+            c.pool
+                .by_index(model::ModelKind::Attachment, "issue_id", issue_id)
+                .map(crate::attach::AttRow::from_record)
+                .collect()
+        });
+        let attachments = self.attachment_section(issue_id, &files, cx);
         let bar = ReactionBar {
             issue: issue_id,
             comment: None,
@@ -465,6 +473,7 @@ impl Tracklet {
                             .text_color(t.colors.text_secondary)
                             .child(ui::read_text("pv-description", 0, desc)),
                     )
+                    .children(attachments)
                     .child(
                         div()
                             .mt(px(28.5))

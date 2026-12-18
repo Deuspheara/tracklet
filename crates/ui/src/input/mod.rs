@@ -18,8 +18,8 @@ pub use text_input::TextInput;
 mod tests;
 use model::richtext::{Block, Mark, Mention, Run};
 pub use rich::{
-    FONT_MONO, LineBox, MentionCandidate, Picture, RemoteCursor, rich_image, rich_read,
-    set_rich_image,
+    FONT_MONO, LineBox, MentionCandidate, Picture, RemoteCursor, RichFile, rich_file, rich_image,
+    rich_read, set_rich_file, set_rich_image,
 };
 use std::cell::RefCell;
 use std::ops::Range;
