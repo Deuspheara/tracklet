@@ -2,11 +2,34 @@
 use parking_lot::Mutex;
 use std::collections::HashMap;
 use std::time::Instant;
+use uuid::Uuid;
+
+/// Connections of one account that may be keeping a change back at the same moment.
+const HELD_PER_ACCOUNT: usize = 4;
 
 pub struct RateLimiter {
     rate: f64,
     burst: f64,
     buckets: Mutex<HashMap<Vec<u8>, (f64, Instant)>>,
+    held: Mutex<HashMap<Uuid, usize>>,
+}
+
+/// One of an account's places for a change that waits its turn; given back when dropped.
+pub struct Held<'a> {
+    limiter: &'a RateLimiter,
+    account: Uuid,
+}
+
+impl Drop for Held<'_> {
+    fn drop(&mut self) {
+        let mut held = self.limiter.held.lock();
+        if let Some(n) = held.get_mut(&self.account) {
+            *n -= 1;
+            if *n == 0 {
+                held.remove(&self.account);
+            }
+        }
+    }
 }
 
 impl RateLimiter {
@@ -15,7 +38,21 @@ impl RateLimiter {
             rate,
             burst: rate * 2.0,
             buckets: Mutex::new(HashMap::new()),
+            held: Mutex::new(HashMap::new()),
         }
+    }
+    /// `None` when the account already keeps as many changes back as it may.
+    pub fn hold(&self, account: Uuid) -> Option<Held<'_>> {
+        let mut held = self.held.lock();
+        let n = held.entry(account).or_default();
+        if *n >= HELD_PER_ACCOUNT {
+            return None;
+        }
+        *n += 1;
+        Some(Held {
+            limiter: self,
+            account,
+        })
     }
     pub fn allow(&self, key: &[u8]) -> bool {
         self.allow_n(key, 1.0)

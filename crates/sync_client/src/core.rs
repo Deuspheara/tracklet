@@ -12,7 +12,9 @@ use uuid::Uuid;
 pub const IN_FLIGHT_WINDOW: usize = 64;
 type Key = (ModelKind, Uuid);
 
+mod persist;
 mod undo;
+pub use persist::PersistBatch;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Conn {
@@ -34,6 +36,9 @@ pub enum TxState {
 pub struct PendingTx {
     pub tx: Transaction,
     pub state: TxState,
+    /// The server may already hold this id and would answer a changed one as before, so nothing
+    /// more is merged into it.
+    sent: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -44,47 +49,6 @@ pub enum Event {
     NeedBootstrap,
     /// The server refused the connection for good (version/auth).
     Fatal(RejectReason),
-}
-
-/// What must be written to the local database (one SQLite transaction per batch).
-#[derive(Default, Debug, Clone)]
-pub struct PersistBatch {
-    pub replace_all: bool,
-    pub cursor: Option<i64>,
-    pub groups: Option<Vec<Uuid>>,
-    pub rows: BTreeMap<Key, Option<Row>>,
-    pub outbox_put: Vec<Transaction>,
-    pub outbox_del: Vec<Uuid>,
-}
-impl PersistBatch {
-    /// Fold a later batch into this one (the persistence thread writes merged batches).
-    pub fn merge(&mut self, later: PersistBatch) {
-        if later.replace_all {
-            *self = later;
-            return;
-        }
-        self.cursor = later.cursor.or(self.cursor);
-        self.groups = later.groups.or(self.groups.take());
-        self.rows.extend(later.rows);
-        for tx in later.outbox_put {
-            self.outbox_del.retain(|d| *d != tx.tx_id);
-            self.outbox_put.retain(|t| t.tx_id != tx.tx_id);
-            self.outbox_put.push(tx);
-        }
-        for id in later.outbox_del {
-            self.outbox_put.retain(|t| t.tx_id != id);
-            self.outbox_del.push(id);
-        }
-    }
-
-    pub fn is_empty(&self) -> bool {
-        !self.replace_all
-            && self.cursor.is_none()
-            && self.groups.is_none()
-            && self.rows.is_empty()
-            && self.outbox_put.is_empty()
-            && self.outbox_del.is_empty()
-    }
 }
 
 pub struct ClientCore {
@@ -330,6 +294,7 @@ impl ClientCore {
                 client_ts: now_ms,
             },
             state: TxState::Pending,
+            sent: false,
         });
         Ok(inverse)
     }
@@ -346,7 +311,7 @@ impl ClientCore {
         validate_fields(model, &fields, false)?;
         let key = (model, id);
         if let Some(last) = self.pending.back_mut()
-            && last.state == TxState::Pending
+            && !last.sent
             && let [
                 Op::Update {
                     model: m,
@@ -415,6 +380,7 @@ impl ClientCore {
                 }
                 if p.state == TxState::Pending {
                     p.state = TxState::InFlight;
+                    p.sent = true;
                     inflight += 1;
                     out.push(ClientMsg::Tx(p.tx.clone()));
                 }
@@ -771,12 +737,12 @@ impl ClientCore {
         self.groups = groups.clone();
         self.unsynced.clear();
         self.cursor = sync_id;
-        self.persist = PersistBatch {
+        self.persist.merge(PersistBatch {
             replace_all: true,
             cursor: Some(sync_id),
             groups: Some(groups),
             ..Default::default()
-        };
+        });
         for r in rows {
             self.persist.rows.insert((r.model, r.id), Some(r.clone()));
             self.pool.set(r);
@@ -837,6 +803,8 @@ impl ClientCore {
             self.pending.push_back(PendingTx {
                 tx,
                 state: TxState::Pending,
+                // What is on disk may have left before the app was quit.
+                sent: true,
             });
             let last = self.pending.back().expect("just pushed").tx.clone();
             for op in &last.ops {
