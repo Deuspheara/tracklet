@@ -129,7 +129,11 @@ pub const CHANGED_SINCE: &str = "changed since it was read";
 pub const NOT_ITS_OWN: &str =
     "an agent does not check its own work: a person takes this out of triage";
 
+/// Whatever a caller counts a queued transaction with: dropped once it has been applied.
+pub type Held = Box<dyn Send + Sync>;
+
 struct Job {
+    _held: Held,
     ctx: AuthCtx,
     tx: Transaction,
     expect: Vec<Expect>,

@@ -119,6 +119,12 @@ async fn seeded(srv: &Srv) -> Seeded<'_> {
     }
 }
 
+/// The server's date, in days since 1970-01-01.
+fn today() -> i64 {
+    let since = std::time::UNIX_EPOCH.elapsed().expect("a clock after 1970");
+    (since.as_secs() / 86_400) as i64
+}
+
 fn text(v: &J) -> String {
     v.as_str()
         .unwrap_or_else(|| panic!("not a string: {v}"))

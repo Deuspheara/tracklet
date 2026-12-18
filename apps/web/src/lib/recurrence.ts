@@ -6,6 +6,10 @@ import { t } from "@/i18n";
 
 export const UNITS = ["day", "week", "month", "year"] as const;
 const DAY_MS = 86_400_000;
+/** Years 0 to 9999, as the server counts a series: a stored date outside is read as its end. */
+const FIRST_DAY = -719_528;
+const LAST_DAY = 2_932_896;
+const within = (day: number, first: number) => Math.min(LAST_DAY, Math.max(first, day));
 const EVERY = {
   day: "every.day",
   week: "every.week",
@@ -29,7 +33,9 @@ function addMonths(day: number, months: number): number {
 
 /** The first day after `after` of a series starting at `anchor`, counted from the anchor. */
 export function nextOccurrence(anchor: number, unit: number, every: number, after: number) {
-  const step = Math.max(1, every);
+  const step = Math.min(365, Math.max(1, every));
+  anchor = within(anchor, FIRST_DAY);
+  after = within(after, FIRST_DAY - 1);
   if (after < anchor) return anchor;
   if (unit < 2) {
     const days = unit === 0 ? step : step * 7;
