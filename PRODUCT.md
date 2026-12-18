@@ -34,7 +34,7 @@ and are generated for the web and phone apps.
 - Not being sold or released to app stores for now; billing exists only as a preview.
 - The agent inside Tracklet can read an issue, read a pull request and link the two. Other
   agents connect over MCP.
-- Undecided: licence and public default domain.
+- Licence: see [LICENSE](LICENSE). Open: the public default domain.
 
 ## Brand Commitments
 
