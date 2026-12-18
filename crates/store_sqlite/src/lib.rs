@@ -4,7 +4,7 @@
 use crossbeam_channel::{Receiver, Sender, bounded, unbounded};
 use model::*;
 use protocol::Transaction;
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use std::path::Path;
 use sync_client::{CommentHit, LoadedState, LocalStore, LocalStoreError, PersistBatch};
 use uuid::Uuid;
@@ -40,6 +40,7 @@ fn table(m: ModelKind) -> String {
 
 const SCHEMA_META: &str = "CREATE TABLE IF NOT EXISTS _meta (key TEXT PRIMARY KEY, value BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS outbox (seq INTEGER PRIMARY KEY AUTOINCREMENT, tx_id BLOB UNIQUE NOT NULL, tx BLOB NOT NULL);
+CREATE TABLE IF NOT EXISTS outbox_held (seq INTEGER PRIMARY KEY AUTOINCREMENT, workspace BLOB, tx_id BLOB UNIQUE NOT NULL, tx BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS loaded_keys (model TEXT NOT NULL, field TEXT NOT NULL, value BLOB NOT NULL, PRIMARY KEY (model, field, value));
 CREATE TABLE IF NOT EXISTS ui_snapshot (key TEXT PRIMARY KEY, value BLOB NOT NULL);
 CREATE VIRTUAL TABLE IF NOT EXISTS issue_fts USING fts5(title, body, id UNINDEXED, tokenize = 'unicode61 remove_diacritics 2');
@@ -53,11 +54,12 @@ fn create_tables(c: &Connection) -> rusqlite::Result<()> {
     Ok(())
 }
 
+/// Forget everything the server can send again. The unsent changes are not part of that.
 fn wipe(c: &Connection) -> rusqlite::Result<()> {
     for m in ModelKind::ALL {
         c.execute_batch(&format!("DROP TABLE IF EXISTS {};", table(*m)))?;
     }
-    c.execute_batch("DROP TABLE IF EXISTS _meta; DROP TABLE IF EXISTS outbox; DROP TABLE IF EXISTS loaded_keys; DROP TABLE IF EXISTS issue_fts; DROP TABLE IF EXISTS comment_fts;")?;
+    c.execute_batch("DROP TABLE IF EXISTS _meta; DROP TABLE IF EXISTS loaded_keys; DROP TABLE IF EXISTS issue_fts; DROP TABLE IF EXISTS comment_fts;")?;
     create_tables(c)
 }
 
@@ -68,6 +70,68 @@ fn meta_get(c: &Connection, k: &str) -> rusqlite::Result<Option<Vec<u8>>> {
 fn meta_set(c: &Connection, k: &str, v: &[u8]) -> rusqlite::Result<()> {
     c.execute("INSERT INTO _meta (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value", params![k, v])?;
     Ok(())
+}
+
+/// Make the database fit this build and `workspace` without losing a change never sent, in one
+/// transaction:
+/// - another schema keeps the unsent changes and forgets the synced rows;
+/// - another workspace's changes are held aside until that workspace opens the file again;
+/// - a change this build cannot read, and every later one, is held aside for good, byte for byte.
+fn prepare(c: &mut Connection, workspace: Uuid) -> Result<(), LocalStoreError> {
+    // Immediate: it reads then writes, and a deferred one fails at once if another writer holds
+    // the file.
+    let tx = c
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(err)?;
+    let want = SCHEMA_HASH.to_le_bytes();
+    let same_schema = meta_get(&tx, "schema_hash")
+        .map_err(err)?
+        .is_some_and(|h| h == want);
+    let stored = meta_get(&tx, "workspace_id").map_err(err)?;
+    let other = stored.filter(|w| w != workspace.as_bytes());
+    if let Some(theirs) = &other {
+        tx.execute("INSERT OR REPLACE INTO outbox_held (workspace, tx_id, tx) SELECT ?1, tx_id, tx FROM outbox ORDER BY seq", [theirs]).map_err(err)?;
+        tx.execute_batch("DELETE FROM outbox; DELETE FROM ui_snapshot;")
+            .map_err(err)?;
+    }
+    if !same_schema || other.is_some() {
+        wipe(&tx).map_err(err)?;
+        meta_set(&tx, "schema_hash", &want).map_err(err)?;
+        meta_set(
+            &tx,
+            "protocol_version",
+            &protocol::PROTOCOL_VERSION.to_le_bytes(),
+        )
+        .map_err(err)?;
+    }
+    meta_set(&tx, "workspace_id", workspace.as_bytes()).map_err(err)?;
+    let mine = [workspace.as_bytes().as_slice()];
+    tx.execute("INSERT OR IGNORE INTO outbox (tx_id, tx) SELECT tx_id, tx FROM outbox_held WHERE workspace = ?1 ORDER BY seq", mine).map_err(err)?;
+    tx.execute("DELETE FROM outbox_held WHERE workspace = ?1", mine)
+        .map_err(err)?;
+    // A later change may build on one this build cannot read (rename what it created), and the
+    // server drops an update to a missing row as if it had won: hold it and all that follow.
+    let first_unreadable = {
+        let mut st = tx
+            .prepare("SELECT seq, tx FROM outbox ORDER BY seq")
+            .map_err(err)?;
+        let mut rows = st.query([]).map_err(err)?;
+        loop {
+            let Some(r) = rows.next().map_err(err)? else {
+                break None;
+            };
+            if dec::<Transaction>(&r.get::<_, Vec<u8>>(1).map_err(err)?).is_err() {
+                break Some(r.get::<_, i64>(0).map_err(err)?);
+            }
+        }
+    };
+    // No workspace: never put back by itself, as it would then replay after newer changes.
+    if let Some(from) = first_unreadable {
+        tx.execute("INSERT OR REPLACE INTO outbox_held (workspace, tx_id, tx) SELECT NULL, tx_id, tx FROM outbox WHERE seq >= ?1 ORDER BY seq", [from]).map_err(err)?;
+        tx.execute("DELETE FROM outbox WHERE seq >= ?1", [from])
+            .map_err(err)?;
+    }
+    tx.commit().map_err(err)
 }
 
 fn enc<T: serde::Serialize>(v: &T) -> Result<Vec<u8>, LocalStoreError> {
@@ -179,10 +243,21 @@ fn apply(c: &mut Connection, b: &PersistBatch) -> Result<(), LocalStoreError> {
 }
 
 fn load(c: &Connection) -> Result<Option<LoadedState>, LocalStoreError> {
-    let Some(cursor) = meta_get(c, "last_sync_id").map_err(err)? else {
+    let cursor = meta_get(c, "last_sync_id").map_err(err)?;
+    let held: i64 = c
+        .query_row("SELECT count(*) FROM outbox_held", [], |r| r.get(0))
+        .map_err(err)?;
+    let unsent: bool = c
+        .query_row("SELECT EXISTS (SELECT 1 FROM outbox)", [], |r| r.get(0))
+        .map_err(err)?;
+    if cursor.is_none() && !unsent && held == 0 {
         return Ok(None);
+    }
+    // No cursor (nothing synced yet) asks for a bootstrap; the changes are replayed over it.
+    let cursor = match cursor {
+        Some(b) => i64::from_le_bytes(b.try_into().map_err(|_| err("bad cursor"))?),
+        None => 0,
     };
-    let cursor = i64::from_le_bytes(cursor.try_into().map_err(|_| err("bad cursor"))?);
     let groups: Vec<Uuid> = meta_get(c, "sync_groups")
         .map_err(err)?
         .map(|b| dec(&b))
@@ -245,6 +320,7 @@ fn load(c: &Connection) -> Result<Option<LoadedState>, LocalStoreError> {
         outbox,
         loaded_keys,
         workspace_id,
+        held: held as usize,
     }))
 }
 
@@ -316,7 +392,7 @@ fn thread_main(
     ready: Sender<Result<(), LocalStoreError>>,
 ) {
     let open = || -> Result<Connection, LocalStoreError> {
-        let c = Connection::open(&path).map_err(err)?;
+        let mut c = Connection::open(&path).map_err(err)?;
         c.pragma_update(None, "journal_mode", "WAL").map_err(err)?;
         c.pragma_update(None, "synchronous", "NORMAL")
             .map_err(err)?;
@@ -324,25 +400,7 @@ fn thread_main(
         c.busy_timeout(std::time::Duration::from_secs(5))
             .map_err(err)?;
         create_tables(&c).map_err(err)?;
-        // A different schema (or workspace) invalidates everything; the app re-bootstraps.
-        let want = SCHEMA_HASH.to_le_bytes();
-        let ok = meta_get(&c, "schema_hash")
-            .map_err(err)?
-            .is_some_and(|h| h == want)
-            && meta_get(&c, "workspace_id")
-                .map_err(err)?
-                .is_none_or(|w| w == workspace.as_bytes());
-        if !ok {
-            wipe(&c).map_err(err)?;
-            meta_set(&c, "schema_hash", &want).map_err(err)?;
-            meta_set(
-                &c,
-                "protocol_version",
-                &protocol::PROTOCOL_VERSION.to_le_bytes(),
-            )
-            .map_err(err)?;
-        }
-        meta_set(&c, "workspace_id", workspace.as_bytes()).map_err(err)?;
+        prepare(&mut c, workspace)?;
         Ok(c)
     };
     let mut conn = match open() {
@@ -672,6 +730,137 @@ mod tests {
         s.apply(del).unwrap();
         assert!(s.search_comments("handshake", 10).unwrap().is_empty());
         s.close();
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    fn rename(title: &str) -> Transaction {
+        Transaction {
+            tx_id: Uuid::now_v7(),
+            ops: vec![Op::Insert {
+                model: ModelKind::Issue,
+                id: Uuid::now_v7(),
+                fields: Fields::from([("title".to_string(), Value::Str(title.into()))]),
+            }],
+            client_ts: 1,
+        }
+    }
+
+    /// A database of `ws` holding one synced issue and `unsent`, as another format left it.
+    fn left_by_another_format(path: &Path, ws: Uuid, cursor: Option<i64>, unsent: &[Transaction]) {
+        let mut s = SqliteStore::open(path, ws).unwrap();
+        let mut batch = PersistBatch {
+            cursor,
+            outbox_put: unsent.to_vec(),
+            ..Default::default()
+        };
+        let row = issue("Already on the server");
+        batch.rows.insert((row.model, row.id), Some(row));
+        s.apply(batch).unwrap();
+        s.close();
+        Connection::open(path)
+            .unwrap()
+            .execute(
+                "UPDATE _meta SET value = x'00' WHERE key = 'schema_hash'",
+                [],
+            )
+            .unwrap();
+    }
+
+    fn temp() -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("tracklet-test-{}", Uuid::now_v7()));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn ids(txs: &[Transaction]) -> Vec<Uuid> {
+        txs.iter().map(|t| t.tx_id).collect()
+    }
+
+    #[test]
+    fn a_format_change_keeps_unsent_changes_and_they_are_sent() {
+        let dir = temp();
+        let (path, ws) = (dir.join("db.sqlite"), Uuid::now_v7());
+        let unsent = [rename("one"), rename("two"), rename("three")];
+        left_by_another_format(&path, ws, Some(42), &unsent);
+
+        // Twice: the app may be quit before it ever reaches the server.
+        SqliteStore::open(&path, ws).unwrap().close();
+        let mut s = SqliteStore::open(&path, ws).unwrap();
+        let st = s.load().unwrap().expect("the unsent changes");
+        assert!(st.rows.is_empty(), "synced rows are fetched again");
+        assert_eq!(st.cursor, 0, "which asks for a bootstrap");
+        assert_eq!(ids(&st.outbox), ids(&unsent));
+
+        let mut core = sync_client::ClientCore::new(ws, Uuid::now_v7(), Uuid::now_v7());
+        core.hydrate(st.rows, st.cursor, st.groups, st.outbox);
+        core.install_bootstrap(50, vec![], vec![]);
+        core.conn = sync_client::Conn::Live;
+        let sent: Vec<Uuid> = core
+            .poll_outgoing()
+            .into_iter()
+            .filter_map(|m| match m {
+                protocol::ClientMsg::Tx(t) => Some(t.tx_id),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(sent, ids(&unsent));
+        s.apply(core.take_persist()).unwrap();
+        assert_eq!(ids(&s.load().unwrap().unwrap().outbox), ids(&unsent));
+        s.close();
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn another_workspace_never_gets_the_changes_and_they_wait_for_theirs() {
+        let dir = temp();
+        let (path, ws) = (dir.join("db.sqlite"), Uuid::now_v7());
+        let unsent = [rename("one"), rename("two")];
+        left_by_another_format(&path, ws, Some(1), &unsent);
+
+        let other = Uuid::now_v7();
+        let mut s = SqliteStore::open(&path, other).unwrap();
+        let st = s.load().unwrap().expect("something is held");
+        assert!(st.rows.is_empty() && st.outbox.is_empty());
+        assert_eq!(st.held, 2, "kept, and said so");
+        s.close();
+
+        let mut s = SqliteStore::open(&path, ws).unwrap();
+        let st = s.load().unwrap().expect("back");
+        assert_eq!((ids(&st.outbox), st.held), (ids(&unsent), 0));
+        s.close();
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn a_change_this_build_cannot_read_holds_it_and_those_made_after_it() {
+        let dir = temp();
+        let (path, ws) = (dir.join("db.sqlite"), Uuid::now_v7());
+        let unsent = [rename("one"), rename("two"), rename("three")];
+        left_by_another_format(&path, ws, Some(1), &unsent);
+        Connection::open(&path)
+            .unwrap()
+            .execute(
+                "UPDATE outbox SET tx = x'c1' WHERE tx_id = ?1",
+                [unsent[1].tx_id.as_bytes().as_slice()],
+            )
+            .unwrap();
+
+        // "three" may change what "two" created: sent without it, the server would drop it.
+        for _ in 0..2 {
+            let mut s = SqliteStore::open(&path, ws).unwrap();
+            let st = s.load().unwrap().expect("restored");
+            assert_eq!((ids(&st.outbox), st.held), (ids(&unsent[..1]), 2));
+            s.close();
+        }
+        let kept: Vec<u8> = Connection::open(&path)
+            .unwrap()
+            .query_row(
+                "SELECT tx FROM outbox_held WHERE tx_id = ?1",
+                [unsent[1].tx_id.as_bytes().as_slice()],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(kept, [0xc1], "byte for byte");
         std::fs::remove_dir_all(dir).ok();
     }
 }

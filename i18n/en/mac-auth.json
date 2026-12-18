@@ -34,5 +34,5 @@
   "auth.banner.alreadySignedIn": "You are already signed in. The sign-in link was ignored.",
   "auth.banner.sessionExpired": "Your session has expired. Sign in again.",
   "auth.banner.loggedOut": "You are logged out.",
-  "auth.banner.loggedOutUnsent": "Logged out. Unsent changes stay on this computer and sync when you sign in again."
+  "auth.banner.loggedOutUnsent": "Logged out. Unsent changes are kept on this computer."
 }

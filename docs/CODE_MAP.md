@@ -120,9 +120,9 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `cli.rs` (231) - Command line of the `tracklet` binary: what a list of arguments asks for, decided before
 - `keymap.rs` (192) - Key bindings live in a JSON file the user can override:
 - `main.rs` (130) - Tracklet desktop: a local-first issue tracker. Every read comes from the in-memory object
-- `tests.rs` (412) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
+- `tests.rs` (467) - UI flow tests on GPUI's `TestAppContext`: keyboard-driven flows against a pre-seeded object pool
 - `app/actions_defs.rs` (67) - Keyboard/menu action structs registered with gpui (`actions!` list).
-- `app/mod.rs` (224) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
+- `app/mod.rs` (225) - The application entity `Tracklet`: root state plus its mutations. Rendering lives in `screens/`.
 - `app/actions/agent.rs` (294) - "Start an agent on this issue": which tool, in which folder, with what it is told.
 - `app/actions/comments.rs` (232) - Comments: submit the composer, reply threads, edit and delete own comments, fold threads.
 - `app/actions/copy.rs` (124) - Copy helpers for issues: identifier, URL, git branch name (configurable pattern), title.
@@ -130,7 +130,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `app/actions/cycle_extras.rs` (226) - More about cycles: starting one early, its description, the capacity expected from the last
 - `app/actions/cycles.rs` (14) - Cycles: manual "roll over" command (palette) on top of the automation job.
 - `app/actions/dashboards.rs` (146) - Dashboard mutations: make, rename, delete, and the charts of one.
-- `app/actions/data_sync.rs` (539) - Data sync: react to pool changes, rebuild the live query, flat list items and inbox.
+- `app/actions/data_sync.rs` (547) - Data sync: react to pool changes, rebuild the live query, flat list items and inbox.
 - `app/actions/detail.rs` (240) - Issue detail pane: open/close, title flush, sync from pool.
 - `app/actions/document_comments.rs` (142) - Comments on a passage of the open document: quoting the selection, replying, resolving.
 - `app/actions/documents.rs` (452) - Documents: creating (blank or from a template), opening and keeping the open one in step,
@@ -271,7 +271,7 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `harness/record/mod.rs` (155) - Offscreen input injection for the capture harness: interaction states (`--state hover:row-2`,
 - `harness/record/script.rs` (143) - Clip script (`scripts/clips/*.jsonl`) parsing: `Meta` header and timed `Step`s.
 - `harness/record/targets.rs` (32) - Element-name resolution for the harness (`row-N`, `nav-*`, `chip-*`, ...) to window points.
-- `i18n/messages_gen.rs` (2814) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
+- `i18n/messages_gen.rs` (2815) - Written by apps/web/scripts/i18n.ts from i18n/. Do not edit.
 - `i18n/mod.rs` (16) - The app's words in the user's language, or else English. `messages_gen` is written from `i18n/`
 - `platform/mod.rs` (15) - What differs between the desktop and the browser build, behind one interface: files,
 - `platform/native.rs` (117) - The desktop side of `platform`: the real file system, tokio and SQLite.

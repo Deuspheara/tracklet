@@ -265,6 +265,61 @@ fn state_of(fx: &Fixture, id: Uuid) -> Option<Uuid> {
 }
 
 #[gpui::test]
+fn changes_kept_aside_are_reported_at_an_offline_start(cx: &mut TestAppContext) {
+    cx.update(|cx| {
+        ui::init(cx);
+        crate::keymap::install(cx);
+    });
+    let dir = std::env::temp_dir().join(format!("tracklet-ui-test-{}", Uuid::now_v7()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (path, ws, me) = (dir.join("db.sqlite"), Uuid::now_v7(), Uuid::now_v7());
+    // One change left for another workspace, so this one must keep it aside.
+    let mut theirs = SqliteStore::open(&path, Uuid::now_v7()).unwrap();
+    let change = Transaction {
+        tx_id: Uuid::now_v7(),
+        ops: vec![],
+        client_ts: 1,
+    };
+    sync_client::LocalStore::apply(
+        &mut theirs,
+        sync_client::PersistBatch {
+            outbox_put: vec![change],
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    theirs.close();
+
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(1)
+        .enable_all()
+        .build()
+        .unwrap();
+    let cfg = RuntimeConfig {
+        base_url: "http://127.0.0.1:1".into(),
+        token: "x".into(),
+        workspace_id: ws,
+        user_id: me,
+        client_id: Uuid::now_v7(),
+        immediate: false,
+        codec: protocol::Codec::default(),
+    };
+    let store = SqliteStore::open(&path, ws).unwrap();
+    let handle = store.handle();
+    let sync = rt.block_on(SyncHandle::start(cfg, Some(Box::new(store.handle()))));
+    let (view, vcx) = cx.add_window_view(move |window, cx| {
+        Tracklet::new(sync, handle, me, Instant::now(), window, cx)
+    });
+    vcx.run_until_parked();
+    view.read_with(vcx, |t, _| {
+        let said: Vec<_> = t.toasts.iter().map(|(text, _)| text.to_string()).collect();
+        assert_eq!(said.len(), 1, "{said:?}");
+        assert!(said[0].ends_with(": 1"), "{said:?}");
+    });
+    std::fs::remove_dir_all(dir).ok();
+}
+
+#[gpui::test]
 fn lists_issues_grouped_and_navigates_with_jk(cx: &mut TestAppContext) {
     let (_fx, view, vcx) = boot(cx);
     view.read_with(vcx, |t, _| {
