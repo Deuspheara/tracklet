@@ -240,7 +240,7 @@
   "automations.try.cycles.length": "Durée des cycles",
   "automations.try.cycles.rollover": "Reporter les tickets non finis",
   "automations.try.cycles.inherited": "Cette équipe suit les cycles de son équipe parente : la règle enregistrée de celle-ci est utilisée.",
-  "automations.try.cycles.nobody": "Rien ne sera exécuté : aucun admin n’est membre de cette équipe (ou de son équipe parente, pour des cycles hérités), donc aucun Mac n’applique cette règle.",
+  "automations.try.cycles.nobody": "Rien ne sera exécuté : aucun admin n’est membre de cette équipe (pour des cycles hérités : à la fois de celle-ci et de son équipe parente), donc aucun Mac n’applique cette règle.",
   "automations.try.cycles.nothing": "Il ne se passerait rien aujourd’hui.",
   "automations.try.cycles.created": {
     "one": "{count} cycle serait créé",

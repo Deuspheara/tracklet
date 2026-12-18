@@ -47,6 +47,21 @@ async function openCycleTry(page: Page) {
   return cycles;
 }
 
+/** Answers one listing of records with `rows`, whether it is asked for alone or with others. */
+async function answerListing(page: Page, model: string, rows: unknown[]) {
+  await page.route(/\/records[/?]/, async (route) => {
+    const url = new URL(route.request().url());
+    const response = await route.fetch();
+    const json = await response.json();
+    const of = url.searchParams.get("of")?.split(",");
+    if (!of && url.pathname.endsWith(`/${model}`)) json.rows = rows;
+    of?.forEach((asked, index) => {
+      if (asked === model || asked.startsWith(`${model}:`)) json.listings[index].rows = rows;
+    });
+    await route.fulfill({ response, json });
+  });
+}
+
 const issue = (n: number) => ({
   id: `00000000-0000-7000-8000-00000000000${n}`,
   identifier: `ENG-999${n}`,
@@ -173,19 +188,49 @@ test("a team that follows its parent's cycles is tried with the parent's rule", 
 }) => {
   const { team } = await workspace(page);
   const rows = [{ id: team.id, team_id: team.id, parent_id: team.id, inherits: 8 }];
-  // Listings are asked for alone or together: answer the profile one either way.
-  await page.route(/\/records[/?]/, async (route) => {
-    const url = new URL(route.request().url());
-    const response = await route.fetch();
-    const json = await response.json();
-    const of = url.searchParams.get("of")?.split(",");
-    if (!of && url.pathname.endsWith("/team_profile")) json.rows = rows;
-    of?.forEach((asked, index) => {
-      if (asked.startsWith("team_profile:")) json.listings[index].rows = rows;
-    });
-    await route.fulfill({ response, json });
-  });
+  await answerListing(page, "team_profile", rows);
   const cycles = await openCycleTry(page);
   await expect(cycles.getByText(/follows its parent’s cycles/)).toBeVisible();
   await expect(cycles.getByLabel("Cycle length")).toHaveCount(0);
+});
+
+test("the saved rule is what is tried until something else is picked, on request only", async ({
+  page,
+}) => {
+  const { team } = await workspace(page);
+  const saved = { cadence_weeks: 2, auto_start: false, cooldown_days: 3, rollover: true };
+  await answerListing(page, "cycle_rule", [{ id: team.id, team_id: team.id, ...saved }]);
+  const asked: unknown[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/cycle-rule/preview")) asked.push(r.postDataJSON());
+  });
+  const cycles = await openCycleTry(page);
+  const length = cycles.getByLabel("Cycle length");
+  await expect(length).toHaveValue("2");
+  await length.selectOption("4");
+  await length.selectOption("2");
+  await cycles.getByLabel("Move unfinished issues", { exact: true }).click();
+  await cycles.getByLabel("Move unfinished issues", { exact: true }).click();
+  expect(asked).toEqual([]);
+
+  const answered = page.waitForResponse((r) => r.url().endsWith("/cycle-rule/preview"));
+  await cycles.getByRole("button", { name: "Preview" }).click();
+  await answered;
+  expect(asked).toEqual([saved]);
+});
+
+test("someone who is not an admin is not offered the cycle preview", async ({ page }) => {
+  await page.route("**/directory", async (route) => {
+    const response = await route.fetch();
+    const json = await response.json();
+    json.me.role = 1;
+    await route.fulfill({ response, json });
+  });
+  await page.goto("/demo/settings/automations?team=ENG");
+  const cycles = section(page, "Cycles");
+  await expect(cycles.getByLabel("Move unfinished issues", { exact: false })).toBeDisabled();
+  await page.waitForLoadState("networkidle");
+  await expect(cycles.getByRole("button", { name: "Try without changing anything" })).toHaveCount(
+    0,
+  );
 });

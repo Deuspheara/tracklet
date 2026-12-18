@@ -240,7 +240,7 @@
   "automations.try.cycles.length": "Cycle length",
   "automations.try.cycles.rollover": "Move unfinished issues",
   "automations.try.cycles.inherited": "This team follows its parent’s cycles: the parent’s saved rule is used.",
-  "automations.try.cycles.nobody": "Nothing will run: no admin is a member of this team (or of its parent, for inherited cycles), so no Mac runs this rule.",
+  "automations.try.cycles.nobody": "Nothing will run: no admin is a member of this team (for inherited cycles, of both this team and its parent), so no Mac runs this rule.",
   "automations.try.cycles.nothing": "Nothing would happen today.",
   "automations.try.cycles.created": {
     "one": "Would create {count} cycle",

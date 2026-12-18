@@ -76,9 +76,15 @@ export function CyclePreview({
                   aria-label={t("automations.try.cycles.length")}
                   value={values.cadence_weeks}
                   onChange={(e) => {
-                    // As saving the same choice would: a length also starts the cycles.
+                    // As saving the same choice would: a new length also starts the cycles, and
+                    // the saved one chosen again changes nothing.
                     const cadence_weeks = +e.target.value;
-                    setTyped({ ...typed, cadence_weeks, auto_start: cadence_weeks > 0 });
+                    const { cadence_weeks: _, auto_start: __, ...rest } = typed;
+                    setTyped(
+                      cadence_weeks === saved.cadence_weeks
+                        ? rest
+                        : { ...rest, cadence_weeks, auto_start: cadence_weeks > 0 },
+                    );
                   }}
                 >
                   {[...new Set([...lengths, saved.cadence_weeks])]
