@@ -217,5 +217,23 @@
   "automations.webhooks": "Webhooks in Connections",
   "automations.teamLink": "What runs by itself",
   "automations.teamLink.description": "Closing, archiving, cycles and recurring issues.",
-  "automations.teamLink.open": "Open Automations"
+  "automations.teamLink.open": "Open Automations",
+  "automations.try": "Try without changing anything",
+  "automations.try.description": "Pick values to see what they would do now. Nothing is saved.",
+  "automations.try.close": "Close unchanged issues",
+  "automations.try.archive": "Archive closed issues",
+  "automations.try.run": "Preview",
+  "automations.try.closed": {
+    "one": "Would close {count} issue",
+    "other": "Would close {count} issues"
+  },
+  "automations.try.archived": {
+    "one": "Would archive {count} issue",
+    "other": "Would archive {count} issues"
+  },
+  "automations.try.hidden": {
+    "one": "{count} of them you cannot see",
+    "other": "{count} of them you cannot see"
+  },
+  "automations.try.direct": "Only direct changes are shown, not the notifications or webhooks that follow."
 }
