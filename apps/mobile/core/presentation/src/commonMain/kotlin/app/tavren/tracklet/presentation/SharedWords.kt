@@ -567,8 +567,8 @@ object SharedWords {
     )
 
     val deleteLoneNote: String get() = spoken(
-        "These have no other members: they go with your account, with all their issues.",
-        "Ils n’ont aucun autre membre : ils disparaissent avec votre compte, avec tous leurs tickets."
+        "These have no other members: everything in them and their files are deleted with your account, including what former members added there.",
+        "Ils n’ont aucun autre membre : leur contenu et leurs fichiers sont supprimés avec votre compte, y compris ce que d’anciens membres y ont ajouté."
     )
 
     fun deleteCodeSent(email: Any): String = spoken(

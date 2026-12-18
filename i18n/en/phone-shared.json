@@ -122,7 +122,7 @@
   },
   "phone.delete.everything": "Delete {workspace} and everything in it",
   "phone.delete.unsupported": "The app cannot delete a workspace together with your account yet, so your account stays for now. Ask support to delete it, or invite someone, make them owner, and come back.",
-  "phone.delete.loneNote": "These have no other members: they go with your account, with all their issues.",
+  "phone.delete.loneNote": "These have no other members: everything in them and their files are deleted with your account, including what former members added there.",
   "phone.delete.codeSent": "We emailed a code to {email}. It works for 15 minutes.",
   "phone.delete.needsOwner": "Nothing was deleted: a workspace still needs another owner.",
   "phone.delete.changed": "Nothing was deleted: what would go has changed. Check it again.",
