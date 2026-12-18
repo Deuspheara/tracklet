@@ -3,7 +3,9 @@
 //! that was away files one, for the first date not yet past.
 //! Each goes through the pipeline in its creator's name, so it is numbered, assigned, notified
 //! and put in triage like anyone's.
-//! Owns: `Engine::run_recurrences`. Entry points: the server's periodic job.
+//! A rule can be asked beforehand what it would file next: the same code answers, writing nothing.
+//! Owns: `Engine::run_recurrences`, `Engine::preview_recurrence`. Entry points: the server's
+//! periodic job, and the web app's preview route.
 use super::{Engine, EngineError};
 use crate::testkit::{system_ctx, tx};
 use model::*;
@@ -11,6 +13,14 @@ use protocol::{Op, ServerMsg};
 use uuid::Uuid;
 
 const DAY_MS: i64 = 86_400_000;
+
+/// The next issue a rule would file: the day it is created and the date it is due, in days
+/// since 1970.
+#[derive(Debug)]
+pub struct NextIssue {
+    pub created_on: i64,
+    pub due_date: i64,
+}
 
 fn live(r: &Row) -> bool {
     r.get("archived_at").is_none_or(Value::is_null)
@@ -81,6 +91,34 @@ fn file(rule: &RecurringIssue, rows: &[Row], today: i64, now: i64) -> Option<Vec
 }
 
 impl Engine {
+    /// What `run_recurrences` would file next for `rule`, saved or not. `None` when its team has
+    /// nothing to file into. Writes nothing.
+    pub async fn preview_recurrence(
+        &self,
+        ws: Uuid,
+        rule: &RecurringIssue,
+    ) -> Result<Option<NextIssue>, EngineError> {
+        let now = self.clock.now_ms();
+        // Filed on the first run of a day after the last due date.
+        let created_on = now.div_euclid(DAY_MS).max(rule.last_due.saturating_add(1));
+        let mut read = self.store.begin(ws).await?;
+        let states = read.of_kinds(&[ModelKind::WorkflowState]).await?;
+        drop(read);
+        let ops = file(rule, &states, created_on, now);
+        Ok(ops.and_then(|ops| {
+            ops.iter().find_map(|op| match op {
+                Op::Update { fields, .. } => match fields.get("last_due") {
+                    Some(&Value::Int(due_date)) => Some(NextIssue {
+                        created_on,
+                        due_date,
+                    }),
+                    _ => None,
+                },
+                _ => None,
+            })
+        }))
+    }
+
     /// File every occurrence due in `ws`; returns how many rules moved on.
     pub async fn run_recurrences(&self, ws: Uuid) -> Result<usize, EngineError> {
         let mut read = self.store.begin(ws).await?;

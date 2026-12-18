@@ -47,6 +47,7 @@ use bus::Bus;
 use integrity::never_changes;
 use model::*;
 use protocol::*;
+pub use recurring::NextIssue;
 pub use repair::{Finding, RepairReport, UNREADABLE_NOTIFICATION};
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::Arc;

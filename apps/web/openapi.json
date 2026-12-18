@@ -5229,6 +5229,89 @@
         }
       }
     },
+    "/api/web/workspaces/{ws}/teams/{team}/recurring/preview": {
+      "post": {
+        "summary": "What the rule would file next.",
+        "operationId": "previewRecurring",
+        "parameters": [
+          {
+            "name": "ws",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "team",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecurringDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/web/workspaces/{ws}/teams/{team}/triage": {
       "get": {
         "summary": "The issues waiting to be looked at.",
@@ -8554,6 +8637,32 @@
           }
         }
       },
+      "NextRecurrence": {
+        "type": "object",
+        "required": [
+          "team_id",
+          "title",
+          "created_on",
+          "due_on"
+        ],
+        "properties": {
+          "created_on": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "due_on": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "team_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
       "NotUndone": {
         "type": "object",
         "description": "Why nothing was undone, and the issue to look at.",
@@ -9201,6 +9310,57 @@
               "type": "object"
             },
             "description": "Each row's fields by name, `id` among them. Rich text is `{lines, version}`."
+          }
+        }
+      },
+      "RecurringDraft": {
+        "type": "object",
+        "description": "The rule's values; days are counted since 1970.",
+        "required": [
+          "title",
+          "unit",
+          "every",
+          "anchor",
+          "last_due"
+        ],
+        "properties": {
+          "anchor": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The first day of the series."
+          },
+          "every": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "last_due": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The due date of the latest issue of the series: `anchor` for a new one."
+          },
+          "title": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "integer",
+            "format": "int64",
+            "description": "0 day, 1 week, 2 month, 3 year."
+          }
+        }
+      },
+      "RecurringPreview": {
+        "type": "object",
+        "properties": {
+          "next": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NextRecurrence",
+                "description": "Absent when the team has no status to file into."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
