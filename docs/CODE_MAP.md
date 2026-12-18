@@ -933,7 +933,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · NewCycles.kt` (32) - Where a team's next cycle would start: after its last one, and not before today.
 - `core:presentation · commonMain · PageWords.kt` (112) - What an issue's page, its editors and a project's page offer and how they say it.
 - `core:presentation · commonMain · PropertyOptions.kt` (186) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
-- `core:presentation · commonMain · SharedWords.kt` (5292) - What the code both phone apps share says, in the device's language.
+- `core:presentation · commonMain · SharedWords.kt` (5297) - What the code both phone apps share says, in the device's language.
 - `core:presentation · commonMain · Spoken.kt` (20) - Which of [LANGUAGES] to speak: the first the device asks for, else English.
 - `core:presentation · commonMain · TextBlocks.kt` (97) - The pieces a text is drawn in: single lines, and the runs of lines that make one thing.
 - `core:presentation · commonMain · TextMedia.kt` (19) - What a text shows that is not in it. The app provides it; without it, names stand in.
@@ -1041,7 +1041,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:settings · androidMain · SettingsScreen.kt` (211) - Everything the settings can ask for.
 - `feature:settings · androidMain · SubscriptionPage.kt` (48) - The account's plan and what is left of it, to read only.
 - `feature:settings · commonMain · CrashWords.kt` (9) - What the settings say about crash reports, the same on both phones (docs/sentry.md).
-- `feature:settings · commonMain · DeletionWords.kt` (42) - What the page that deletes the account says, the same on both phones.
+- `feature:settings · commonMain · DeletionWords.kt` (47) - What the page that deletes the account says, the same on both phones.
 - `feature:settings · commonMain · SettingsModule.kt` (8)
 - `feature:settings · commonMain · SettingsViewModel.kt` (409) - The pages of the settings.
 - `iosApp/ShareExtension/ShareViewController.swift` (167) - The group the app and this extension both belong to.
