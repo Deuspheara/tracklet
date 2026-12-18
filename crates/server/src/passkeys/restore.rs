@@ -9,7 +9,7 @@ use super::{ASKED_FOR, PROOF, Question, android_origin, ask, store};
 use crate::{
     AppState,
     error::{ApiError, ApiResult},
-    signin,
+    second_factor, signin,
 };
 use serde_json::Value as J;
 use std::time::Duration;
@@ -157,6 +157,12 @@ pub async fn sign_in(
     record.backup_eligible |= result.backup_eligible();
     let data = serde_json::to_value(&record).map_err(ApiError::internal)?;
     store::used(&st.pg, key, data).await?;
+    // Nobody is asked to confirm a restore key, so it does not stand for the second step.
+    if second_factor::enabled(st, account).await? {
+        return Err(ApiError::forbidden(
+            "this account asks for two steps: sign in again",
+        ));
+    }
     signin::proven(st, account).await?;
     Ok((account, key, store::origin(&st.pg, key).await?))
 }

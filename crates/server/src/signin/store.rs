@@ -216,3 +216,10 @@ pub(super) async fn delete_expired(pg: &PgPool) -> sqlx::Result<()> {
         .await?;
     Ok(())
 }
+
+pub(super) async fn email_of(pg: &PgPool, account: Uuid) -> sqlx::Result<String> {
+    sqlx::query_scalar("SELECT email FROM accounts WHERE id = $1")
+        .bind(account)
+        .fetch_one(pg)
+        .await
+}

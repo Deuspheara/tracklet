@@ -44,5 +44,12 @@
   "mail.passkey.removed.subject": "Une passkey a été supprimée de votre compte",
   "mail.passkey.removed.title": "Passkey supprimée",
   "mail.passkey.removed.intro": "La passkey « {name} » a été supprimée de votre compte Tracklet.",
-  "mail.passkey.note": "Si ce n’était pas vous, connectez-vous avec un code reçu par e-mail et vérifiez vos passkeys et vos appareils dans les Réglages."
+  "mail.passkey.note": "Si ce n’était pas vous, connectez-vous avec un code reçu par e-mail et vérifiez vos passkeys et vos appareils dans les Réglages.",
+  "mail.secondFactor.on.subject": "La double vérification est activée",
+  "mail.secondFactor.on.title": "Double vérification activée",
+  "mail.secondFactor.on.intro": "La connexion à votre compte Tracklet par code e-mail demande désormais aussi un code de votre application d’authentification.",
+  "mail.secondFactor.off.subject": "La double vérification est désactivée",
+  "mail.secondFactor.off.title": "Double vérification désactivée",
+  "mail.secondFactor.off.intro": "La double vérification a été désactivée sur votre compte Tracklet.",
+  "mail.secondFactor.note": "Si ce n’était pas vous, connectez-vous et vérifiez vos réglages de sécurité et vos appareils."
 }

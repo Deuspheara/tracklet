@@ -10,7 +10,8 @@
 //! A mail has a purpose (`magic_links.purpose`): signing in, or confirming that the signed-in
 //! person deletes their account (`request_erase_code`, a code and no link). Neither is accepted
 //! for the other.
-//! Owns: the `/auth/magic-link`, `/auth/verify`, `/auth/peek` and `/auth/sign-out` routes,
+//! An account with two-step verification is asked a second code (`second_factor`).
+//! Owns: the `/auth/magic-link`, `/auth/verify`, `/auth/second-factor`, `/auth/peek` and `/auth/sign-out` routes,
 //! `request_erase_code`, `redeem_erase_code`, `prune`. Depends on: `auth` (accounts, sessions), `mail`, `throttle`, `review` (the one
 //! address that has a fixed code instead of mails).
 mod send;
@@ -20,11 +21,17 @@ use crate::{
     auth::{account_for_email, normalize_email, start_session},
     error::*,
     i18n::Lang,
-    mail, review,
+    mail, review, second_factor,
     state::*,
     throttle::{self, ClientIp},
 };
-use axum::{Json, Router, extract::State, http::HeaderMap, routing::post};
+use axum::{
+    Json, Router,
+    extract::State,
+    http::HeaderMap,
+    response::{IntoResponse, Response},
+    routing::post,
+};
 use serde::Deserialize;
 use serde_json::{Value as J, json};
 use sqlx::PgPool;
@@ -83,6 +90,7 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/auth/magic-link", post(request_link))
         .route("/auth/verify", post(verify))
+        .route("/auth/second-factor", post(second_step))
         .route("/auth/peek", post(peek))
         .route("/auth/sign-out", post(sign_out))
 }
@@ -240,9 +248,29 @@ async fn verify(
     State(st): State<AppState>,
     ClientIp(ip): ClientIp,
     Json(b): Json<VerifyBody>,
-) -> ApiResult<Json<J>> {
+) -> ApiResult<Response> {
     let email = redeem(&st, &ip, b).await?;
     let (id, _) = account_for_email(&st, &email).await?;
+    if let Some(ticket) = second_factor::challenge(&st, id).await? {
+        return Ok(crate::web::second_factor::required(ticket));
+    }
+    Ok(start_session(&st, id, &email).await?.into_response())
+}
+
+#[derive(Deserialize)]
+struct SecondStep {
+    second_factor: String,
+    code: String,
+}
+
+/// `POST /auth/second-factor`: the code that finishes a sign-in the account asks two steps for.
+async fn second_step(
+    State(st): State<AppState>,
+    ClientIp(ip): ClientIp,
+    Json(b): Json<SecondStep>,
+) -> ApiResult<Json<J>> {
+    let id = second_factor::answer(&st, &ip, &b.second_factor, &b.code).await?;
+    let email = store::email_of(&st.pg, id).await?;
     start_session(&st, id, &email).await
 }
 

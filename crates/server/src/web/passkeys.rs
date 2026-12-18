@@ -233,7 +233,8 @@ async fn restore_options(
 /// Redeem a restore key's answer: an installed app is signed in again, with a token.
 #[utoipa::path(post, path = "/auth/restore/verify", operation_id = "restoreSignIn",
     request_body = PasskeyAnswer,
-    responses((status = 200, body = SessionInfo), (status = 400, body = ErrorBody), (status = 429, body = ErrorBody)))]
+    responses((status = 200, body = SessionInfo), (status = 400, body = ErrorBody), (status = 403, body = ErrorBody),
+        (status = 429, body = ErrorBody)))]
 async fn restore(
     State(st): State<AppState>,
     _: FromApp,

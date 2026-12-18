@@ -57,6 +57,7 @@ mod registry;
 mod reindex;
 mod review;
 mod roles;
+mod second_factor;
 mod selling;
 mod sentry;
 mod signature;

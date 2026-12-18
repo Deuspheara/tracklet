@@ -48,6 +48,7 @@ pub mod records;
 mod retry;
 mod review;
 mod rich;
+pub(crate) mod second_factor;
 mod session;
 mod shell;
 mod teams;
@@ -128,6 +129,7 @@ fn api() -> OpenApiRouter<AppState> {
     let features = OpenApiRouter::new()
         .merge(session::routes())
         .merge(passkeys::routes())
+        .merge(second_factor::routes())
         .merge(account::routes())
         .merge(billing::routes())
         .merge(billing_team::routes())

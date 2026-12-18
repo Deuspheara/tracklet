@@ -37,3 +37,38 @@ pub fn passkey_message(public_url: &str, added: bool, name: &str, lang: Lang) ->
         }),
     }
 }
+
+/// Two-step verification was turned on or off.
+pub fn second_factor_message(public_url: &str, on: bool, lang: Lang) -> Mail {
+    let (subject, title, intro) = if on {
+        (
+            i18n::MAIL_SECOND_FACTOR_ON_SUBJECT,
+            i18n::MAIL_SECOND_FACTOR_ON_TITLE,
+            i18n::MAIL_SECOND_FACTOR_ON_INTRO,
+        )
+    } else {
+        (
+            i18n::MAIL_SECOND_FACTOR_OFF_SUBJECT,
+            i18n::MAIL_SECOND_FACTOR_OFF_TITLE,
+            i18n::MAIL_SECOND_FACTOR_OFF_INTRO,
+        )
+    };
+    let intro = lang.t(intro);
+    let note = lang.t(i18n::MAIL_SECOND_FACTOR_NOTE);
+    Mail {
+        subject: lang.t(subject).to_string(),
+        body: format!(
+            "{intro}\n\n{note}\n\n{server}\n",
+            server = server_line(public_url, lang)
+        ),
+        html: render(&Layout {
+            icon: &icon_address(public_url),
+            preview: intro,
+            title: lang.t(title),
+            intro,
+            note,
+            footer: &sent_by(public_url, lang),
+            ..frame(lang)
+        }),
+    }
+}
