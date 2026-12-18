@@ -169,7 +169,7 @@ impl Lookup {
                 r.id,
                 UserInfo {
                     id: r.id,
-                    name: r.str("name").into(),
+                    name: shown_name(r.str("name"), i18n::t(i18n::CHROME_DELETED_USER)),
                     email: r.str("email").into(),
                     is_agent,
                     color: parse_hex(r.str("color")),
@@ -400,9 +400,28 @@ impl Lookup {
     }
 }
 
+/// What the server renames an erased account to (`erase::DELETED_NAME`).
+const DELETED_NAME: &str = "Deleted user";
+
+/// `name` as the reader sees it: an erased account's is said in `deleted`, their language's words.
+fn shown_name(name: &str, deleted: &str) -> String {
+    if name == DELETED_NAME { deleted } else { name }.into()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_an_erased_account_is_renamed() {
+        let french = i18n::CHROME_DELETED_USER.0[1];
+        assert_eq!(shown_name("Deleted user", french), "Utilisateur supprimé");
+        let english = i18n::CHROME_DELETED_USER.english();
+        assert_eq!(shown_name("Deleted user", english), "Deleted user");
+        for other in ["Ada", "deleted user", "Deleted user 2", ""] {
+            assert_eq!(shown_name(other, french), other);
+        }
+    }
 
     #[test]
     fn team_labels_and_cycles_fit_only_their_team() {
