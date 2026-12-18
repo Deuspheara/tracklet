@@ -351,6 +351,18 @@ impl Socket {
 
     /// Send all of `txs` without waiting; as many answers, in the order they came.
     pub async fn pipeline(&mut self, txs: &[protocol::Transaction]) -> Vec<ServerMsg> {
+        self.send_all(txs).await;
+        let mut answers = vec![];
+        while answers.len() < txs.len() {
+            match self.answer().await {
+                Some(m) => answers.push(m),
+                None => panic!("{} answers of {}", answers.len(), txs.len()),
+            }
+        }
+        answers
+    }
+
+    pub async fn send_all(&mut self, txs: &[protocol::Transaction]) {
         for tx in txs {
             let frame = self.codec.encode(&ClientMsg::Tx(tx.clone())).unwrap();
             self.socket
@@ -358,15 +370,16 @@ impl Socket {
                 .await
                 .unwrap();
         }
-        let mut answers = vec![];
-        while answers.len() < txs.len() {
-            match self.next(Duration::from_secs(10)).await {
-                Some(m @ (ServerMsg::Ack { .. } | ServerMsg::Nack { .. })) => answers.push(m),
-                Some(_) => {}
-                None => panic!("{} answers of {}", answers.len(), txs.len()),
+    }
+
+    /// The next answer to a transaction; `None` once the connection is closed or silent.
+    pub async fn answer(&mut self) -> Option<ServerMsg> {
+        loop {
+            let m = self.next(Duration::from_secs(10)).await?;
+            if matches!(m, ServerMsg::Ack { .. } | ServerMsg::Nack { .. }) {
+                return Some(m);
             }
         }
-        answers
     }
 
     pub async fn rejected_within(&mut self, wait: Duration, why: RejectReason) -> bool {

@@ -88,11 +88,18 @@ async fn send_msgs(sock: &mut WebSocket, st: &AppState, msgs: Vec<ServerMsg>) ->
 }
 
 async fn recv_client(sock: &mut WebSocket, st: &AppState) -> Option<Result<ClientMsg, ()>> {
+    let frame = recv_frame(sock).await?;
+    Some(decode(st, &frame))
+}
+
+fn decode(st: &AppState, frame: &[u8]) -> Result<ClientMsg, ()> {
+    st.engine.codec.decode::<ClientMsg>(frame).map_err(|_| ())
+}
+
+async fn recv_frame(sock: &mut WebSocket) -> Option<Bytes> {
     loop {
         match sock.recv().await? {
-            Ok(Message::Binary(b)) => {
-                return Some(st.engine.codec.decode::<ClientMsg>(&b).map_err(|_| ()));
-            }
+            Ok(Message::Binary(b)) => return Some(b),
             Ok(Message::Close(_)) | Err(_) => return None,
             Ok(_) => continue, // ping/pong/text handled by the transport
         }
@@ -131,7 +138,8 @@ async fn run_gateway(sock: &mut WebSocket, st: &AppState, ws: Uuid) {
     let api_token = auth.is_api_token().then_some(auth.token_id);
     // A session is checked on sign-out announcements and idle ticks only (not on every frame).
     let token_id = auth.token_id;
-    let limiter_key = hash_token(token);
+    // Its own allowance: a sync that is catching up never uses up the one of HTTP calls.
+    let limiter_key = [b"sync:".as_slice(), &hash_token(token)].concat();
 
     // 2. Subscribe first, then catch up: anything committed in between arrives via the hub and
     //    is deduplicated by the session's cursor.
@@ -175,9 +183,10 @@ async fn run_gateway(sock: &mut WebSocket, st: &AppState, ws: Uuid) {
             }
         };
         tokio::select! {
-            m = recv_client(sock, st) => {
+            frame = recv_frame(sock) => {
                 last_rx = Instant::now();
-                let Some(Ok(msg)) = m else { if m.is_none() { return } else { continue } };
+                let Some(frame) = frame else { return };
+                let Ok(msg) = decode(st, &frame) else { continue };
                 // Nothing a revoked token sends is acted on, whichever replica revoked it.
                 if !matches!(msg, ClientMsg::Tx(_) | ClientMsg::Presence(_))
                     && !still_allowed(st, api_token).await
@@ -204,16 +213,32 @@ async fn run_gateway(sock: &mut WebSocket, st: &AppState, ws: Uuid) {
                         // Enqueue now (order preserved), reply when the group commit lands.
                         // Also take every frame already buffered so a pipelined burst joins the
                         // same batch; never wait for more (no added latency for a lone edit).
-                        let mut burst = vec![t];
+                        // Reading stops at the first change over the allowance. Only its frame is
+                        // kept, not the far larger decoded change.
+                        let mut burst = vec![];
+                        let mut held: Option<Bytes> = None;
+                        if st.limiter.allow(&limiter_key) {
+                            burst.push(t);
+                            drop(frame);
+                        } else {
+                            drop(t);
+                            held = Some(frame);
+                        }
                         let mut others: Vec<ClientMsg> = vec![];
                         let mut closed = false;
-                        while inflight.len() + burst.len() < MAX_INFLIGHT {
-                            match recv_client(sock, st).now_or_never() {
-                                Some(Some(Ok(ClientMsg::Tx(t)))) => burst.push(t),
-                                Some(Some(Ok(other))) => { others.push(other); break; }
-                                Some(Some(Err(()))) => continue,
-                                Some(None) => { closed = true; break; }
-                                None => break,
+                        while held.is_none() && inflight.len() + burst.len() < MAX_INFLIGHT {
+                            let Some(next) = recv_frame(sock).now_or_never() else { break };
+                            let Some(next) = next else { closed = true; break };
+                            match decode(st, &next) {
+                                Ok(ClientMsg::Tx(t)) => {
+                                    if st.limiter.allow(&limiter_key) {
+                                        burst.push(t);
+                                    } else {
+                                        held = Some(next);
+                                    }
+                                }
+                                Ok(other) => { others.push(other); break; }
+                                Err(()) => continue,
                             }
                         }
                         // Checked after the whole burst is read: a frame that arrived after the
@@ -222,11 +247,20 @@ async fn run_gateway(sock: &mut WebSocket, st: &AppState, ws: Uuid) {
                             return reject_unauthorized(sock, st).await;
                         }
                         for t in burst {
-                            // Too fast is slowed down, never refused: installed apps drop a
-                            // refused change. Not reading meanwhile pushes back on the sender.
-                            let mut waited = false;
+                            inflight.push_back(Box::pin(session.submit_tx(t)));
+                        }
+                        // Too fast is slowed down, never refused: installed apps drop a refused
+                        // change. Not reading meanwhile pushes back on the sender.
+                        if let Some(frame) = held {
+                            let Some(_place) = st.limiter.hold(ctx.user_id) else {
+                                // No place left: say what was applied, then close. The client
+                                // sends the rest again.
+                                while let Some(reply) = inflight.next().await {
+                                    if !send_msgs(sock, st, reply).await { return; }
+                                }
+                                return;
+                            };
                             while !st.limiter.allow(&limiter_key) {
-                                waited = true;
                                 tokio::select! {
                                     Some(reply) = inflight.next(), if !inflight.is_empty() => {
                                         if !send_msgs(sock, st, reply).await { return; }
@@ -234,15 +268,15 @@ async fn run_gateway(sock: &mut WebSocket, st: &AppState, ws: Uuid) {
                                     _ = tokio::time::sleep(PACE_RETRY) => {}
                                 }
                             }
-                            if waited {
-                                // The silence was ours: nothing was read meanwhile.
-                                last_rx = Instant::now();
-                                // Signed out or revoked while it waited.
-                                if !still_allowed(st, Some(token_id)).await {
-                                    return reject_unauthorized(sock, st).await;
-                                }
+                            // The silence was ours: nothing was read meanwhile.
+                            last_rx = Instant::now();
+                            // Signed out or revoked while it waited.
+                            if !still_allowed(st, Some(token_id)).await {
+                                return reject_unauthorized(sock, st).await;
                             }
-                            inflight.push_back(Box::pin(session.submit_tx(t)));
+                            if let Ok(ClientMsg::Tx(t)) = decode(st, &frame) {
+                                inflight.push_back(Box::pin(session.submit_tx(t)));
+                            }
                         }
                         if closed { return; }
                         for other in others {
