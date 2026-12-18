@@ -221,6 +221,26 @@ test("the saved rule is what is tried until something else is picked, on request
   expect(asked).toEqual([saved]);
 });
 
+test("a rule never saved is tried from what the page shows", async ({ page }) => {
+  await answerListings(page, { cycle_rule: [] });
+  const asked: { cadence_weeks: number; rollover: boolean }[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/cycle-rule/preview")) asked.push(r.postDataJSON());
+  });
+  const cycles = await openCycleTry(page);
+  const rollover = cycles.getByRole("switch", { name: "Move unfinished issues", exact: true });
+  const run = cycles.getByRole("button", { name: "Preview" });
+  await expect(rollover).not.toBeChecked();
+  await run.click();
+  await expect.poll(() => asked.at(-1)?.rollover).toBe(false);
+
+  // Saving a length for the first time also turns the moves on: the try says so.
+  await cycles.getByLabel("Cycle length").selectOption("2");
+  await expect(rollover).toBeChecked();
+  await run.click();
+  await expect.poll(() => asked.at(-1)).toMatchObject({ cadence_weeks: 2, rollover: true });
+});
+
 test("someone who is not an admin is not offered the cycle preview", async ({ page }) => {
   await page.route("**/directory", async (route) => {
     const response = await route.fetch();
