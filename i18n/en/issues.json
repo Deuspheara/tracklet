@@ -468,6 +468,7 @@
   "new.descriptionHint": "Add description...",
   "new.subHint": "Sub-issues, one title per line",
   "new.created": "{identifier} created",
+  "new.filesNotDrafted": "Files are not kept in a draft",
   "new.view": "View issue",
   "new.teamValue": "Team: {name}",
   "new.subTitle": "New sub-issue",
