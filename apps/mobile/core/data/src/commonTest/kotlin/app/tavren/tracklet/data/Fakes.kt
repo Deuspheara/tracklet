@@ -10,6 +10,7 @@ import app.tavren.tracklet.model.AccountPlan
 import app.tavren.tracklet.model.AgentChat
 import app.tavren.tracklet.model.AgentChats
 import app.tavren.tracklet.model.AgentStart
+import app.tavren.tracklet.model.AgentTurn
 import app.tavren.tracklet.model.AvatarLook
 import app.tavren.tracklet.model.BlockedPerson
 import app.tavren.tracklet.model.CycleEdit
@@ -33,11 +34,14 @@ import app.tavren.tracklet.model.ImportReport
 import app.tavren.tracklet.model.Inbox
 import app.tavren.tracklet.model.Initiative
 import app.tavren.tracklet.model.InitiativeStatus
+import app.tavren.tracklet.model.InsightBar
 import app.tavren.tracklet.model.InsightMeasure
+import app.tavren.tracklet.model.InsightSegment
 import app.tavren.tracklet.model.Insights
 import app.tavren.tracklet.model.Issue
 import app.tavren.tracklet.model.IssueDetail
 import app.tavren.tracklet.model.IssueEdit
+import app.tavren.tracklet.model.IssueGroup
 import app.tavren.tracklet.model.IssuePage
 import app.tavren.tracklet.model.IssueQuery
 import app.tavren.tracklet.model.Line
@@ -277,6 +281,11 @@ internal class FakeStores : LocalStores {
  * set, holds list requests until it is completed.
  */
 internal class FakeApi : TrackletApi {
+    var headings = emptyList<IssueGroup>()
+    var bars = emptyList<InsightBar>()
+    var segments = emptyList<InsightSegment>()
+    var turns = emptyList<AgentTurn>()
+
     override suspend fun createProject(workspace: String, id: String, project: NewProject, key: String) =
         error("not used")
     override suspend fun createInitiative(
@@ -349,7 +358,7 @@ internal class FakeApi : TrackletApi {
     override suspend fun issues(workspace: String, query: IssueQuery, cursor: String?): IssuePage {
         answer("list ${query.key} ${cursor.orEmpty()}".trim())
         gate?.await()
-        return IssuePage(listed, emptyList(), listed.size, nextCursor = null)
+        return IssuePage(listed, headings, listed.size, nextCursor = null)
     }
 
     override suspend fun cycles(workspace: String, team: String): List<CycleSummary> {
@@ -420,7 +429,7 @@ internal class FakeApi : TrackletApi {
         segment: Grouping?
     ): Insights {
         answer("insights ${query.key} ${measure.wire} $by $segment")
-        return Insights(listed.size, listed.size.toDouble(), emptyList(), emptyList(), TrendUnit.Week, emptyList())
+        return Insights(listed.size, listed.size.toDouble(), bars, segments, TrendUnit.Week, emptyList())
     }
 
     override suspend fun issue(workspace: String, name: String): IssueDetail {
@@ -757,7 +766,7 @@ internal class FakeApi : TrackletApi {
 
     override suspend fun agentChat(workspace: String, chatId: String): AgentChat {
         answer("agent chat $chatId")
-        return AgentChat(chatId, emptyList())
+        return AgentChat(chatId, turns)
     }
 
     override suspend fun askAgent(workspace: String, prompt: String, chatId: String?, key: String): AgentStart {

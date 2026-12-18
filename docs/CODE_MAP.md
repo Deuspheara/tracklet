@@ -752,7 +752,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `baselineprofile · main · BaselineProfileGenerator.kt` (30) - Also laid first in the dex files: keep it to what a start runs.
 - `baselineprofile · main · Benchmarks.kt` (61) - Start and scroll times without the profile and with it, on the same build.
 - `baselineprofile · main · Journeys.kt` (82) - What somebody does with the app, as both the profile and the benchmarks do it.
-- `core:data · commonMain · AgentRepository.kt` (67) - The agent's chats, asked of the server each time: an answer is written while it is looked at.
+- `core:data · commonMain · AgentRepository.kt` (72) - The agent's chats, asked of the server each time: an answer is written while it is looked at.
 - `core:data · commonMain · Announcements.kt` (26) - Something said across screens, with perhaps one thing to do about it, such as undoing.
 - `core:data · commonMain · Appearance.kt` (26) - How the app looks. It belongs to the phone, not to an account: the sign-in screen wears it too,
 - `core:data · commonMain · ArchiveRepository.kt` (36) - What a team put away, asked of the server when it is shown.
@@ -762,8 +762,8 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · CsvFiles.kt` (28) - A CSV file the person chose, as words.
 - `core:data · commonMain · CyclesRepository.kt` (77) - Cycles, which the server counts and changes in several rows at once: they need it now.
 - `core:data · commonMain · DashboardsRepository.kt` (62) - Dashboards, asked of the server when they are shown and changed there at once.
-- `core:data · commonMain · DataModule.kt` (55) - The repositories, with what they are made of: the app includes this and gives a `Vault`.
-- `core:data · commonMain · DirectoryRepository.kt` (66) - The names of the workspace: teams, statuses, people, labels and plans.
+- `core:data · commonMain · DataModule.kt` (56) - The repositories, with what they are made of: the app includes this and gives a `Vault` and [ReadableNames].
+- `core:data · commonMain · DirectoryRepository.kt` (71) - The names of the workspace: teams, statuses, people, labels and plans.
 - `core:data · commonMain · DocumentsRepository.kt` (93) - Documents, asked of the server when they are shown and changed there at once.
 - `core:data · commonMain · Drafts.kt` (52) - Words being written, kept on the phone until they are sent, each under a name.
 - `core:data · commonMain · Fetches.kt` (117) - Asks the server for what is shown, once: while a request for a thing runs, whoever else wants it
@@ -771,9 +771,9 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:data · commonMain · InboxOverlay.kt` (66) - The inbox as the phone shows it: the server's answer with what waits to be sent laid over it.
 - `core:data · commonMain · InboxRepository.kt` (81) - The person's notifications. What is done to them waits for the server when it is away.
 - `core:data · commonMain · InitiativesRepository.kt` (61) - Initiatives, asked of the server when they are shown and changed there at once.
-- `core:data · commonMain · InsightsRepository.kt` (28) - Figures about a list's issues. The server makes them from all the issues, not from the pages kept here.
-- `core:data · commonMain · IssueActions.kt` (119) - What is done to an issue as a whole. The changes are kept at once and sent when they can be;
-- `core:data · commonMain · IssueRepository.kt` (216) - Issues of the current workspace. The flows give what the phone keeps, with unsent changes
+- `core:data · commonMain · InsightsRepository.kt` (31) - Figures about a list's issues. The server makes them from all the issues, not from the pages kept here.
+- `core:data · commonMain · IssueActions.kt` (121) - What is done to an issue as a whole. The changes are kept at once and sent when they can be;
+- `core:data · commonMain · IssueRepository.kt` (219) - Issues of the current workspace. The flows give what the phone keeps, with unsent changes
 - `core:data · commonMain · LinkInbox.kt` (45) - The link the system handed to the app, held until the screen that answers it is there: a link
 - `core:data · commonMain · Live.kt` (219) - What keeps the app current while it is in front. The platform says when it is.
 - `core:data · commonMain · Media.kt` (118) - What texts and issues show that is not in them: attached files, drawn diagrams, link previews.
@@ -883,6 +883,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Moderation.kt` (13) - Why something is reported to whoever runs the server.
 - `core:model · commonMain · New.kt` (43) - A project to make. Days are counted since 1970-01-01.
 - `core:model · commonMain · Push.kt` (41) - Notifications pushed to the phone.
+- `core:model · commonMain · ReadableNames.kt` (59) - What the server calls a person whose account was erased (crates/server/src/erase.rs).
 - `core:model · commonMain · Settings.kt` (40) - What a person chooses for themself.
 - `core:model · commonMain · SharedContent.kt` (28) - What another app hands to Tracklet to make an issue of.
 - `core:model · commonMain · Text.kt` (47) - What a line of rich text is.
@@ -934,6 +935,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:presentation · commonMain · PageWords.kt` (112) - What an issue's page, its editors and a project's page offer and how they say it.
 - `core:presentation · commonMain · PropertyOptions.kt` (186) - The choices of each property of an issue, as the issue page and the new issue sheet offer them.
 - `core:presentation · commonMain · SharedWords.kt` (5297) - What the code both phone apps share says, in the device's language.
+- `core:presentation · commonMain · ShortName.kt` (4) - A person's first name, as a chip says it. The words for a deleted account are not a name to cut.
 - `core:presentation · commonMain · Spoken.kt` (20) - Which of [LANGUAGES] to speak: the first the device asks for, else English.
 - `core:presentation · commonMain · TextBlocks.kt` (97) - The pieces a text is drawn in: single lines, and the runs of lines that make one thing.
 - `core:presentation · commonMain · TextMedia.kt` (19) - What a text shows that is not in it. The app provides it; without it, names stand in.
@@ -964,7 +966,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:browse · commonMain · BrowseViewModel.kt` (286) - The lists the switcher leads to.
 - `feature:browse · commonMain · ProjectArrangement.kt` (135) - The headings a table of projects can stand under.
 - `feature:compose · androidMain · Drafts.kt` (104) - The draft of a new issue, as a page of a wide window: take it up or throw it away.
-- `feature:compose · androidMain · NewIssueScreen.kt` (367) - The new issue sheet: close, team and send over a title and a description.
+- `feature:compose · androidMain · NewIssueScreen.kt` (368) - The new issue sheet: close, team and send over a title and a description.
 - `feature:compose · commonMain · ComposeModule.kt` (10)
 - `feature:compose · commonMain · DraftsViewModel.kt` (38) - The draft of a new issue left on the phone, if there is one with something in it.
 - `feature:compose · commonMain · KeptDrafts.kt` (57) - A file chosen for a new issue; what it holds is kept under `id`.
@@ -997,7 +999,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:issues · androidMain · Peek.kt` (61) - The quick look at an issue that Space gives on a wide window: the facts, and Enter to open it.
 - `feature:issues · androidMain · Activity.kt` (279) - A recorded change, on the line that joins the changes.
 - `feature:issues · androidMain · CommentBar.kt` (150) - The comment bar: a floating field, with the send button once there is something to send.
-- `feature:issues · androidMain · Head.kt` (300) - The identifier, the title, which is changed by touching it, and the issue this one is part of.
+- `feature:issues · androidMain · Head.kt` (301) - The identifier, the title, which is changed by touching it, and the issue this one is part of.
 - `feature:issues · androidMain · IssuePageScreen.kt` (430) - What the page can lead to.
 - `feature:issues · androidMain · Moderation.kt` (151) - What can be done with a comment someone else wrote.
 - `feature:issues · androidMain · Overlays.kt` (166) - The card over the page, when one is open.
@@ -1041,7 +1043,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `feature:settings · androidMain · SettingsScreen.kt` (211) - Everything the settings can ask for.
 - `feature:settings · androidMain · SubscriptionPage.kt` (48) - The account's plan and what is left of it, to read only.
 - `feature:settings · commonMain · CrashWords.kt` (9) - What the settings say about crash reports, the same on both phones (docs/sentry.md).
-- `feature:settings · commonMain · DeletionWords.kt` (47) - What the page that deletes the account says, the same on both phones.
+- `feature:settings · commonMain · DeletionWords.kt` (45) - What the page that deletes the account says, the same on both phones.
 - `feature:settings · commonMain · SettingsModule.kt` (8)
 - `feature:settings · commonMain · SettingsViewModel.kt` (409) - The pages of the settings.
 - `iosApp/ShareExtension/ShareViewController.swift` (167) - The group the app and this extension both belong to.
@@ -1121,7 +1123,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `shared · androidMain · AndroidReporter.kt` (76) - Crash reports on Android: Sentry's Android SDK, set up to send errors and nothing else.
 - `shared · commonMain · PushBridge.kt` (41) - What the platforms' parts of push say to the shared code and hear from it: iOS from Swift, the
 - `shared · commonMain · Shell.kt` (59) - What both apps' frames around the screens decide the same way.
-- `shared · commonMain · Start.kt` (105) - Everything the app is made of, but for what the platform gives.
+- `shared · commonMain · Start.kt` (119) - Everything the app is made of, but for what the platform gives.
 - `shared · commonMain · CrashReports.kt` (100) - Crash reports from the phone to Sentry (docs/sentry.md): errors only, from official builds,
 - `shared · commonMain · Scrub.kt` (285) - The `before_send` rules every Tracklet reporter shares (docs/sentry.md, "What leaves a device"),
 - `shared · commonMain · Throttle.kt` (66) - Events of one kind per window. The server's and the Mac app's throttle has the same numbers.

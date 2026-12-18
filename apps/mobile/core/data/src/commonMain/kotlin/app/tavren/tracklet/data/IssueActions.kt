@@ -4,6 +4,7 @@ import app.tavren.tracklet.model.Change
 import app.tavren.tracklet.model.DescriptionVersionDetail
 import app.tavren.tracklet.model.IssueLink
 import app.tavren.tracklet.model.Milestone
+import app.tavren.tracklet.model.ReadableNames
 import app.tavren.tracklet.model.RelationKind
 import app.tavren.tracklet.model.Reminder
 import app.tavren.tracklet.network.TrackletApi
@@ -51,7 +52,8 @@ class DefaultIssueActions(
     private val api: TrackletApi,
     private val places: Places,
     private val fetches: Fetches,
-    private val outbox: Outbox
+    private val outbox: Outbox,
+    private val readable: ReadableNames = ReadableNames()
 ) : IssueActions {
     override suspend fun archive(issueId: String, archived: Boolean) =
         outbox.add(Change.ArchiveIssue(issueId, archived))
@@ -79,7 +81,7 @@ class DefaultIssueActions(
 
     override suspend fun descriptionVersion(issueId: String, versionId: String): DescriptionVersionDetail {
         val place = places.require()
-        return fetches.owned { api.descriptionVersion(place.workspace, issueId, versionId) }
+        return readable.version(fetches.owned { api.descriptionVersion(place.workspace, issueId, versionId) })
     }
 
     @OptIn(ExperimentalUuidApi::class)

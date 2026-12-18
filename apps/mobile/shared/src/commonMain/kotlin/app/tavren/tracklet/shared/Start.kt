@@ -20,8 +20,10 @@ import app.tavren.tracklet.feature.search.searchModule
 import app.tavren.tracklet.feature.settings.settingsModule
 import app.tavren.tracklet.model.AppInfo
 import app.tavren.tracklet.model.AppLink
+import app.tavren.tracklet.model.ReadableNames
 import app.tavren.tracklet.model.SharedContent
 import app.tavren.tracklet.model.Vault
+import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.shared.crash.CrashReports
 import app.tavren.tracklet.shared.crash.follow
 import app.tavren.tracklet.shared.crash.platformReporter
@@ -34,9 +36,21 @@ import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
 import org.koin.mp.KoinPlatformTools
 
+// What the data layer says in its own words, in the device's language.
+internal val wordsModule = module { single { ReadableNames { SharedWords.deleteDeletedUser } } }
+
 /** Everything the app is made of, but for what the platform gives. */
-internal val appModules =
-    listOf(dataModule, authModule, issuesModule, composeModule, inboxModule, searchModule, browseModule, settingsModule)
+internal val appModules = listOf(
+    wordsModule,
+    dataModule,
+    authModule,
+    issuesModule,
+    composeModule,
+    inboxModule,
+    searchModule,
+    browseModule,
+    settingsModule
+)
 
 /**
  * Wire the app together, once per process, and take up the kept session. Platforms give the place

@@ -56,6 +56,7 @@ import app.tavren.tracklet.presentation.SharedWords
 import app.tavren.tracklet.presentation.estimateLabel
 import app.tavren.tracklet.presentation.formatDay
 import app.tavren.tracklet.presentation.label
+import app.tavren.tracklet.presentation.shortName
 import app.tavren.tracklet.presentation.unset
 
 /** The identifier, the title, which is changed by touching it, and the issue this one is part of. */
@@ -185,7 +186,7 @@ internal fun Properties(issue: Issue, directory: Directory, milestones: List<Mil
         Chip(
             SharedWords.pageField(IssueProperty.Assignee.title, assignee?.name ?: SharedWords.pageNone),
             pick(IssueProperty.Assignee),
-            label = assignee?.name?.substringBefore(' ') ?: SharedWords.pageAssign,
+            label = assignee?.name?.let(::shortName) ?: SharedWords.pageAssign,
             quiet = assignee == null
         ) {
             if (assignee != null) Avatar(assignee, size = 20.dp) else Mark(TrackletIcons.Person)

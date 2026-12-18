@@ -3,10 +3,12 @@ package app.tavren.tracklet.data
 import app.tavren.tracklet.database.Kept
 import app.tavren.tracklet.model.AvatarLook
 import app.tavren.tracklet.model.Directory
+import app.tavren.tracklet.model.ReadableNames
 import app.tavren.tracklet.network.TrackletApi
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /** The names of the workspace: teams, statuses, people, labels and plans. */
 interface DirectoryRepository {
@@ -30,9 +32,12 @@ interface DirectoryRepository {
 class DefaultDirectoryRepository(
     private val api: TrackletApi,
     private val places: Places,
-    private val fetches: Fetches
+    private val fetches: Fetches,
+    private val names: ReadableNames = ReadableNames()
 ) : DirectoryRepository {
-    override val directory = places.watch<Directory?>(null) { it.store.directory() }
+    override val directory = places.watch<Directory?>(null) { place ->
+        place.store.directory().map { kept -> kept?.let(names::directory) }
+    }
 
     override suspend fun refresh(force: Boolean) = fetches.refresh(Kept.DIRECTORY, Fresh.DIRECTORY, force) { place ->
         place.store.saveDirectory(api.directory(place.workspace), fetches.time())
