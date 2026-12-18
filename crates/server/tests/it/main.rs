@@ -64,6 +64,7 @@ mod presence;
 mod previews;
 mod project_changes;
 mod prompt_attacks;
+mod public_pages;
 mod push;
 mod recap;
 mod recurring_preview;
