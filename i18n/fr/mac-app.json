@@ -97,6 +97,7 @@
   "mac.app.views": "Vues",
   "mac.app.links": "Liens",
   "mac.app.changeRejected": "Modification refusée : {reason}",
+  "mac.app.unsentKept": "Modifications non envoyées, conservées sur ce Mac : {count}",
   "mac.app.onlyTheCreatorDeletes": "Seule la personne qui l’a créé, ou un administrateur, peut le supprimer",
   "mac.app.issuesDeletedOne": "1 ticket supprimé",
   "mac.app.issuesDeletedOther": "{count} tickets supprimés",

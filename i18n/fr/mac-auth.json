@@ -34,5 +34,5 @@
   "auth.banner.alreadySignedIn": "Vous êtes déjà connecté. Le lien de connexion a été ignoré.",
   "auth.banner.sessionExpired": "Votre session a expiré. Reconnectez-vous.",
   "auth.banner.loggedOut": "Vous êtes déconnecté.",
-  "auth.banner.loggedOutUnsent": "Déconnecté. Les modifications non envoyées restent sur cet ordinateur et seront synchronisées à votre prochaine connexion."
+  "auth.banner.loggedOutUnsent": "Déconnecté. Les modifications non envoyées restent sur cet ordinateur."
 }

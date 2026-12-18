@@ -213,6 +213,7 @@ impl Tracklet {
             subs_moved: false,
         };
         me_.rebuild_query(cx);
+        me_.show_sync_notices();
         me_
     }
 }
