@@ -32,6 +32,7 @@ const REFUSALS: Record<string, Key> = {
   "name must be 1..=120 chars": "refused.nameLength",
   "title too long": "refused.titleLong",
   "title must not be empty": "refused.titleEmpty",
+  "a recurring issue needs a title": "refused.titleEmpty",
   "a comment must be 1..=20000 chars": "refused.commentLength",
   "a comment must be 1 to 64000 bytes": "refused.commentLong",
   "the text is too long": "refused.textLong",
