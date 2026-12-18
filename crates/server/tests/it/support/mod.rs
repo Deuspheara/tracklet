@@ -349,6 +349,49 @@ impl Socket {
         }
     }
 
+    /// Send all of `txs` without waiting; as many answers, in the order they came.
+    pub async fn pipeline(&mut self, txs: &[protocol::Transaction]) -> Vec<ServerMsg> {
+        self.send_all(txs).await;
+        let mut answers = vec![];
+        while answers.len() < txs.len() {
+            match self.answer().await {
+                Some(m) => answers.push(m),
+                None => panic!("{} answers of {}", answers.len(), txs.len()),
+            }
+        }
+        answers
+    }
+
+    pub async fn send_all(&mut self, txs: &[protocol::Transaction]) {
+        for tx in txs {
+            let frame = self.codec.encode(&ClientMsg::Tx(tx.clone())).unwrap();
+            self.socket
+                .send(Message::Binary(frame.into()))
+                .await
+                .unwrap();
+        }
+    }
+
+    /// The next answer to a transaction; `None` once the connection is closed. Panics when it
+    /// stays open and silent.
+    pub async fn answer(&mut self) -> Option<ServerMsg> {
+        loop {
+            let frame = tokio::time::timeout(Duration::from_secs(10), self.socket.next())
+                .await
+                .expect("no answer, and the connection is still open");
+            match frame {
+                Some(Ok(Message::Binary(b))) => {
+                    let m = self.codec.decode::<ServerMsg>(&b).unwrap();
+                    if matches!(m, ServerMsg::Ack { .. } | ServerMsg::Nack { .. }) {
+                        return Some(m);
+                    }
+                }
+                Some(Ok(Message::Close(_))) | Some(Err(_)) | None => return None,
+                Some(Ok(_)) => {}
+            }
+        }
+    }
+
     pub async fn rejected_within(&mut self, wait: Duration, why: RejectReason) -> bool {
         while let Some(m) = self.next(wait).await {
             if let ServerMsg::Reject { reason, .. } = m {
