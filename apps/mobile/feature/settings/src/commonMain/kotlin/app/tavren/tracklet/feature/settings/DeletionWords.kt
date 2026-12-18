@@ -7,6 +7,8 @@ import app.tavren.tracklet.model.WorkspaceFate
 import app.tavren.tracklet.presentation.SharedWords
 
 object DeletionWords {
+    private const val SERVER_DELETED_NAME = "Deleted user"
+
     /** What goes, a line each; nothing is listed that there is none of. */
     fun goes(preview: DeletionPreview): List<String> = buildList {
         val goes = preview.goes
@@ -18,7 +20,10 @@ object DeletionWords {
         preview.workspaces.filter { it.personalRows > 0 }.forEach { add(SharedWords.deleteRows(it.name)) }
     }
 
-    fun stays(preview: DeletionPreview): String = SharedWords.deleteStayWords(preview.deletedName)
+    fun stays(preview: DeletionPreview): String = SharedWords.deleteStayWords(shown(preview.deletedName))
+
+    /** The server writes the name of a deleted account in English; any other name is left as it is. */
+    private fun shown(name: String): String = if (name == SERVER_DELETED_NAME) SharedWords.deleteDeletedUser else name
 
     fun handover(workspace: WorkspaceFate): String = SharedWords.deleteOnlyOwner(
         workspace.name,
