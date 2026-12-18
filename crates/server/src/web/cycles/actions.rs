@@ -58,7 +58,7 @@ pub async fn start_cycle(
     Json(b): Json<CycleStart>,
 ) -> ApiResult<axum::http::StatusCode> {
     let next = cycle_row(&ws, p.cycle)?;
-    let today = writers_date(ws.now_ms(), b.today)?;
+    let today = writers_date(ws.now_ms(), b.today);
     if next.int("starts_at") <= today {
         return Err(ApiError::bad("this cycle has already started"));
     }

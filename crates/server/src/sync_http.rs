@@ -1,5 +1,6 @@
 //! Sync endpoints: WebSocket gateway, streaming bootstrap, range (gap repair), batch (lazy load).
 use crate::authz;
+use crate::sync_room::Room;
 use crate::{error::*, hub::HubEvent, state::*};
 use axum::{
     Router,
@@ -103,6 +104,15 @@ async fn recv_frame(sock: &mut WebSocket) -> Option<Bytes> {
 
 fn decode(st: &AppState, frame: &[u8]) -> Result<ClientMsg, ()> {
     st.engine.codec.decode::<ClientMsg>(frame).map_err(|_| ())
+}
+
+/// The answer a change will get: the engine's, or the refusal its room came with.
+fn submit(session: &Session, tx: Transaction, room: Room) -> InFlight {
+    if let Some(error) = room.refused {
+        let (tx_id, error) = (tx.tx_id, error.to_string());
+        return Box::pin(std::future::ready(vec![ServerMsg::Nack { tx_id, error }]));
+    }
+    Box::pin(session.submit_tx_held(tx, Box::new(room)))
 }
 
 /// Send the answers of everything queued; `false` once the socket is gone.
@@ -277,7 +287,7 @@ async fn run_gateway(sock: &mut WebSocket, st: &AppState, ws: Uuid) {
                             return reject_unauthorized(sock, st).await;
                         }
                         for (t, room) in burst {
-                            inflight.push_back(Box::pin(session.submit_tx_held(t, Box::new(room))));
+                            inflight.push_back(submit(&session, t, room));
                         }
                         // Too fast is slowed down, never refused: installed apps drop a refused
                         // change. Not reading meanwhile pushes back on the sender.
@@ -304,9 +314,7 @@ async fn run_gateway(sock: &mut WebSocket, st: &AppState, ws: Uuid) {
                             }
                             if let Ok(ClientMsg::Tx(mut t)) = decode(st, &frame) {
                                 match st.sync_room.take(ctx.user_id, &mut t) {
-                                    Some(room) => inflight.push_back(Box::pin(
-                                        session.submit_tx_held(t, Box::new(room)),
-                                    )),
+                                    Some(room) => inflight.push_back(submit(&session, t, room)),
                                     None => full = true,
                                 }
                             }

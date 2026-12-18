@@ -61,14 +61,6 @@ async fn cycles_are_listed_with_their_progress(pool: PgPool) {
     // Started early, the next one cuts the running one short.
     let next = text(&rolled["cycle_id"]);
     let start = act(format!("{next}/start"));
-    // A date that cannot be the caller's own writes nothing.
-    for far in [0, today - 30, today + 5] {
-        let (status, _) = s
-            .ada
-            .call(Method::POST, &start, Some(json!({ "today": far })))
-            .await;
-        assert_eq!(status, 400, "{far}");
-    }
     let (status, _) = s
         .ada
         .call(Method::POST, &start, Some(json!({ "today": first })))
@@ -76,7 +68,8 @@ async fn cycles_are_listed_with_their_progress(pool: PgPool) {
     assert_eq!(status, 400);
     let (status, _) = s
         .ada
-        .call(Method::POST, &start, Some(json!({ "today": today })))
+        // A client whose clock is off is served, counting from the server's day.
+        .call(Method::POST, &start, Some(json!({ "today": today + 5 })))
         .await;
     assert_eq!(status, 204);
     let listed = s.ada.get(&path).await;
@@ -380,14 +373,16 @@ fn the_committed_description_is_the_servers() {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
-async fn a_far_date_starts_no_series(pool: PgPool) {
+async fn a_far_date_gives_way_to_the_servers(pool: PgPool) {
     let srv = serve(pool).await;
     let s = seeded(&srv).await;
-    let issue = s.issue("Water the plants", 2).await;
-    let path = format!("{}/issues/{}/repeat", s.base, text(&issue["id"]));
-    for far in [0, today() - 30, today() + 30] {
+    for far in [0, today() - 30, today() + 30, i64::MAX, i64::MIN] {
+        let issue = s.issue("Water the plants", 2).await;
+        let path = format!("{}/issues/{}/repeat", s.base, text(&issue["id"]));
         let body = json!({ "unit": 1, "every": 1, "today": far });
-        let (status, _) = s.ada.call(Method::POST, &path, Some(body)).await;
-        assert_eq!(status, 400, "{far}");
+        let (status, made) = s.ada.call(Method::POST, &path, Some(body)).await;
+        assert_eq!(status, 200, "{far}: {made}");
+        let due = made["issue"]["due_on"].as_i64().expect("a due date");
+        assert!((today() - 1..=today() + 40).contains(&due), "{far}: {due}");
     }
 }

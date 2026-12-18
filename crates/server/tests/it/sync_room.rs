@@ -95,3 +95,42 @@ async fn what_waits_for_the_engine_is_bounded_and_none_of_it_is_lost(pool: PgPoo
         .await;
     assert!(teams.to_string().contains("\"Renamed\""), "{teams}");
 }
+
+/// Closing instead would have the client send it again for ever.
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_change_that_can_never_be_taken_is_answered(pool: PgPool) {
+    let (srv, mail) = server(pool.clone(), |_| {}).await;
+    let token = srv.sign_in(&mail, "ada@room.test").await;
+    let (status, made) = srv
+        .call(
+            reqwest::Method::POST,
+            "/workspaces",
+            Some(&token),
+            Some(json!({ "name": "room", "slug": "room", "team_name": "Eng", "team_key": "ENG" })),
+        )
+        .await;
+    assert_eq!(status, 200, "{made}");
+    let ws: Uuid = text(&made["id"]).parse().unwrap();
+    let team: Uuid = text(&made["team_id"]).parse().unwrap();
+    let tip: i64 =
+        sqlx::query_scalar("SELECT last_sync_id FROM workspace_sync_state WHERE workspace_id = $1")
+            .bind(ws)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    let mut wide = rename(team, "Wide");
+    if let Op::Update { fields, .. } = &mut wide.ops[0] {
+        fields.extend((0..700_000).map(|i| (i.to_string(), Value::Null)));
+    }
+    let txs = [wide, rename(team, "Renamed")];
+    let mut socket = srv.live_socket(ws, &token, tip).await;
+    socket.send_all(&txs).await;
+    match socket.answer().await {
+        Some(ServerMsg::Nack { tx_id, .. }) => assert_eq!(tx_id, txs[0].tx_id),
+        other => panic!("{other:?}"),
+    }
+    match socket.answer().await {
+        Some(ServerMsg::Ack { tx_id, .. }) => assert_eq!(tx_id, txs[1].tx_id),
+        other => panic!("{other:?}"),
+    }
+}

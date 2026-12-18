@@ -17,13 +17,16 @@ use uuid::Uuid;
 
 pub const DAY_MS: i64 = 86_400_000;
 
-/// The caller's date, when a write counts from it: a day either side of the server's covers every
-/// time zone, and anything else would be stored as it is.
-pub fn writers_date(now_ms: i64, today: i64) -> ApiResult<i64> {
-    if today.abs_diff(now_ms.div_euclid(DAY_MS)) > 1 {
-        return Err(ApiError::bad("today must be the caller's date"));
+/// The date a write counts from for a caller whose date is `today`: theirs within a day of the
+/// server's, which covers every time zone, else the server's. A device with a wrong clock is not
+/// refused, and its date is never stored.
+pub fn writers_date(now_ms: i64, today: i64) -> i64 {
+    let server = now_ms.div_euclid(DAY_MS);
+    if today.abs_diff(server) > 1 {
+        server
+    } else {
+        today
     }
-    Ok(today)
 }
 
 /// Which part of the workflow a list shows.
@@ -273,5 +276,21 @@ fn recent(completed: Completed, age_ms: i64) -> bool {
         Completed::Week => days <= 7,
         Completed::Month => days <= 30,
         Completed::None => false,
+    }
+}
+
+#[cfg(test)]
+mod writers_date_tests {
+    use super::*;
+
+    #[test]
+    fn a_callers_own_day_is_kept_and_a_far_one_gives_way() {
+        let now = 100 * DAY_MS;
+        for near in [99, 100, 101] {
+            assert_eq!(writers_date(now, near), near);
+        }
+        for far in [i64::MIN, 0, 98, 102, i64::MAX] {
+            assert_eq!(writers_date(now, far), 100, "{far}");
+        }
     }
 }
