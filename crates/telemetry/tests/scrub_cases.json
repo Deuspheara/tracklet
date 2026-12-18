@@ -1042,6 +1042,29 @@
           ]
         }
       }
+    },
+    {
+      "name": "shortened IPv6 addresses",
+      "event": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "from 2001:db8::1 refused, [fe80::a1b2:3]:443, ::1 and 2001:db8:1::, then peer 2001:db8::1: reset, 1:2:3:4::5; std::io::Error at src/x.rs:12:5, Add::add at 12:30:45, db::cafe, ::ffff:192.0.2.7"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "exception": {
+          "values": [
+            {
+              "type": "Error",
+              "value": "from [ip] refused, [[ip]]:443, [ip] and [ip], then peer [ip]: reset, [ip]; std::io::Error at src/x.rs:12:5, Add::add at 12:30:45, db::cafe, ::ffff:[ip]"
+            }
+          ]
+        }
+      }
     }
   ]
 }

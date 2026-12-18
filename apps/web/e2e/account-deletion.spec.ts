@@ -81,7 +81,9 @@ test("a workspace of one is ticked to go, and one without another owner stops th
 
   await toDeletion(owner.page, slug);
   const fate = owner.page.getByRole("region", { name: "Your workspaces" });
-  await expect(fate.getByText(/only member: it is deleted with your account/)).toBeVisible();
+  await expect(
+    fate.getByText(/are deleted with your account, including what former members added there/),
+  ).toBeVisible();
   // It goes with the account (TRK-195), once it is ticked.
   await expect(owner.page.getByRole("status")).toContainText("Tick each workspace");
   await expect(owner.page.getByRole("button", { name: "Send code" })).toBeDisabled();
