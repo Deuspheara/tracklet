@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { errorMessage } from "@/api/errors";
 import { followLinkMutation, peekLinkMutation } from "@/api/generated/@tanstack/react-query.gen";
+import { offerPasskey } from "@/features/passkeys/offer";
 import { sessionQuery } from "@/features/session/session";
 import { t } from "@/i18n";
 import { AUTH_BUTTON, AuthCard, Problem } from "./auth-card";
@@ -51,6 +52,7 @@ export function SignInLinkPage({
                 {
                   onSuccess: (session) => {
                     dropSignInToken();
+                    offerPasskey();
                     client.setQueryData(sessionQuery().queryKey, session);
                     onDone();
                   },

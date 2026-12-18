@@ -35,7 +35,8 @@ export default defineConfig({
         DATABASE_URL: database,
         DEV_AUTH: "1",
         BIND_ADDR: "127.0.0.1:8097",
-        PUBLIC_URL: api,
+        // A name, not a number, or there are no passkeys: e2e/passkeys.spec.ts opens `localhost`.
+        PUBLIC_URL: "http://localhost:8097",
         // The sign-in test asks for a mail on every run.
         AUTH_MAIL_PER_IP: "1000",
         AUTH_VERIFY_PER_IP: "1000",

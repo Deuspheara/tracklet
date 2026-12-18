@@ -147,6 +147,10 @@ this server holds and answers for it: {contact}.</p>\
 projects, files and photos, and the history of changes to them.</li>\
 <li>Your signed-in devices (their name and when they were last used) and the keys you make for \
 other tools.</li>\
+<li>If you add a passkey, its public key and identifier, the name of the passkey (first taken \
+from your browser and system, for example \u{201c}Safari on iPhone\u{201d}), and when it was added and \
+last used. Your fingerprint, face, screen lock code and the private key stay on your device or in \
+your password manager and are never sent to the server.</li>\
 <li>If you turn notifications on, the token Apple or Google gives your phone, and what you chose \
 to be told.</li>\
 <li>To slow down guessing at sign-in codes, counts of attempts by network address and by email \
