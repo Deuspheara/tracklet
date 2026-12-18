@@ -11,7 +11,7 @@ import kotlinx.serialization.Serializable
 
 /** A file chosen for a new issue; what it holds is kept under `id`. */
 @Serializable
-data class DraftFile(val id: String, val name: String)
+data class DraftFile(val id: String, val name: String, val size: Long = 0)
 
 /** A new issue as it is written down on the phone. */
 @Serializable

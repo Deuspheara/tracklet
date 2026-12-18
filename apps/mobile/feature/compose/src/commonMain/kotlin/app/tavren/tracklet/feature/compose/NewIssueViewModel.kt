@@ -171,6 +171,13 @@ class NewIssueViewModel(
         draft.update { Draft(teamId = it.teamId) }
     }
 
+    /** What a picked file holds, for its thumbnail; null when it cannot be read. */
+    suspend fun fileBytes(id: String): ByteArray? = try {
+        kept.file(id)
+    } catch (_: TrackletException) {
+        null
+    }
+
     fun on(event: NewIssueEvent) {
         when (event) {
             is NewIssueEvent.Pick -> draft.update { it.copy(picking = event.property) }
@@ -234,7 +241,7 @@ class NewIssueViewModel(
             draft.update { it.copy(failure = Failure.Refused(refusal)) }
             return
         }
-        val file = DraftFile(Uuid.random().toString(), name)
+        val file = DraftFile(Uuid.random().toString(), name, bytes.size.toLong())
         viewModelScope.launch {
             attempt {
                 kept.keepFile(file.id, bytes)
