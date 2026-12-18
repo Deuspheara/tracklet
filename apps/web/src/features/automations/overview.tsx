@@ -99,8 +99,7 @@ export function Overview({ teamId }: { teamId: string }) {
     toggle: admin
       ? {
           checked: joining[which],
-          change: (on) =>
-            send(put("cycle_auto_add", { team_id: teamId, ...joining, [which]: on })),
+          change: (on) => send(put("cycle_auto_add", { team_id: teamId, ...joining, [which]: on })),
         }
       : undefined,
   });
@@ -123,9 +122,7 @@ export function Overview({ teamId }: { teamId: string }) {
     {
       key: "cycles",
       title: t("automations.createCycles"),
-      detail: creating
-        ? t("admin.workflow.everyWeeks", { count: rule.cadence_weeks })
-        : undefined,
+      detail: creating ? t("admin.workflow.everyWeeks", { count: rule.cadence_weeks }) : undefined,
       state: inherits ? "parent" : byMac(creating),
     },
     {
@@ -158,8 +155,7 @@ export function Overview({ teamId }: { teamId: string }) {
       toggle: admin
         ? {
             checked: triage.enabled,
-            change: (enabled) =>
-              send(put("team_triage", { team_id: teamId, ...triage, enabled })),
+            change: (enabled) => send(put("team_triage", { team_id: teamId, ...triage, enabled })),
           }
         : undefined,
     },
@@ -176,10 +172,7 @@ export function Overview({ teamId }: { teamId: string }) {
   ];
 
   return (
-    <Section
-      title={t("automations.overview")}
-      description={t("automations.overview.description")}
-    >
+    <Section title={t("automations.overview")} description={t("automations.overview.description")}>
       <List empty={t("common.loading")}>
         {(ready ? lines : []).map((line) => (
           <Row key={line.key}>
