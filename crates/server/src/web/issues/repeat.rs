@@ -5,6 +5,7 @@ use super::create::Repeat;
 use super::detail::{IssuePath, detail};
 use super::dto::IssueDetail;
 use super::present;
+use super::select::writers_date;
 use crate::error::*;
 use crate::web::common::ErrorBody;
 use crate::web::rich;
@@ -47,11 +48,12 @@ pub async fn repeat_issue(
     let team_id = issue
         .id_field("team_id")
         .ok_or_else(|| ApiError::not_found("issue not found"))?;
+    let today = writers_date(ws.now_ms(), b.today)?;
     let Repeat { unit, every } = b.schedule;
     let held = issue.get("due_date").and_then(Value::as_int);
     let due = held
-        .filter(|day| *day >= b.today)
-        .unwrap_or_else(|| recurrence::next_occurrence(b.today, unit, every, b.today));
+        .filter(|day| *day >= today)
+        .unwrap_or_else(|| recurrence::next_occurrence(today, unit, every, today));
     let lines = rich::read(present::stored(issue, "description"));
     let rule = RecurringIssue {
         id: Uuid::now_v7(),

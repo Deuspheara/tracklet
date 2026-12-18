@@ -64,6 +64,7 @@ pub mod signin_page;
 pub mod snapshots;
 pub mod state;
 pub mod sync_http;
+mod sync_room;
 pub mod telemetry;
 pub mod throttle;
 pub mod usage;
@@ -221,6 +222,7 @@ pub fn state_from_pool(
         hub,
         bus,
         limiter,
+        sync_room: Default::default(),
         mailer,
         metrics,
         blobs,

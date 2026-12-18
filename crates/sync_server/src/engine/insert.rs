@@ -42,6 +42,12 @@ impl Work<'_> {
         if model == ModelKind::IssueTrash {
             f.insert("deleted_at".into(), Value::Int(self.ts));
         }
+        // A creation time is the device's (work made offline keeps it), but no earlier than 1970
+        // and no later than a day past the server's clock: charts walk from the earliest one.
+        // Moved, never refused: an app that was offline must not lose what it made.
+        if let Some(Value::Int(at)) = f.get_mut("created_at") {
+            *at = (*at).clamp(0, self.ts + 86_400_000);
+        }
         validate_fields(model, &f, true)?;
         match model {
             // Users, teams, the workspace and its role groups share one id space for sync

@@ -17,6 +17,15 @@ use uuid::Uuid;
 
 pub const DAY_MS: i64 = 86_400_000;
 
+/// The caller's date, when a write counts from it: a day either side of the server's covers every
+/// time zone, and anything else would be stored as it is.
+pub fn writers_date(now_ms: i64, today: i64) -> ApiResult<i64> {
+    if today.abs_diff(now_ms.div_euclid(DAY_MS)) > 1 {
+        return Err(ApiError::bad("today must be the caller's date"));
+    }
+    Ok(today)
+}
+
 /// Which part of the workflow a list shows.
 #[derive(Clone, Copy, Default, Deserialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -130,6 +139,16 @@ pub struct Selection<'a> {
     pub times: Arc<Times>,
 }
 
+impl ListParams {
+    /// The reader's date in days: never more than a day from the server's, whatever is sent,
+    /// as what is worked out from it grows with the distance.
+    pub(super) fn date(&self, now_ms: i64) -> i64 {
+        let server = now_ms.div_euclid(DAY_MS);
+        self.today
+            .map_or(server, |day| day.clamp(server - 1, server + 1))
+    }
+}
+
 /// The issues the parameters admit, in no particular order. Facts a grouping needs are read
 /// when `grouped_by` names it.
 pub fn select<'a>(
@@ -157,7 +176,7 @@ pub fn select<'a>(
     let context = Context {
         me: ws.user_id(),
         now_ms,
-        today: params.today.unwrap_or_else(|| now_ms.div_euclid(DAY_MS)),
+        today: params.date(now_ms),
         state_kinds: &state_kinds,
         state_since: &times.since,
         facts: &facts,
