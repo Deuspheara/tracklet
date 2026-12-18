@@ -12,6 +12,7 @@ use super::budget;
 use super::calls;
 use super::limits::Limit;
 use super::recap::{self, REPORT};
+use super::retention;
 use super::runs::{self, call_id};
 use super::settings;
 use crate::billing::cost_credits;
@@ -38,7 +39,7 @@ pub(super) async fn list(
     let settings = settings::load(&st, ws).await?;
     let chats: Vec<J> = chats
         .into_iter()
-        .map(|c| json!({ "id": c.id, "title": c.title, "status": c.status, "used_at": c.used }))
+        .map(|c| json!({ "id": c.id, "title": retention::or_gone(c.title), "status": c.status, "used_at": c.used }))
         .collect();
     Ok(Json(json!({
         "chats": chats,
@@ -143,7 +144,7 @@ fn turn(
         .collect();
     let live = live_blocks(r.live.as_ref(), known);
     json!({
-        "id": r.id, "prompt": r.prompt, "status": r.status,
+        "id": r.id, "prompt": retention::or_gone(r.prompt), "status": r.status,
         "problem": budget::shown_problem(r.problem),
         "stopped_by": r.stopped_by, "created_at": r.created,
         "cost_micro_usd": r.cost_micro_usd,
