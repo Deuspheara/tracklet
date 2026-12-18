@@ -17,6 +17,7 @@ struct RichText: View {
         }
         .font(font)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .opensAttachedFiles()
     }
 
     @ViewBuilder
@@ -46,7 +47,8 @@ func styled(_ spans: [Span]) -> AttributedString {
         }
         if !intent.isEmpty { piece.inlinePresentationIntent = intent }
         if span.mention != nil { piece.foregroundColor = Palette.accent }
-        if let link = span.link, link.hasPrefix("https://") || link.hasPrefix("http://"),
+        if let link = span.link,
+           link.hasPrefix("https://") || link.hasPrefix("http://") || attachedFile(link: link) != nil,
            let url = URL(string: link) {
             piece.link = url
             piece.foregroundColor = Palette.textLink
@@ -93,7 +95,12 @@ private struct RichLine: View {
         case .divider: Divider()
         case .image: Picture(line: line)
         case .detail: words.foregroundStyle(.secondary).padding(.leading, indent)
-        default: words
+        default:
+            if let file = loneFile(line: line) {
+                FileCard(link: file, words: line.text)
+            } else {
+                words
+            }
         }
     }
 
@@ -221,7 +228,7 @@ private struct Picture: View {
 }
 
 /// Pictures stay in memory only: attached files are private, and are not left on the phone.
-private enum Pictures {
+enum Pictures {
     nonisolated(unsafe) static let shared = NSCache<NSString, UIImage>()
     static let session = URLSession(configuration: .ephemeral)
 }

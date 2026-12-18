@@ -4,6 +4,7 @@ package app.tavren.tracklet.presentation
 import app.tavren.tracklet.model.Line
 import app.tavren.tracklet.model.LineKind
 import app.tavren.tracklet.model.Span
+import app.tavren.tracklet.model.attachedFile
 
 sealed interface TextBlock {
     data class Single(val line: Line, val number: Int) : TextBlock
@@ -82,6 +83,14 @@ fun blocks(lines: List<Line>): List<TextBlock> {
         index += taken
     }
     return blocks
+}
+
+/** The attached file a line holds and nothing else: it is shown as a card rather than as words. */
+fun loneFile(line: Line): String? {
+    if (line.kind != LineKind.Paragraph) return null
+    val said = line.spans.filter { it.text.isNotBlank() }
+    val link = said.firstOrNull()?.link ?: return null
+    return link.takeIf { attachedFile(link) != null && said.all { it.link == link } }
 }
 
 /** The share of the text's width a picture is asked to take: `#50` at the end of its link. */
