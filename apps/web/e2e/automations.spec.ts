@@ -36,24 +36,45 @@ test("a rule can be tried with typed values, and nothing is saved", async ({ pag
   await expect(page.getByText(/^Would close/)).toHaveCount(0);
 });
 
-test("a preview says how many issues it does not show", async ({ page }) => {
-  const issue = {
-    id: "00000000-0000-7000-8000-000000000001",
-    identifier: "ENG-9999",
-    title: "An issue gone quiet",
-    state_id: "00000000-0000-7000-8000-000000000002",
-  };
-  await page.route("**/automation/preview", (route) =>
-    route.fulfill({
+const issue = (n: number) => ({
+  id: `00000000-0000-7000-8000-00000000000${n}`,
+  identifier: `ENG-999${n}`,
+  title: "An issue gone quiet",
+  state_id: "00000000-0000-7000-8000-000000000000",
+});
+
+test("a preview shows it is loading, then announces what it cannot show", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/automation/preview", async (route) => {
+    await held;
+    await route.fulfill({
       json: {
-        close: { total: 4, hidden: 3, examples: [issue] },
-        archive: { total: 0, hidden: 0, examples: [] },
+        // Every affected issue hidden, then only some of them.
+        close: { total: 3, hidden: 3, examples: [] },
+        archive: { total: 23, hidden: 1, examples: [1, 2, 3, 4, 5].map(issue) },
       },
-    }),
-  );
+    });
+  });
   await page.goto("/demo/settings/automations?team=ENG");
   await page.getByRole("button", { name: "Try without changing anything" }).click();
+  // Screen readers only announce what appears inside a region that was already there.
+  const announced = page
+    .getByRole("region", { name: "Issues", exact: true })
+    .locator('[aria-live="polite"]');
+  await expect(announced).toHaveCSS("display", "flex");
   await page.getByRole("button", { name: "Preview" }).click();
-  await expect(page.getByRole("link", { name: /ENG-9999 An issue gone quiet/ })).toBeVisible();
-  await expect(page.getByText("3 others not shown: you cannot see them")).toBeVisible();
+  const pending = page.getByRole("button", { name: "Loading..." });
+  await expect(pending).toHaveAttribute("aria-disabled", "true");
+  await expect(pending).toHaveCSS("opacity", "0.4");
+  release();
+
+  await expect(announced).toContainText("Would close 3 issues");
+  await expect(announced).toContainText("3 of them you cannot see");
+  await expect(announced).toContainText("1 of them you cannot see");
+  await expect(page.getByRole("list", { name: "Would close 3 issues" })).toHaveCount(0);
+  const archived = page.getByRole("list", { name: "Would archive 23 issues" });
+  await expect(archived.getByRole("listitem")).toHaveCount(5);
 });

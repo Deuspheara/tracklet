@@ -232,8 +232,8 @@
     "other": "Archiverait {count} tickets"
   },
   "automations.try.hidden": {
-    "one": "{count} autre non affiché : vous n’y avez pas accès",
-    "other": "{count} autres non affichés : vous n’y avez pas accès"
+    "one": "{count} d’entre eux ne vous est pas visible",
+    "other": "{count} d’entre eux ne vous sont pas visibles"
   },
   "automations.try.direct": "Seules les actions directes sont montrées, pas les notifications ni les webhooks qui suivent."
 }

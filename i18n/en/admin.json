@@ -232,8 +232,8 @@
     "other": "Would archive {count} issues"
   },
   "automations.try.hidden": {
-    "one": "{count} other not shown: you cannot see it",
-    "other": "{count} others not shown: you cannot see them"
+    "one": "{count} of them you cannot see",
+    "other": "{count} of them you cannot see"
   },
   "automations.try.direct": "Only direct changes are shown, not the notifications or webhooks that follow."
 }

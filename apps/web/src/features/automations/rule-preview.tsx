@@ -57,9 +57,15 @@ export function RulePreview({
   const effect = (title: string, found: AutomationEffect) => (
     <div className="flex flex-col gap-1">
       <p className="font-medium text-fg">{title}</p>
-      {found.examples.map((issue) => (
-        <IssueReference key={issue.id} issue={issue} />
-      ))}
+      {found.examples.length > 0 && (
+        <ul aria-label={title}>
+          {found.examples.map((issue) => (
+            <li key={issue.id}>
+              <IssueReference issue={issue} />
+            </li>
+          ))}
+        </ul>
+      )}
       {found.hidden > 0 && (
         <p className="px-2 text-xs text-fg-tertiary">
           {t("automations.try.hidden", { count: found.hidden })}
@@ -86,12 +92,12 @@ export function RulePreview({
           {field("close_after_days", t("automations.try.close"))}
           {field("archive_after_days", t("automations.try.archive"))}
           <Button
-            className="self-start"
+            className="self-start aria-disabled:opacity-40"
             disabled={preview.isPending}
             focusableWhenDisabled
             onClick={() => preview.mutate({ path: { ws, team: teamId }, body: values })}
           >
-            {t("automations.try.run")}
+            {preview.isPending ? t("common.loading") : t("automations.try.run")}
           </Button>
           <div aria-live="polite" className="flex flex-col gap-3">
             {answer && (
