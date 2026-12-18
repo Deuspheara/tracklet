@@ -122,8 +122,8 @@ pub type StoreHandle = store_web::WebHandle;
 
 /// Open the IndexedDB database named by `path`, leaving a marker file there so the databases of
 /// this browser can be listed like the desktop's.
-pub async fn open_store(path: &Path, _workspace: Uuid) -> Result<Store, String> {
-    let store = Store::open(&path.display().to_string())
+pub async fn open_store(path: &Path, workspace: Uuid) -> Result<Store, String> {
+    let store = Store::open(&path.display().to_string(), workspace)
         .await
         .map_err(|e| e.to_string())?;
     fs::write(path, b"indexeddb").map_err(|e| e.to_string())?;
