@@ -97,6 +97,7 @@
   "mac.app.views": "Views",
   "mac.app.links": "Links",
   "mac.app.changeRejected": "Change rejected: {reason}",
+  "mac.app.unsentKept": "Changes not sent, kept on this Mac: {count}",
   "mac.app.onlyTheCreatorDeletes": "Only the person who created this, or an admin, can delete it",
   "mac.app.issuesDeletedOne": "1 issue deleted",
   "mac.app.issuesDeletedOther": "{count} issues deleted",

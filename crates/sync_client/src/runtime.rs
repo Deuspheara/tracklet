@@ -90,20 +90,10 @@ impl SyncHandle {
     pub async fn start(cfg: RuntimeConfig, mut store: Option<Box<dyn LocalStore>>) -> SyncHandle {
         let mut core = ClientCore::new(cfg.workspace_id, cfg.user_id, cfg.client_id);
         let mut loader = BatchLoader::default();
-        if let Some(s) = store.as_mut() {
-            match s.load() {
-                Ok(Some(st)) => {
-                    for (m, f, v) in st.loaded_keys {
-                        loader.mark_loaded(m, &f, v);
-                    }
-                    core.hydrate(st.rows, st.cursor, st.groups, st.outbox);
-                    // hydration is not new information: nothing to persist
-                    let _ = core.take_persist();
-                }
-                Ok(None) => {}
-                Err(e) => tracing::warn!(error = %e, "local store load failed; starting empty"),
-            }
-        }
+        let notices = match store.as_mut() {
+            Some(s) => crate::local_store::restore(s.as_mut(), &mut core, &mut loader),
+            None => vec![],
+        };
         let http = platform::http_client();
         let shared = Arc::new(Shared {
             core: Mutex::new(core),
@@ -117,7 +107,7 @@ impl SyncHandle {
             reconnects: AtomicU64::new(0),
             bootstraps: AtomicU64::new(0),
             last_error: Mutex::new(None),
-            toasts: Mutex::new(vec![]),
+            toasts: Mutex::new(notices),
             stop: AtomicBool::new(false),
             cfg,
             http,
