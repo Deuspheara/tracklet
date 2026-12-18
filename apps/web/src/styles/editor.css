@@ -74,6 +74,14 @@
   cursor: pointer;
   box-decoration-break: clone;
 }
+.rich-text .file-thumb {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  object-fit: cover;
+  border-radius: 3px;
+  vertical-align: -3px;
+}
 .rich-text [data-file] svg {
   display: inline;
   vertical-align: -2px;

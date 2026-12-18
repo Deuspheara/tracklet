@@ -161,6 +161,16 @@ test("a new issue takes files, and a file in its text is a chip with its size", 
   const chip = description.getByRole("link", { name: /quote\.pdf/ });
   await expect(chip.locator("svg[data-kind=pdf]")).toBeVisible();
   await expect(chip).toContainText("KB");
+  // The caret at the end of the line goes after the size, not between the name and it.
+  await page.keyboard.press("End");
+  const size = await chip.locator(".file-size").boundingBox();
+  const caret = await page.evaluate(() => {
+    const at = getSelection()?.getRangeAt(0).getClientRects()[0];
+    return at ? { x: at.x, y: at.y } : null;
+  });
+  if (caret && size && caret.y < size.y + size.height) {
+    expect(caret.x).toBeGreaterThanOrEqual(size.x + size.width - 1);
+  }
 });
 
 test("people and blocks are typed with @ and /", async ({ page }) => {

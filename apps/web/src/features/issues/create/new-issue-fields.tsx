@@ -56,8 +56,7 @@ export function NewIssueFields({ draft, onClose }: { draft: IssueDraft; onClose:
   const create = useMutation(createIssueMutation());
   const drafts = useDraftWrites(draft);
   const [files, setFiles] = useState<File[]>([]);
-  const { upload, uploading } = useUpload();
-  const busy = create.isPending || uploading;
+  const { upload } = useUpload();
   /** The editor's own way in (paste, drop, `/`): the files wait here, none goes in the text. */
   const keep = async (chosen: File[]) => {
     setFiles((kept) => [...kept, ...chosen]);
@@ -65,7 +64,7 @@ export function NewIssueFields({ draft, onClose }: { draft: IssueDraft; onClose:
   };
 
   const submit = form.handleSubmit(async (checked) => {
-    if (busy) return;
+    if (create.isPending) return;
     let issue: IssueSummary;
     try {
       issue = await create.mutateAsync({
@@ -77,8 +76,9 @@ export function NewIssueFields({ draft, onClose }: { draft: IssueDraft; onClose:
     }
     void invalidate(client, ws, new Set(["listIssues", "getIssue", "listProjects"]));
     drafts.discard();
-    // The issue exists from here on: a refused file is told by name and does not bring it back.
-    if (files.length > 0) await upload(files, issue.id);
+    // Not waited for: the issue exists, and a form left open meanwhile could file it twice or close
+    // the next one. A refused file is told by name.
+    if (files.length > 0) void upload(files, issue.id);
     const identifier = issue.identifier;
     toast.success(t("new.created", { identifier }), {
       action: {
@@ -208,8 +208,8 @@ export function NewIssueFields({ draft, onClose }: { draft: IssueDraft; onClose:
             {t("new.saveDraft")}
           </Button>
         )}
-        <Button type="submit" disabled={busy}>
-          {busy ? t("new.creating") : t("new.create")}
+        <Button type="submit" disabled={create.isPending}>
+          {create.isPending ? t("new.creating") : t("new.create")}
         </Button>
       </div>
     </form>

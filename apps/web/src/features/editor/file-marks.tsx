@@ -11,7 +11,9 @@ import { createPortal } from "react-dom";
 import { useRecords } from "@/api/records";
 import { FileIcon, fileSize } from "@/features/files/file-preview";
 import { fileKind } from "@/features/files/kind";
-import { parseFileLink } from "@/features/files/links";
+import { fileHref, parseFileLink } from "@/features/files/links";
+import { isImage } from "@/features/files/types";
+import { useWorkspace } from "@/features/workspace/context";
 
 export const FileLinks = Extension.create({
   name: "fileLinks",
@@ -44,7 +46,7 @@ export const FileLinks = Extension.create({
                 i < (parent?.childCount ?? 0) &&
                 link.isInSet(parent?.child(i).marks ?? []);
               if (!same(index - 1)) marks.push(slot("icon", position, -1));
-              if (!same(index + 1)) marks.push(slot("size", position + node.nodeSize, 1));
+              if (!same(index + 1)) marks.push(slot("size", position + node.nodeSize, -1));
             });
             return DecorationSet.create(doc, marks);
           },
@@ -55,9 +57,13 @@ export const FileLinks = Extension.create({
 });
 
 function FileMark({ id, part, name }: { id: string; part: string; name: string }) {
+  const { id: ws } = useWorkspace();
   const file = useRecords("attachment", { field: "id", value: id }).data?.[0];
   if (part === "size")
     return file ? <span className="file-size">{fileSize(file.size)}</span> : null;
+  // A picture linked by its name, not placed as an image: a small one stands for the icon.
+  if (file && isImage(file.content_type))
+    return <img src={fileHref(ws, file.id)} alt="" loading="lazy" className="file-thumb" />;
   return <FileIcon kind={fileKind(file?.filename ?? name, file?.content_type ?? "")} />;
 }
 
