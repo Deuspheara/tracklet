@@ -278,3 +278,154 @@ fn a_mark_that_names_another_issue_is_refused() {
         assert!(matches!(r, ServerMsg::Nack { .. }), "{r:?}");
     });
 }
+
+/// Every row and the whole log of a workspace.
+async fn everything(c: &Ctx) -> (Vec<Row>, i64, Vec<SyncAction>) {
+    let mut rows = c.store.begin(c.w.ws).await.unwrap().all().await.unwrap();
+    rows.sort_by_key(|r| (r.model as usize, r.id));
+    let last = c.store.last_sync_id(c.w.ws).await.unwrap();
+    let log = c.store.actions(c.w.ws, 0, i64::MAX, 100_000).await.unwrap();
+    (rows, last, log)
+}
+
+fn draft(team: Uuid, close_after_days: i64, archive_after_days: i64) -> TeamAutomation {
+    TeamAutomation {
+        id: team_automation_id(team),
+        team_id: team,
+        close_after_days,
+        archive_after_days,
+    }
+}
+
+#[test]
+fn a_preview_writes_nothing_and_names_what_the_runs_then_do() {
+    block_on(async {
+        let c = Ctx::new().await;
+        let team = c.w.team;
+        let save = |close: i64, archive: i64| Op::Update {
+            model: ModelKind::TeamAutomation,
+            id: team_automation_id(team),
+            fields: Fields::from([
+                ("close_after_days".to_string(), Value::Int(close)),
+                ("archive_after_days".to_string(), Value::Int(archive)),
+            ]),
+        };
+        c.run(save(0, 0)).await;
+        // Trash whose time is up by the end: a run purges it, a preview must not.
+        let trashed = c.issue(TODO, &[]).await;
+        c.run(Op::Archive {
+            model: ModelKind::Issue,
+            id: trashed,
+        })
+        .await;
+        let mark = IssueTrash {
+            id: issue_trash_id(trashed),
+            team_id: team,
+            issue_id: trashed,
+            deleted_at: 0,
+        };
+        c.insert(ModelKind::IssueTrash, mark).await;
+        c.clock.0.fetch_add(31 * DAY, Ordering::SeqCst);
+        let recent = ("created_at", Value::Int(120 * DAY));
+
+        // More than one batch of stale issues.
+        for _ in 0..55 {
+            c.issue(TODO, &[]).await;
+        }
+        c.issue(DONE, &[]).await;
+        // A parent becomes due once its sub-issue is closed: by the second run.
+        let parent = c.issue(TODO, &[]).await;
+        c.issue(TODO, &[("parent_id", Value::Id(parent))]).await;
+        // Left alone: a fresh sub-issue holds its parent, and an open parent its finished child.
+        let held = c.issue(TODO, &[]).await;
+        c.issue(TODO, &[("parent_id", Value::Id(held)), recent.clone()])
+            .await;
+        let open = c.issue(TODO, std::slice::from_ref(&recent)).await;
+        c.issue(DONE, &[("parent_id", Value::Id(open))]).await;
+        let cycle = Uuid::now_v7();
+        c.insert(
+            ModelKind::Cycle,
+            Cycle {
+                id: cycle,
+                team_id: team,
+                number: 0,
+                name: "now".into(),
+                starts_at: 125,
+                ends_at: 140,
+            },
+        )
+        .await;
+        c.issue(TODO, &[("cycle_id", Value::Id(cycle))]).await;
+
+        // Another team, with a saved rule of its own: its sub-issue closes, which frees a
+        // parent of this team. None of its issues is reported.
+        let other = Uuid::now_v7();
+        let ops = default_team_ops(other, "Other", "OTH", 1, &[c.w.owner]);
+        let made =
+            c.e.mutate(&user_ctx(c.w.ws, c.w.owner), tx(ops))
+                .await
+                .unwrap();
+        assert!(matches!(made, ServerMsg::Ack { .. }), "{made:?}");
+        c.insert(ModelKind::TeamAutomation, draft(other, 30, 0))
+            .await;
+        let states = c.store.begin(c.w.ws).await.unwrap().all().await.unwrap();
+        let todo = states
+            .iter()
+            .find(|r| {
+                r.model == ModelKind::WorkflowState
+                    && r.id_field("team_id") == Some(other)
+                    && r.int("kind") == STATE_TODO
+            })
+            .unwrap()
+            .id;
+        let across = c.issue(TODO, &[]).await;
+        let theirs = Uuid::now_v7();
+        let mut fields = new_issue_fields(other, todo, c.w.owner, "x", "a0");
+        fields.insert("parent_id".into(), Value::Id(across));
+        c.run(Op::Insert {
+            model: ModelKind::Issue,
+            id: theirs,
+            fields,
+        })
+        .await;
+
+        let before = everything(&c).await;
+        let off =
+            c.e.preview_automation(c.w.ws, &draft(team, 0, 0))
+                .await
+                .unwrap();
+        assert_eq!(off, Preview::default(), "the typed values, not others");
+        let preview =
+            c.e.preview_automation(c.w.ws, &draft(team, 30, 60))
+                .await
+                .unwrap();
+        assert_eq!(everything(&c).await, before, "a preview writes nothing");
+        // 55, the sub-issue and its parent, the parent freed from the other team.
+        assert_eq!((preview.close.len(), preview.archive.len()), (58, 1));
+        assert!(preview.close.contains(&parent) && preview.close.contains(&across));
+        assert!(!preview.close.contains(&theirs));
+
+        c.run(save(30, 60)).await;
+        let saved = everything(&c).await.0;
+        while c.automate().await != AutomationReport::default() {}
+        let (mut closed, mut archived) = (vec![], vec![]);
+        for was in saved
+            .iter()
+            .filter(|r| r.model == ModelKind::Issue && r.id_field("team_id") == Some(team))
+        {
+            let Some(now) = c.store.get(c.w.ws, ModelKind::Issue, was.id).await.unwrap() else {
+                assert_eq!(was.id, trashed);
+                continue;
+            };
+            if now.id_field("state_id") != was.id_field("state_id") {
+                closed.push(was.id);
+            }
+            if now.get("archived_at") != was.get("archived_at") {
+                archived.push(was.id);
+            }
+        }
+        closed.sort_unstable();
+        archived.sort_unstable();
+        assert_eq!((preview.close, preview.archive), (closed, archived));
+    });
+}

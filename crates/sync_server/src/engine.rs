@@ -42,7 +42,7 @@ mod work;
 use crate::authz::{self, Denied, Kind, Principal, Scopes};
 use crate::store::*;
 pub use adopt::{AdoptReport, Adoption};
-pub use automations::AutomationReport;
+pub use automations::{AutomationReport, Preview};
 use bus::Bus;
 use integrity::never_changes;
 use model::*;

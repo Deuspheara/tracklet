@@ -6,8 +6,9 @@
 //! a parent with open sub-issues. Changes go through the pipeline as the system actor
 //! `automation_actor_id`, so they have history, notifications and activity like anyone's.
 //! The same run deletes for good the issues deleted more than `TRASH_DAYS` ago.
-//! Owns: `plan`, `Engine::run_automations`, `AutomationReport`. Entry points: the server's
-//! periodic job.
+//! A rule can be tried before it is saved: `preview` runs the same `plan` over a copy of the rows.
+//! Owns: `plan`, `preview`, `Engine::run_automations`, `Engine::preview_automation`,
+//! `AutomationReport`, `Preview`. Entry points: the server's periodic job and the web API.
 use super::{Engine, EngineError};
 use crate::testkit::{system_ctx, tx};
 use model::*;
@@ -134,7 +135,87 @@ pub fn plan(rows: &[Row], now: i64) -> Plan {
     plan
 }
 
+/// The issues of one team that its rule would close and archive.
+#[derive(Debug, Default, PartialEq)]
+pub struct Preview {
+    pub close: Vec<Uuid>,
+    pub archive: Vec<Uuid>,
+}
+
+/// What would happen to the team of `rule` if it were saved now, over `rows`, a copy of the
+/// workspace's. One run can make more issues due (a parent whose last open sub-issue it closed),
+/// so runs follow one another on the copy until nothing is left. The other teams' saved rules run
+/// beside it, and so does the purge of the trash, as on the server; neither is reported.
+pub fn preview(mut rows: Vec<Row>, rule: &TeamAutomation, now: i64) -> Preview {
+    use ModelKind as K;
+    rows.retain(|r| r.model != K::TeamAutomation || r.id_field("team_id") != Some(rule.team_id));
+    rows.push(Row::new(K::TeamAutomation, rule.id, rule.to_fields()));
+    let own: HashSet<Uuid> = rows
+        .iter()
+        .filter(|r| r.model == K::Issue && r.id_field("team_id") == Some(rule.team_id))
+        .map(|r| r.id)
+        .collect();
+    let mut out = Preview::default();
+    loop {
+        let due = plan(&rows, now);
+        if due == Plan::default() {
+            break;
+        }
+        out.close
+            .extend(due.close.iter().map(|c| c.0).filter(|id| own.contains(id)));
+        out.archive
+            .extend(due.archive.iter().filter(|id| own.contains(id)));
+        apply(&mut rows, &due, now);
+    }
+    out.close.sort_unstable();
+    out.archive.sort_unstable();
+    out
+}
+
+/// Do to the copy what a run does to the rows `plan` reads.
+fn apply(rows: &mut Vec<Row>, due: &Plan, now: i64) {
+    use ModelKind as K;
+    let closed: HashMap<Uuid, Uuid> = due.close.iter().copied().collect();
+    let archived: HashSet<Uuid> = due.archive.iter().copied().collect();
+    let purged: HashSet<Uuid> = due.purge.iter().copied().collect();
+    rows.retain(|r| match r.model {
+        K::Issue => !purged.contains(&r.id),
+        K::IssueTrash => !r.id_field("issue_id").is_some_and(|i| purged.contains(&i)),
+        _ => true,
+    });
+    let changed: HashSet<Uuid> = closed.keys().chain(&archived).copied().collect();
+    // Both are changes: the issue is no longer quiet.
+    let activity: HashSet<Uuid> = changed.iter().map(|&i| issue_activity_id(i)).collect();
+    rows.retain(|r| r.model != K::IssueActivity || !activity.contains(&r.id));
+    for r in rows.iter_mut().filter(|r| r.model == K::Issue) {
+        if let Some(&to) = closed.get(&r.id) {
+            r.fields.insert("state_id".into(), Value::Id(to));
+        }
+        if archived.contains(&r.id) {
+            r.fields.insert("archived_at".into(), Value::Int(now));
+        }
+    }
+    rows.extend(changed.iter().map(|&issue| {
+        let fields = Fields::from([("updated_at".to_string(), Value::Int(now))]);
+        Row::new(K::IssueActivity, issue_activity_id(issue), fields)
+    }));
+}
+
 impl Engine {
+    /// What the rule of a team would do in `ws` if it were saved now. Reads only: the storage
+    /// transaction is dropped, never committed.
+    pub async fn preview_automation(
+        &self,
+        ws: Uuid,
+        rule: &TeamAutomation,
+    ) -> Result<Preview, EngineError> {
+        let now = self.clock.now_ms();
+        let mut read = self.store.begin(ws).await?;
+        let rows = read.of_kinds(&PLANNED_FROM).await?;
+        drop(read);
+        Ok(preview(rows, rule, now))
+    }
+
     /// Close, archive and purge what is due in `ws`.
     pub async fn run_automations(&self, ws: Uuid) -> Result<AutomationReport, EngineError> {
         use ModelKind as K;

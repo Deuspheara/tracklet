@@ -87,6 +87,34 @@ export type AuthOptions = {
 };
 
 /**
+ * The values as typed; 0 turns that part off.
+ */
+export type AutomationDraft = {
+    archive_after_days: number;
+    close_after_days: number;
+};
+
+export type AutomationEffect = {
+    /**
+     * The first few the caller may read, oldest first.
+     */
+    examples: Array<IssueLink>;
+    /**
+     * Those of `total` the caller may not read.
+     */
+    hidden: number;
+    /**
+     * Every issue of the team this would change.
+     */
+    total: number;
+};
+
+export type AutomationPreview = {
+    archive: AutomationEffect;
+    close: AutomationEffect;
+};
+
+/**
  * How a person is drawn: a character, a face, and their colour.
  */
 export type Avatar = {
@@ -4304,6 +4332,30 @@ export type GetArchiveResponses = {
 };
 
 export type GetArchiveResponse = GetArchiveResponses[keyof GetArchiveResponses];
+
+export type PreviewAutomationData = {
+    body: AutomationDraft;
+    path: {
+        ws: string;
+        team: string;
+    };
+    query?: never;
+    url: '/api/web/workspaces/{ws}/teams/{team}/automation/preview';
+};
+
+export type PreviewAutomationErrors = {
+    401: ErrorBody;
+    403: ErrorBody;
+    404: ErrorBody;
+};
+
+export type PreviewAutomationError = PreviewAutomationErrors[keyof PreviewAutomationErrors];
+
+export type PreviewAutomationResponses = {
+    200: AutomationPreview;
+};
+
+export type PreviewAutomationResponse = PreviewAutomationResponses[keyof PreviewAutomationResponses];
 
 export type ListTriageData = {
     body?: never;
