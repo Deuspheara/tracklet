@@ -227,8 +227,8 @@ Each entry: file (lines) - first line of its `//!` header. Open the file only if
 - `data/insights/aggregate.rs` (222) - The breakdown: issues grouped by one dimension, measured, optionally segmented by a second.
 - `data/insights/facts.rs` (117) - One compact record per issue of the analysed view, read from the object pool.
 - `data/insights/mod.rs` (210) - Insights data: what can be measured and sliced, as pure data over the issues of a view.
-- `data/insights/tests.rs` (294) - Unit tests of the insights data: grouping, ordering, medians, history dates and the series.
-- `data/insights/trend.rs` (156) - Created vs completed over time, in days, weeks or months depending on the span.
+- `data/insights/tests.rs` (323) - Unit tests of the insights data: grouping, ordering, medians, history dates and the series.
+- `data/insights/trend.rs` (158) - Created vs completed over time, in days, weeks or months depending on the span.
 - `harness/frames.rs` (50) - Frame-time ring buffer: the last `CAP` frame durations (ms), shown in the debug panel and
 - `harness/mod.rs` (16) - Dev/test harness: offscreen capture, clip recording, scroll bench, frame stats, fixtures.
 - `harness/bench/data.rs` (163) - Timings of what happens behind the screens on the rich workspace: the local database, startup,

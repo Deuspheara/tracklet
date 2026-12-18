@@ -248,6 +248,35 @@ fn the_series_picks_its_unit_and_has_no_holes() {
     assert!(trend(&[], today).periods.is_empty());
 }
 
+/// Rows written before creation times were bounded are still in databases.
+#[test]
+fn a_stored_time_far_outside_the_calendar_still_charts() {
+    let (send, answered) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        for ms in [i64::MIN, -4_000_000_000_000_000, i64::MAX] {
+            let f = Fact {
+                kind: STATE_DONE,
+                created: ms,
+                done: Some(ms),
+                ..Default::default()
+            };
+            send.send(trend(&[f], 20_000)).ok();
+        }
+    });
+    let limit = std::time::Duration::from_secs(2);
+    let next = || answered.recv_timeout(limit).expect("no chart in time");
+    // Before 1970 counts as 1970, older than the months shown.
+    for _ in 0..2 {
+        let t = next();
+        assert_eq!((t.unit, t.periods.len()), (Unit::Month, MAX_PERIODS));
+        assert_eq!(t.earlier, 2);
+    }
+    // Far ahead counts as tomorrow, the latest the server accepts.
+    let t = next();
+    assert_eq!(t.periods.last().unwrap().start, 20_001);
+    assert_eq!((t.created, t.completed), (1, 1));
+}
+
 #[test]
 fn done_issues_without_a_date_are_reported() {
     let f = fact(STATE_DONE, None);
