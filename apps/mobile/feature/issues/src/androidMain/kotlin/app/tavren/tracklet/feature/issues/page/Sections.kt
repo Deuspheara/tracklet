@@ -3,11 +3,13 @@ package app.tavren.tracklet.feature.issues.page
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +24,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tavren.tracklet.designsystem.Chip
+import app.tavren.tracklet.designsystem.FileMark
+import app.tavren.tracklet.designsystem.FileMarkSide
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Space
@@ -184,14 +188,20 @@ internal fun Files(page: IssueDetail, onFile: (attachmentId: String) -> Unit) {
     val browser = LocalUriHandler.current
     Card(SharedWords.pageFiles) {
         page.attachments.forEach { file ->
-            Entry(file.filename, { onFile(file.id) }, detail = fileSize(file.size)) { Mark(TrackletIcons.Paperclip) }
+            Entry(file.filename, { onFile(file.id) }, detail = fileSize(file.size)) {
+                FileMark(file.filename, file.contentType, "attachment:${file.id}")
+            }
         }
         page.codeLinks.forEach { link ->
             Entry(
                 link.title.ifBlank { link.reference },
                 // Only an address that leaves the app safely is opened.
                 { if (link.url.startsWith("https://")) browser.openUri(link.url) }
-            ) { Mark(TrackletIcons.PullRequest) }
+            ) {
+                // As wide as a file's mark when there are files above, so that the words line up.
+                val side = if (page.attachments.isEmpty()) Modifier else Modifier.width(FileMarkSide)
+                Box(side, contentAlignment = Alignment.Center) { Mark(TrackletIcons.PullRequest) }
+            }
         }
     }
 }

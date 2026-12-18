@@ -75,9 +75,17 @@ private struct Draft: View {
                     SubIssueField(index: index, kept: state.subIssues[index], model: model)
                 }
                 ForEach(state.files) { file in
-                    HStack {
-                        SwiftUI.Label(file.name, systemImage: "paperclip").font(.subheadline).lineLimit(1)
+                    HStack(spacing: 12) {
+                        FileMark(name: file.name, contentType: contentTypeFor(filename: file.name) ?? "") {
+                            guard let bytes = try? await model.fileBytes(id: file.id) else { return nil }
+                            return BridgeKt.dataOf(bytes: bytes) as Data
+                        }
+                        Text(file.name).font(.subheadline).lineLimit(1).truncationMode(.middle)
                         Spacer()
+                        // A draft kept by an earlier version did not say its size.
+                        if file.size > 0 {
+                            Text(PageWordsKt.fileSize(bytes: file.size)).font(.caption).foregroundStyle(.secondary)
+                        }
                         Button {
                             model.on(event: NewIssueEventFileRemoved(id: file.id))
                         } label: {

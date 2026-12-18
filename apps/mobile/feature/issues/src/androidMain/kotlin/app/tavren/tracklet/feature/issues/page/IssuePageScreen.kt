@@ -25,6 +25,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +48,7 @@ import app.tavren.tracklet.designsystem.DesktopHeader
 import app.tavren.tracklet.designsystem.LinkPreviews
 import app.tavren.tracklet.designsystem.LocalLook
 import app.tavren.tracklet.designsystem.LocalPropertiesRail
+import app.tavren.tracklet.designsystem.LocalTextFiles
 import app.tavren.tracklet.designsystem.Look
 import app.tavren.tracklet.designsystem.Notice
 import app.tavren.tracklet.designsystem.PageKeysEffect
@@ -126,13 +128,15 @@ internal fun IssuePageContent(state: IssuePageState, routes: IssuePageRoutes, ac
                 }
                 return@Screen
             }
-            Column(
-                Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-            ) {
-                Refreshable(state.refreshing, actions::refresh, Modifier.weight(1f).fillMaxWidth()) {
-                    Body(state, page, routes, actions) {
-                        if (page.issue.identifier.isNotEmpty() && !page.deleted) {
-                            CommentBar(state.doing, directory, actions)
+            CompositionLocalProvider(LocalTextFiles provides page.attachments) {
+                Column(
+                    Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                ) {
+                    Refreshable(state.refreshing, actions::refresh, Modifier.weight(1f).fillMaxWidth()) {
+                        Body(state, page, routes, actions) {
+                            if (page.issue.identifier.isNotEmpty() && !page.deleted) {
+                                CommentBar(state.doing, directory, actions)
+                            }
                         }
                     }
                 }
