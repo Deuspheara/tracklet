@@ -152,10 +152,10 @@ reviews.
 - **Account deletion**: signing in with an address the server allows (`SIGNUP_ALLOWED`) makes an
   account, and both stores require a way to delete it from the app and (Play) a web page. The
   server deletes the signed-in person's account after a code mailed to their address
-  (`/api/web/account/deletion`, TRK-172); the "Delete account" screens of the apps and the browser
+  (`/api/web/account/deletion`); the "Delete account" screens of the apps and the browser
   app use it. What they wrote stays under "Deleted user"; an only owner hands the workspace over
   first. A workspace whose only member they are goes with the account once they tick it on that
-  screen (TRK-195); an older server that cannot do it keeps the account, and the screen says so.
+  screen; an older server that cannot do it keeps the account, and the screen says so.
   For the forms: deletion is in
   Settings, "Delete account", and the web page is `https://<server>/account-deletion`. Reviewers
   can try it with the review address: the review code also confirms deletion, and the address

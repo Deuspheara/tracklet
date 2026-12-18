@@ -57,17 +57,18 @@ releases after each one; run it by hand after editing or deleting a release.
 
 ### Once, on the server
 
-In `deploy/.env`, then `./ctl.sh upgrade`:
+In `deploy/.env`, then `./ctl.sh upgrade`, point the server at the feed and the download of your
+own GitHub releases (replace `<owner>/<repo>` with yours):
 
 ```sh
-MAC_FEED_URL=https://github.com/Deuspheara/tracklet/releases/download/appcast/appcast.xml
+MAC_FEED_URL=https://github.com/<owner>/<repo>/releases/download/appcast/appcast.xml
 ```
 
 Set it after the first run of `feed.yml`. After the first release that is not a beta, send the
 download button there too:
 
 ```sh
-MAC_DOWNLOAD_URL=https://github.com/Deuspheara/tracklet/releases/latest/download/Tracklet.dmg
+MAC_DOWNLOAD_URL=https://github.com/<owner>/<repo>/releases/latest/download/Tracklet.dmg
 ```
 
 ## Once: the keys
