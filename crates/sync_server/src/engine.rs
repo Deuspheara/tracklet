@@ -13,6 +13,7 @@ mod activity;
 mod adopt;
 mod automations;
 mod cycle_add;
+mod cycle_preview;
 mod delete;
 mod descriptions;
 mod documents;

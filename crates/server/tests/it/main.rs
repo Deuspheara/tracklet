@@ -28,6 +28,7 @@ mod bulk;
 mod checkpoint;
 mod connectors;
 mod credits;
+mod cycle_preview;
 mod dashboard_preview;
 mod delegate;
 mod description_history;

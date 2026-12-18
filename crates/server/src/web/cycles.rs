@@ -1,8 +1,9 @@
 //! The cycles of a team with how far along each is.
 //!
-//! Owns: `GET /api/web/workspaces/{ws}/cycles` and, in `actions`, starting a cycle early and
-//! rolling its unfinished issues over.
+//! Owns: `GET /api/web/workspaces/{ws}/cycles`; in `actions`, starting a cycle early and rolling
+//! its unfinished issues over; in `preview`, trying a team's cycle rule.
 mod actions;
+mod preview;
 
 use super::common::ErrorBody;
 use super::issues::dto::Progress;
@@ -54,6 +55,7 @@ pub fn routes() -> OpenApiRouter<AppState> {
         .routes(routes!(list_cycles))
         .routes(routes!(actions::start_cycle))
         .routes(routes!(actions::roll_over_cycle))
+        .merge(preview::routes())
 }
 
 /// The cycles of a team that are not archived, oldest first.

@@ -3,6 +3,7 @@ pub mod avatar;
 pub mod checkpoint;
 pub mod compat;
 pub mod csv;
+pub mod cycle_plan;
 pub mod embed;
 pub mod entities;
 pub mod flowchart;

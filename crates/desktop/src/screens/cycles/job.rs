@@ -1,12 +1,12 @@
-//! Cycle automation job: snapshot -> `automation::plan` -> writes, plus the per-team rule dialog.
+//! Cycle automation job: snapshot -> `model::cycle_plan` -> writes, plus the per-team rule dialog.
 //! Owns: `cycle_rules`, `run_cycle_job`, `maybe_run_cycle_job`, `open_cycle_rule_dialog`,
 //! `save_cycle_rule`, `render_cycle_rule_dialog`.
 //! The job runs once per day on the first online client whose role is admin or owner; because the
 //! plan only depends on the shared state and uses deterministic ids it is safe if several clients race.
-use super::automation::{self, Cyc, Rule};
 use super::*;
 use crate::i18n;
-use model::{CycleRule, INHERIT_CYCLES, cycle_rule_id};
+use model::cycle_plan::{self, Cyc, Rule, TeamNode, inherit_rules, unfinished};
+use model::{CycleRule, cycle_rule_id};
 
 impl Tracklet {
     /// Automation rules stored in the workspace (teams without a row have none).
@@ -15,15 +15,7 @@ impl Tracklet {
             let mut v: Vec<Rule> = c
                 .pool
                 .all(ModelKind::CycleRule)
-                .filter_map(|r| {
-                    Some(Rule {
-                        team: r.id_field("team_id")?,
-                        cadence_weeks: r.int("cadence_weeks"),
-                        auto_start: matches!(r.get("auto_start"), Some(Value::Bool(true))),
-                        cooldown_days: r.int("cooldown_days"),
-                        rollover: matches!(r.get("rollover"), Some(Value::Bool(true))),
-                    })
-                })
+                .filter_map(Rule::read)
                 .collect();
             v.sort_by_key(|r| r.team);
             v
@@ -31,7 +23,7 @@ impl Tracklet {
     }
 
     /// Plan the automation for today from the current pool.
-    fn cycle_job_plan(&self, manual: bool) -> automation::Plan {
+    fn cycle_job_plan(&self, manual: bool) -> cycle_plan::Plan {
         let l = &self.lookup;
         let cycles: Vec<Cyc> = l
             .cycles
@@ -50,11 +42,9 @@ impl Tracklet {
                 .flat_map(|cy| {
                     c.pool
                         .by_index(ModelKind::Issue, "cycle_id", cy.id)
-                        .filter(|r| matches!(r.get("archived_at"), Some(Value::Null)))
                         .filter(|r| {
-                            r.id_field("state_id")
-                                .and_then(|s| l.states.get(&s))
-                                .is_none_or(|s| s.kind < STATE_DONE)
+                            let state = r.id_field("state_id").and_then(|s| l.states.get(&s));
+                            unfinished(r, state.map(|s| s.kind))
                         })
                         .map(|r| (r.id, cy.id))
                         .collect::<Vec<_>>()
@@ -76,20 +66,15 @@ impl Tracklet {
                 }
             }
         }
-        // A sub-team that inherits cycles makes none: the server copies its parent's. Its
-        // unfinished issues roll over as the parent's do.
-        for t in l.teams.iter().filter(|t| t.inherits & INHERIT_CYCLES != 0) {
-            let parents = rules.iter().find(|r| Some(r.team) == t.parent).copied();
-            rules.retain(|r| r.team != t.id);
-            if let Some(rule) = parents {
-                rules.push(Rule {
-                    team: t.id,
-                    auto_start: false,
-                    ..rule
-                });
-            }
-        }
-        automation::plan(today(), &rules, &cycles, &open)
+        inherit_rules(
+            &mut rules,
+            l.teams.iter().map(|t| TeamNode {
+                id: t.id,
+                parent: t.parent,
+                inherits: t.inherits,
+            }),
+        );
+        cycle_plan::plan(today(), &rules, &cycles, &open)
     }
 
     /// Run the automation now. `manual` also covers teams without a rule (rollover only) and

@@ -487,6 +487,45 @@ export type Cycle = {
     team_id: string;
 };
 
+/**
+ * The issues moved into one cycle.
+ */
+export type CycleMoves = {
+    ends_on: number;
+    /**
+     * The first few the caller may read, oldest first.
+     */
+    examples: Array<IssueLink>;
+    /**
+     * Those of `total` the caller may not read.
+     */
+    hidden: number;
+    starts_on: number;
+    /**
+     * Every issue of the team this would move there.
+     */
+    total: number;
+};
+
+/**
+ * The values as typed.
+ */
+export type CycleRuleDraft = {
+    auto_start: boolean;
+    cadence_weeks: number;
+    cooldown_days: number;
+    rollover: boolean;
+};
+
+export type CycleRulePreview = {
+    /**
+     * False when no admin's Mac would run the rule for this team; the lists are then empty.
+     */
+    mac_will_run: boolean;
+    moves: Array<CycleMoves>;
+    new_cycles: Array<PlannedCycle>;
+};
+
 export type CycleStart = {
     /**
      * The caller's date, in days since 1970-01-01.
@@ -1465,6 +1504,14 @@ export type Person = {
      * Workspace role; absent for someone who left.
      */
     role?: number | null;
+};
+
+/**
+ * Days counted since 1970, both ends included.
+ */
+export type PlannedCycle = {
+    ends_on: number;
+    starts_on: number;
 };
 
 export type Position = {
@@ -4387,6 +4434,30 @@ export type PreviewAutomationResponses = {
 };
 
 export type PreviewAutomationResponse = PreviewAutomationResponses[keyof PreviewAutomationResponses];
+
+export type PreviewCycleRuleData = {
+    body: CycleRuleDraft;
+    path: {
+        ws: string;
+        team: string;
+    };
+    query?: never;
+    url: '/api/web/workspaces/{ws}/teams/{team}/cycle-rule/preview';
+};
+
+export type PreviewCycleRuleErrors = {
+    401: ErrorBody;
+    403: ErrorBody;
+    404: ErrorBody;
+};
+
+export type PreviewCycleRuleError = PreviewCycleRuleErrors[keyof PreviewCycleRuleErrors];
+
+export type PreviewCycleRuleResponses = {
+    200: CycleRulePreview;
+};
+
+export type PreviewCycleRuleResponse = PreviewCycleRuleResponses[keyof PreviewCycleRuleResponses];
 
 export type PreviewRecurringData = {
     body: RecurringDraft;
