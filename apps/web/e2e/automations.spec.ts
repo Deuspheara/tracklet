@@ -234,3 +234,76 @@ test("someone who is not an admin is not offered the cycle preview", async ({ pa
     0,
   );
 });
+
+const ADD_STARTED = "When an issue without a cycle is started, then add it to the current one";
+const ROLLOVER = "When a cycle ends, then move unfinished issues to the next";
+
+test("every rule has one line with its state, and opening the page writes nothing", async ({
+  page,
+}) => {
+  const written: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/web/") && r.method() !== "GET") written.push(r.url());
+  });
+  await page.goto("/demo/settings/automations?team=ENG");
+  const overview = section(page, "At a glance");
+  for (const rule of [
+    "When nobody touches an issue, then close it",
+    "When an issue has been closed for a while, then archive it",
+    "When cycles run out, then create the next ones",
+    ROLLOVER,
+    ADD_STARTED,
+    "When an issue without a cycle is completed, then add it to the current one",
+    "When an issue comes from outside the team, then put it in triage",
+  ]) {
+    await expect(overview.getByRole("listitem").filter({ hasText: rule })).toHaveCount(1);
+  }
+  await page.waitForLoadState("networkidle");
+  expect(written).toEqual([]);
+});
+
+test("a switch of the overview writes the setting shown below", async ({ page }) => {
+  await page.goto("/demo/settings/automations?team=ENG");
+  const overview = section(page, "At a glance");
+  const line = overview.getByRole("listitem").filter({ hasText: ADD_STARTED });
+  const above = line.getByRole("switch");
+  const below = section(page, "Cycles").getByRole("switch", { name: ADD_STARTED, exact: true });
+  const was = await below.isChecked();
+
+  await above.click();
+  await expect(below).toBeChecked({ checked: !was });
+  await expect(line.getByText(was ? "Off" : "On", { exact: true })).toBeVisible();
+  await above.click();
+  await expect(below).toBeChecked({ checked: was });
+});
+
+test("a rule that was never saved, or that nothing runs, is not shown as on", async ({ page }) => {
+  await answerListing(page, "cycle_rule", []);
+  await page.goto("/demo/settings/automations?team=ENG");
+  const overview = section(page, "At a glance");
+  const line = overview.getByRole("listitem").filter({ hasText: ROLLOVER });
+  await expect(line.getByText("Off", { exact: true })).toBeVisible();
+  await expect(line.getByRole("switch")).not.toBeChecked();
+});
+
+test("a cycle rule with no admin in the team reads as not running", async ({ page }) => {
+  const { team } = await workspace(page);
+  await answerListing(page, "cycle_rule", [
+    {
+      id: team.id,
+      team_id: team.id,
+      cadence_weeks: 2,
+      auto_start: true,
+      cooldown_days: 0,
+      rollover: true,
+    },
+  ]);
+  await answerListing(page, "membership", []);
+  await page.goto("/demo/settings/automations?team=ENG");
+  const overview = section(page, "At a glance");
+  for (const rule of ["When cycles run out", ROLLOVER]) {
+    await expect(overview.getByRole("listitem").filter({ hasText: rule })).toContainText(
+      "Not running: no admin in the team",
+    );
+  }
+});

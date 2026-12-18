@@ -8,6 +8,7 @@ import { SettingsPage } from "@/features/settings/settings-page";
 import { useWorkspace } from "@/features/workspace/context";
 import { t } from "@/i18n";
 import { ADMIN } from "@/lib/roles";
+import { Overview } from "./overview";
 import { TeamRules } from "./team-rules";
 
 export function AutomationsPage({ teamKey }: { teamKey?: string | undefined }) {
@@ -42,6 +43,7 @@ export function AutomationsPage({ teamKey }: { teamKey?: string | undefined }) {
               </Select>
             </div>
           )}
+          <Overview key={`overview-${team.id}`} teamId={team.id} />
           <TeamRules key={team.id} teamId={team.id} editable={directory.me.role >= ADMIN} />
           <RecurringSection teamId={team.id} editable={directory.me.role >= 1} />
         </>
