@@ -49,10 +49,11 @@ class ReadableNames(private val deletedUser: () -> String = { DELETED_NAME }) {
         read
     }
 
-    private fun result(read: AgentResult): AgentResult = when (read) {
-        is AgentResult.Issues -> read.copy(issues = read.issues.map { it.copy(assignee = it.assignee?.let(::name)) })
-        is AgentResult.Names -> read.copy(names = read.names.map(::name))
-        is AgentResult.Projects -> read
+    /** A list of names holds no people: it is of teams, labels, views and the like. */
+    private fun result(read: AgentResult): AgentResult = if (read is AgentResult.Issues) {
+        read.copy(issues = read.issues.map { it.copy(assignee = it.assignee?.let(::name)) })
+    } else {
+        read
     }
 
     private fun version(read: DescriptionVersion) = read.copy(authorName = name(read.authorName))

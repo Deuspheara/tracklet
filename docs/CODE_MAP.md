@@ -883,7 +883,7 @@ Kotlin paths are shortened: `module · source set · file`.
 - `core:model · commonMain · Moderation.kt` (13) - Why something is reported to whoever runs the server.
 - `core:model · commonMain · New.kt` (43) - A project to make. Days are counted since 1970-01-01.
 - `core:model · commonMain · Push.kt` (41) - Notifications pushed to the phone.
-- `core:model · commonMain · ReadableNames.kt` (59) - What the server calls a person whose account was erased (crates/server/src/erase.rs).
+- `core:model · commonMain · ReadableNames.kt` (60) - What the server calls a person whose account was erased (crates/server/src/erase.rs).
 - `core:model · commonMain · Settings.kt` (40) - What a person chooses for themself.
 - `core:model · commonMain · SharedContent.kt` (28) - What another app hands to Tracklet to make an issue of.
 - `core:model · commonMain · Text.kt` (47) - What a line of rich text is.

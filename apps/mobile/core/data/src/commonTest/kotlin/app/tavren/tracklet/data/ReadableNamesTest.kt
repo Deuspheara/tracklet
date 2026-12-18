@@ -71,8 +71,7 @@ class ReadableNamesTest {
             approval = AgentApproval("a", "external", "", "write", false, "gone", gone, 0, false),
             result = AgentResult.Issues(listOf(AgentIssue("ENG-1", "One", null, gone, null)), 1)
         )
-        val names = AgentBlock.Tool("members", "done", "", null, result = AgentResult.Names(listOf(gone, "Ada")))
-        app.api.turns = listOf(AgentTurn("t", "", "done", null, null, 0, listOf(card, names), emptyList()))
+        app.api.turns = listOf(AgentTurn("t", "", "done", null, null, 0, listOf(card), emptyList()))
         val said = "Utilisateur supprimé"
         val byPerson = IssueQuery(view = ListView(grouping = Grouping.Assignee))
 
@@ -86,9 +85,8 @@ class ReadableNamesTest {
         assertEquals(said, figures.segments.single().name)
 
         val blocks = DefaultAgentRepository(app.api, app.places, app.fetches, readable).chat("c").turns.single().blocks
-        val first = blocks.first() as AgentBlock.Tool
+        val first = blocks.single() as AgentBlock.Tool
         assertEquals(said, first.approval?.requestedName)
         assertEquals(said, (first.result as AgentResult.Issues).issues.single().assignee)
-        assertEquals(listOf(said, "Ada"), ((blocks.last() as AgentBlock.Tool).result as AgentResult.Names).names)
     }
 }
