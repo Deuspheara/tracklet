@@ -9,7 +9,7 @@ use sqlx::PgPool;
 use sync_server::testkit::{new_issue_fields, tx, user_ctx};
 use uuid::Uuid;
 
-async fn sign_in(srv: &Srv, email: &str) -> (String, Uuid) {
+pub(crate) async fn sign_in(srv: &Srv, email: &str) -> (String, Uuid) {
     let body = json!({ "email": email });
     let (s, j) = srv
         .call(Method::POST, "/auth/dev-login", None, Some(body))
@@ -19,7 +19,7 @@ async fn sign_in(srv: &Srv, email: &str) -> (String, Uuid) {
     (text(&j["session_token"]), account)
 }
 
-async fn post(srv: &Srv, path: &str, token: &str, body: J) -> J {
+pub(crate) async fn post(srv: &Srv, path: &str, token: &str, body: J) -> J {
     let (s, j) = srv.call(Method::POST, path, Some(token), Some(body)).await;
     assert_eq!(s, 200, "{path}: {j}");
     j
@@ -53,7 +53,7 @@ async fn preview(
 }
 
 /// A fingerprint of every table: rows, log, applied writes, notifications, queues and all.
-async fn database(pool: &PgPool) -> Vec<(String, String)> {
+pub(crate) async fn database(pool: &PgPool) -> Vec<(String, String)> {
     sqlx::query_as(
         "SELECT table_name::text, md5(query_to_xml(
              format('SELECT t::text AS r FROM %I t ORDER BY 1', table_name),
