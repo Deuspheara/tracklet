@@ -141,7 +141,14 @@ export function TeamRules({ teamId, editable }: { teamId: string; editable: bool
           ]}
         </List>
         {open.cycles && (
-          <CyclePreview teamId={teamId} saved={cycles} lengths={WEEKS} label={every} />
+          <CyclePreview
+            teamId={teamId}
+            // What the page shows; a first save also turns the moves on.
+            saved={{ ...cycles, rollover: rule?.rollover ?? false }}
+            withLength={rule ? {} : { rollover: cycles.rollover }}
+            lengths={WEEKS}
+            label={every}
+          />
         )}
       </Section>
     </>

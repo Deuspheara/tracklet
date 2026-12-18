@@ -24,11 +24,14 @@ const span = (cycle: { starts_on: number; ends_on: number }) => ({
 export function CyclePreview({
   teamId,
   saved,
+  withLength,
   lengths,
   label,
 }: {
   teamId: string;
   saved: CycleRuleDraft;
+  /** What saving a new length would change besides it. */
+  withLength: Partial<CycleRuleDraft>;
   lengths: number[];
   label: (weeks: number) => string;
 }) {
@@ -37,7 +40,8 @@ export function CyclePreview({
   const inherited = ((profile.data?.[0]?.inherits ?? 0) & INHERIT_CYCLES) !== 0;
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState<Partial<CycleRuleDraft>>({});
-  const values = { ...saved, ...typed };
+  const newLength = typed.cadence_weeks !== undefined;
+  const values = { ...saved, ...(newLength ? withLength : {}), ...typed };
   // One call per click, never on typing: the server reads every issue of the workspace.
   const preview = useMutation(previewCycleRuleMutation());
   // An answer is shown only beside the values it was asked for.
