@@ -126,3 +126,29 @@ fn the_same_format_keeps_the_rows_and_the_cursor() {
         "an ordinary reopen writes nothing"
     );
 }
+
+#[test]
+fn a_row_this_build_cannot_read_does_not_hide_the_unsent_changes() {
+    for broken in ["r:issue:", "m:groups"] {
+        let ws = Uuid::now_v7();
+        let unsent = [insert("one"), insert("two")];
+        let mut db = Db::new();
+        open(&mut db, ws);
+        db.insert("m:cursor".into(), 42i64.to_le_bytes().to_vec());
+        db.insert(format!("l:issue:team_id:{}", Uuid::now_v7()), vec![]);
+        let key = match broken {
+            "m:groups" => broken.to_string(),
+            row => format!("{row}{}", Uuid::now_v7()),
+        };
+        db.insert(key, vec![0xc1]);
+        for t in &unsent {
+            let bytes = rmp_serde::to_vec_named(t).unwrap();
+            db.insert(format!("o:{}", t.tx_id), bytes);
+        }
+
+        let st = open(&mut db, ws).expect("the unsent changes");
+        assert_eq!(ids(&st.outbox), ids(&unsent), "{broken}");
+        assert!(st.rows.is_empty() && st.loaded_keys.is_empty() && st.groups.is_empty());
+        assert_eq!(st.cursor, 0, "which asks for a bootstrap");
+    }
+}

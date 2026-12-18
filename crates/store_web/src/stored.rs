@@ -142,6 +142,14 @@ pub fn prepare(entries: &Entries, workspace: Uuid) -> Vec<Change> {
     out
 }
 
+/// Say it in the browser's console.
+pub fn report(message: &str) {
+    #[cfg(target_family = "wasm")]
+    web_sys::console::error_1(&format!("local store: {message}").into());
+    #[cfg(not(target_family = "wasm"))]
+    let _ = message;
+}
+
 /// Put an issue or a comment in the search index; other rows are not searched.
 pub fn index(search: &mut SearchIndex, row: &Row) {
     let plain = |field: &str| match row.get(field) {
@@ -158,37 +166,45 @@ pub fn index(search: &mut SearchIndex, row: &Row) {
     }
 }
 
+/// One stored row; `None` for a model this build does not have.
+fn row(rest: &str, value: &[u8]) -> Result<Option<Row>, String> {
+    let key = rest
+        .split_once(':')
+        .and_then(|(m, id)| Some((ModelKind::from_name(m)?, id.parse::<Uuid>().ok()?)));
+    let Some((model, id)) = key else {
+        return Ok(None);
+    };
+    let (fields, groups) = rmp_serde::from_slice(value).map_err(|e| e.to_string())?;
+    Ok(Some(Row {
+        model,
+        id,
+        fields,
+        groups,
+    }))
+}
+
 /// Read a prepared database into `mem`.
 pub fn parse(entries: Vec<(String, Vec<u8>)>, mem: &mut Mem) -> Result<(), String> {
     let mut state = LoadedState::default();
     let mut cursor = None;
+    let mut unreadable = None;
     for (key, value) in entries {
         let mut parts = key.splitn(2, ':');
         match (parts.next(), parts.next()) {
             (Some("m"), Some("cursor")) => {
                 cursor = value.try_into().ok().map(i64::from_le_bytes);
             }
-            (Some("m"), Some("groups")) => {
-                state.groups = rmp_serde::from_slice(&value).map_err(|e| e.to_string())?;
-            }
+            (Some("m"), Some("groups")) => match rmp_serde::from_slice(&value) {
+                Ok(groups) => state.groups = groups,
+                Err(e) => unreadable = Some(e.to_string()),
+            },
             (Some("m"), Some("workspace")) => {
                 state.workspace_id = Uuid::from_slice(&value).ok();
             }
-            (Some("r"), Some(rest)) => {
-                let row = rest
-                    .split_once(':')
-                    .and_then(|(m, id)| Some((ModelKind::from_name(m)?, id.parse::<Uuid>().ok()?)));
-                let Some((model, id)) = row else { continue };
-                let (fields, groups) = rmp_serde::from_slice(&value).map_err(|e| e.to_string())?;
-                let row = Row {
-                    model,
-                    id,
-                    fields,
-                    groups,
-                };
-                index(&mut mem.search, &row);
-                state.rows.push(row);
-            }
+            (Some("r"), Some(rest)) => match row(rest, &value) {
+                Ok(row) => state.rows.extend(row),
+                Err(e) => unreadable = Some(e),
+            },
             (Some("o"), _) => {
                 let tx: Transaction = rmp_serde::from_slice(&value).map_err(|e| e.to_string())?;
                 state.outbox.push(tx);
@@ -205,6 +221,18 @@ pub fn parse(entries: Vec<(String, Vec<u8>)>, mem: &mut Mem) -> Result<(), Strin
             (Some("u"), _) => mem.ui = Some(value),
             _ => {}
         }
+    }
+    // Synced data this build cannot read must not hide the unsent changes: it is left out, and
+    // the missing cursor asks for a bootstrap, which replaces it.
+    if let Some(e) = unreadable {
+        report(&format!("stored data unreadable, fetching it again: {e}"));
+        cursor = None;
+        state.rows.clear();
+        state.groups.clear();
+        state.loaded_keys.clear();
+    }
+    for row in &state.rows {
+        index(&mut mem.search, row);
     }
     // Without a cursor nothing was ever synced; 0 then asks for a bootstrap, and the unsent
     // changes are replayed over it.

@@ -9,7 +9,7 @@
 //! Entry points: `WebStore::open`, `delete_database`, `has_unsent`.
 use crate::idb::{self, KV, err};
 use crate::lock;
-use crate::stored::{self, Change, Mem, index};
+use crate::stored::{self, Change, Mem, index, report};
 use futures::StreamExt;
 use futures::channel::{mpsc, oneshot};
 use model::*;
@@ -174,10 +174,6 @@ async fn commit(db: &IdbDatabase, changes: &[Change]) -> Result<(), String> {
     idb::done(&tx).await
 }
 
-fn report(message: String) {
-    web_sys::console::error_1(&JsValue::from_str(&format!("local store: {message}")));
-}
-
 async fn writer(
     db: IdbDatabase,
     mut mirror: Mirror,
@@ -200,7 +196,7 @@ async fn writer(
                     changes
                 }
                 Err(e) => {
-                    report(e);
+                    report(&e);
                     continue;
                 }
             },
@@ -210,7 +206,7 @@ async fn writer(
             todo.retain(Change::is_outbox);
         }
         if let Err(e) = commit(&db, &todo).await {
-            report(e);
+            report(&e);
         }
     }
     lock.release();
