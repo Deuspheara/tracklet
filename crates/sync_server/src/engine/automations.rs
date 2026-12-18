@@ -203,7 +203,7 @@ pub struct Preview {
 /// the server, and are not reported.
 pub fn preview(mut rows: Vec<Row>, rule: &TeamAutomation, now: i64) -> Preview {
     use ModelKind as K;
-    rows.retain(|r| r.model != K::TeamAutomation || r.id_field("team_id") != Some(rule.team_id));
+    // The row a save would update has the same id, and `due` keeps the last; any other stays.
     rows.push(Row::new(K::TeamAutomation, rule.id, rule.to_fields()));
     let own: HashSet<Uuid> = rows
         .iter()
