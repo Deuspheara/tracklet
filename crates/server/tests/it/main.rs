@@ -65,6 +65,7 @@ mod project_changes;
 mod prompt_attacks;
 mod push;
 mod recap;
+mod recurring_preview;
 mod registry;
 mod reindex;
 mod retention;
